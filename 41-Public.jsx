@@ -1,0 +1,101 @@
+import React from 'react';
+import { S } from './site';
+import { ProdArt } from './art';
+import { P } from './products';
+import logoLight from './logo_ar.png';
+import logoLightEn from './logo_en.png';
+import logoDark from './logo_ar_dark.png';
+import logoDarkEn from './logo_en_dark.png';
+
+export const Logo = ({ lang, theme, h = 46, onClick }) => {
+  const src = theme === 'dark' ? (lang === 'ar' ? logoDark : logoDarkEn) : (lang === 'ar' ? logoLight : logoLightEn);
+  const go = onClick || ((e) => { e.preventDefault(); window.location.hash = '#/'; window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  return <a href="#/" onClick={go} style={{ display: 'inline-flex', cursor: 'pointer' }} aria-label="Mellifera"><img className="logo" src={src} alt="Mellifera" style={{ height: h }} /></a>;
+};
+
+export function Controls({ t, theme, toggleLang, toggleTheme }) {
+  return <>
+    <button className="pill" onClick={toggleLang}>{t.toggle}</button>
+    <button className="pill" onClick={toggleTheme} aria-label="theme">{theme === 'dark' ? '☀' : '☾'}</button>
+  </>;
+}
+
+export function Public({ lang, t, theme, toggleLang, toggleTheme }) {
+  const phone = t.rows[1][1];
+  const s = S[lang];
+  const pr = P[lang];
+  const [f, setF] = React.useState({ n: '', p: '', m: '' });
+  const go = (e) => {
+    e.preventDefault();
+    window.open('https://wa.me/201122058481?text=' + encodeURIComponent(s.waText(f.n, f.p, f.m)), '_blank');
+  };
+  return <div className="site">
+    <header className="bar">
+      <Logo lang={lang} theme={theme} />
+      <nav>
+        <a href="#about">{s.nav.about}</a><a href="#fields">{s.nav.fields}</a><a href="#products">{pr.title}</a><a href="#how">{s.nav.how}</a><a href="#contact">{s.nav.contact}</a>
+      </nav>
+      <div className="ctrl"><Controls t={t} theme={theme} toggleLang={toggleLang} toggleTheme={toggleTheme} /></div>
+    </header>
+    <section className="hero">
+      <div className="hex" aria-hidden="true" />
+      <h1>{t.name}</h1>
+      <p className="tag">{t.tag}</p>
+      <p className="intro">{s.intro}</p>
+      <div className="actions">
+        <a className="btn gold" href={`tel:${phone}`}>{t.call}</a>
+        <a className="btn" href="#contact">{t.cta}</a>
+      </div>
+    </section>
+    <section className="stats-strip">
+      {s.stats.map(([n, d]) => <div key={d}><b>{n}</b><span>{d}</span></div>)}
+    </section>
+    <section className="block" id="about">
+      <h2>{s.aboutTitle}</h2>
+      {s.about.map((x) => <p className="lead" key={x}>{x}</p>)}
+      <div className="cards">
+        {s.values.map(([a, b]) => <div className="card" key={a}><h3>{a}</h3><p>{b}</p></div>)}
+      </div>
+    </section>
+    <section className="block" id="fields">
+      <h2>{t.fieldsTitle}</h2>
+      <div className="cards">
+        {t.fields.map((x) => <div className="card" key={x.t}><span className="num">{x.n}</span><h3>{x.t}</h3><p>{x.d}</p></div>)}
+      </div>
+    </section>
+    <section className="block" id="products">
+      <h2>{pr.title}</h2>
+      <p className="lead">{pr.sub}</p>
+      <div className="prods">
+        {pr.items.map((x, ix) => <article className="prod mini" key={x.n}>
+          <ProdArt i={ix} size={96} />
+          <h3>{x.n}</h3>
+          <p className="pd">{x.d}</p>
+          <a className="btn gold" href={'#/product/' + ix}>{lang === 'ar' ? 'اعرف المزيد' : 'Learn more'}</a>
+        </article>)}
+      </div>
+    </section>
+    <section className="block" id="how">
+      <h2>{s.howTitle}</h2>
+      <div className="cards">
+        {s.how.map(([n, a, b]) => <div className="card" key={a}><span className="num">{n}</span><h3>{a}</h3><p>{b}</p></div>)}
+      </div>
+    </section>
+    <section className="block" id="contact">
+      <h2>{t.contactTitle}</h2>
+      <div className="rows">{t.rows.map(([k, v]) => <div className="row" key={k}><b>{k}</b><span>{v}</span></div>)}</div>
+      <form className="form req" onSubmit={go}>
+        <h3>{s.formTitle}</h3>
+        <label>{s.fName}<input required value={f.n} onChange={(e) => setF({ ...f, n: e.target.value })} /></label>
+        <label>{s.fPhone}<input required value={f.p} onChange={(e) => setF({ ...f, p: e.target.value })} /></label>
+        <label>{s.fMsg}<textarea required rows="4" value={f.m} onChange={(e) => setF({ ...f, m: e.target.value })} /></label>
+        <div className="btns"><button className="btn gold" type="submit">{s.send}</button>
+          <a className="btn" href={`tel:${phone}`}>{t.call}</a></div>
+      </form>
+    </section>
+    <footer className="foot">
+      <span>© {new Date().getFullYear()} {t.name}. {t.foot}.</span>
+      <a href="#/admin">{t.nav.admin}</a>
+    </footer>
+  </div>;
+}
