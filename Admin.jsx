@@ -114,7 +114,6 @@ function Crud({ t, name, fields, cols, render, extra, prep }) {
   return <section>
     <div className="toolbar"><button className="btn gold" onClick={() => setEdit(fields.some((f) => f[2] === 'date') ? { date: today() } : {})}>+ {t.a.add}</button></div>
     {edit && <Form t={t} fields={fields} init={edit} onSave={save} onCancel={() => setEdit(null)} />}
-    {rev && pend(rev)[0] && <Review key={pend(rev)[0].id} t={t} app={pend(rev)[0]} customer={rows.find((c) => c.id === rev)} pendingCount={pend(rev).length} onDone={() => {}} onClose={() => setRev(null)} />}
     {rows.length === 0 && !edit && <p className="empty">{t.a.none}</p>}
     <div className="list">{rows.map((r) => <div className="item" key={r.id}>
       <div className="cells">{cols.map((c) => <span key={c}>{render ? render(c, r) : r[c]}</span>)}{extra && extra(r)}</div>
@@ -329,6 +328,7 @@ function Customers({ t }) {
     {added && <div className="form"><p><b>{t.a.newCust}</b> {added.name} ({added.no})</p>
       {added.phone ? <div className="btns"><Send c={added} /></div> : <p className="hint">{t.a.noPhone}</p>}
       <button className="btn" onClick={() => setAdded(null)}>×</button></div>}
+    {rev && pend(rev)[0] && <Review key={pend(rev)[0].id} t={t} app={pend(rev)[0]} customer={rows.find((c) => c.id === rev)} pendingCount={pend(rev).length} onDone={() => {}} onClose={() => setRev(null)} />}
     {rows.length === 0 && !edit && <p className="empty">{t.a.none}</p>}
     <div className="list">{rows.map((r) => <div className="item" key={r.id}>
       <div className="cells"><span><b>{r.no}</b></span><span>{r.name}</span><span>{r.phone}</span><span>{r.email}</span>
