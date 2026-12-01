@@ -10,11 +10,14 @@ const L = {
 
 export function CustomerForm({ id, lang, t, theme, toggleLang, toggleTheme }) {
   const l = L[lang];
-  const [v, setV] = useState({ pref: 'whatsapp', bestTime: '', email: '', address: '', notes: '' });
+  const [v, setV] = useState({ name: '', pref: 'whatsapp', bestTime: '', email: '', address: '', notes: '' });
   const [sel, setSel] = useState([]);
   const [state, setState] = useState('');
   const names = P[lang].items.map((x) => x.n);
   const toggle = (n) => setSel(sel.includes(n) ? sel.filter((x) => x !== n) : [...sel, n]);
+  const summary = () => (lang === 'ar'
+    ? `تم ملء بيانات العميل: ${v.name}\nوسيلة التواصل: ${v.pref === 'whatsapp' ? 'واتساب' : v.pref === 'phone' ? 'مكالمة' : 'إيميل'}\nأفضل وقت: ${v.bestTime || '-'}\nالمنتجات: ${sel.join('، ') || '-'}\nالعنوان: ${v.address || '-'}\nملاحظات: ${v.notes || '-'}`
+    : `Customer details filled in: ${v.name}\nPreferred contact: ${v.pref}\nBest time: ${v.bestTime || '-'}\nProducts: ${sel.join(', ') || '-'}\nAddress: ${v.address || '-'}\nNotes: ${v.notes || '-'}`);
   const submit = async (e) => {
     e.preventDefault(); setState('');
     try {
@@ -27,8 +30,10 @@ export function CustomerForm({ id, lang, t, theme, toggleLang, toggleTheme }) {
     <form onSubmit={submit} className="panel wide">
       <Logo lang={lang} theme={theme} h={56} />
       <h2>{l.title}</h2>
-      {state === 'done' ? <p className="lead">{l.done}</p> : <>
+      {state === 'done' ? <><p className="lead">{l.done}</p>
+        <a className="btn gold" target="_blank" rel="noreferrer" href={'https://wa.me/201122058481?text=' + encodeURIComponent(summary())}>{lang === 'ar' ? 'أرسل ملخص البيانات لمليفيرا على واتساب' : 'Send the summary to Mellifera on WhatsApp'}</a></> : <>
         <p className="hint">{l.intro}</p>
+        <label>{lang === 'ar' ? 'الاسم' : 'Name'}<input required value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} /></label>
         <label>{l.pref}<select value={v.pref} onChange={(e) => setV({ ...v, pref: e.target.value })}>
           <option value="whatsapp">{l.wa}</option><option value="phone">{l.ph}</option><option value="email">{l.em}</option></select></label>
         <label>{l.time}<input value={v.bestTime} onChange={(e) => setV({ ...v, bestTime: e.target.value })} /></label>

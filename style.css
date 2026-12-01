@@ -74,3 +74,4 @@ html{scroll-behavior:smooth;scroll-padding-top:70px}
 @media print{.a4box{height:auto!important;width:auto!important;overflow:visible}.a4fit{transform:none!important}.a4cap{display:none}.a4{box-shadow:none}}
 .terms{list-style:none;margin:28px 0 0;padding:16px 20px;display:grid;gap:6px;background:var(--card);border:1px solid var(--line);border-inline-start:5px solid var(--gold);border-radius:10px;color:var(--fg)}.terms li:before{content:'• ';color:var(--gold);font-weight:800}
 .a4-note{margin:26px 0 0;font-size:14px;color:#5b6b77;border-top:1px solid #e3d6b8;padding-top:10px}
+.badge{background:#c0392b;color:#fff;border-radius:999px;font-size:.75rem;padding:1px 7px;margin-inline-start:6px;font-weight:800}

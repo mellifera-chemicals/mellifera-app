@@ -55,6 +55,7 @@ function Login({ t, lang, theme, toggleLang, toggleTheme, onIn }) {
   </div>;
 }
 
+function Pend() { const r = useRows('applications'); const n = r.filter((x) => x.status === 'pending').length; return n ? <span className="badge">{n}</span> : null; }
 const TABS = ['dash', 'customers', 'docs', 'payments', 'inventory', 'orders', 'apps'];
 
 function Panel({ t, lang, theme, toggleLang, toggleTheme, user, onOut }) {
@@ -68,7 +69,7 @@ function Panel({ t, lang, theme, toggleLang, toggleTheme, user, onOut }) {
         <button className="pill" onClick={onOut}>{t.a.logout}</button>
       </div>
     </header>
-    <nav className="tabs">{TABS.map((k) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{t.a.tabs[k]}</button>)}</nav>
+    <nav className="tabs">{TABS.map((k) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{t.a.tabs[k]}{k === 'apps' && <Pend />}</button>)}</nav>
     <main className="content">
       {tab === 'dash' && <Dash t={t} />}
       {tab === 'customers' && <Customers t={t} />}
