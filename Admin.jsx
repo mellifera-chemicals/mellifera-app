@@ -1,6 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Logo, Controls } from './Public';
 import * as S from './store';
+import { P } from './products';
+
+const waNum = (p) => { const d = String(p || '').replace(/\D/g, ''); if (!d) return ''; if (d.startsWith('20')) return d; if (d.startsWith('0')) return '2' + d; return d; };
+const waLink = (p, text) => `https://wa.me/${waNum(p)}?text=${encodeURIComponent(text)}`;
+const formUrl = (id) => `${window.location.origin}${window.location.pathname}#/form/${id}`;
 
 const today = () => new Date().toISOString().slice(0, 10);
 const num = (v) => Number(v) || 0;
@@ -49,13 +54,13 @@ function Login({ t, lang, theme, toggleLang, toggleTheme, onIn }) {
   </div>;
 }
 
-const TABS = ['dash', 'customers', 'docs', 'payments', 'inventory', 'orders'];
+const TABS = ['dash', 'customers', 'docs', 'payments', 'inventory', 'orders', 'apps'];
 
 function Panel({ t, lang, theme, toggleLang, toggleTheme, user, onOut }) {
   const [tab, setTab] = useState('dash');
   return <div className="admin">
     <header className="bar">
-      <Logo lang={lang} theme={theme} h={38} />
+      <Logo lang={lang} theme={theme} h={38} onClick={(e) => { e.preventDefault(); setTab('dash'); window.scrollTo({ top: 0 }); }} />
       <span className="who">{user}</span>
       <div className="ctrl">
         <Controls t={t} theme={theme} toggleLang={toggleLang} toggleTheme={toggleTheme} />
@@ -65,7 +70,8 @@ function Panel({ t, lang, theme, toggleLang, toggleTheme, user, onOut }) {
     <nav className="tabs">{TABS.map((k) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{t.a.tabs[k]}</button>)}</nav>
     <main className="content">
       {tab === 'dash' && <Dash t={t} />}
-      {tab === 'customers' && <Crud t={t} name="customers" fields={[['name', t.a.name, 'text', true], ['phone', t.a.phone], ['address', t.a.address], ['notes', t.a.notes]]} cols={['name', 'phone', 'address']} />}
+      {tab === 'customers' && <Customers t={t} />}
+      {tab === 'apps' && <Apps t={t} />}
       {tab === 'docs' && <Docs t={t} />}
       {tab === 'payments' && <Payments t={t} />}
       {tab === 'inventory' && <Inventory t={t} />}
@@ -98,10 +104,10 @@ function Form({ t, fields, init, onSave, onCancel }) {
   </form>;
 }
 
-function Crud({ t, name, fields, cols, render, extra }) {
+function Crud({ t, name, fields, cols, render, extra, prep }) {
   const rows = useRows(name);
   const [edit, setEdit] = useState(null);
-  const save = async (v) => { if (edit.id) await S.update(name, edit.id, v); else await S.add(name, v); setEdit(null); };
+  const save = async (v) => { if (edit.id) await S.update(name, edit.id, v); else await S.add(name, prep ? prep(v, rows) : v); setEdit(null); };
   const del = async (id) => { if (window.confirm(t.a.confirmDel)) await S.remove(name, id); };
   return <section>
     <div className="toolbar"><button className="btn gold" onClick={() => setEdit(fields.some((f) => f[2] === 'date') ? { date: today() } : {})}>+ {t.a.add}</button></div>
@@ -133,13 +139,28 @@ function Payments({ t }) {
 
 function Orders({ t }) {
   const cust = useRows('customers');
-  const nm = (id) => (cust.find((c) => c.id === id) || {}).name || '';
-  return <Crud t={t} name="orders"
-    fields={[['customerId', t.a.customer, 'select', true, cust.map((c) => [c.id, c.name])], ['desc', t.a.desc, 'text', true], ['date', t.a.date, 'date'],
+  const cmap = (id) => cust.find((c) => c.id === id) || {};
+  const ar = t.a.qty !== 'Quantity';
+  const kinds = [['order', ar ? 'طلب' : 'Order'], ['shipment', ar ? 'شحنة' : 'Shipment']];
+  const kl = (k) => (kinds.find((x) => x[0] === k) || kinds[0])[1];
+  const prep = (v, rows) => { const k = v.kind || 'order'; const p = k === 'shipment' ? 'S-' : 'O-'; const n = rows.filter((r) => (r.kind || 'order') === k).length + 1; return { ...v, kind: k, no: p + String(n).padStart(4, '0') }; };
+  const upd = (r) => {
+    const c = cmap(r.customerId); const st = t.a.st[r.status] || r.status;
+    if (!c.phone) return null;
+    return <a className="lnk" target="_blank" rel="noreferrer" href={waLink(c.phone, t.a.statusText(c.name, kl(r.kind), r.no || '', r.desc || '', st))}>{t.a.sendStatus}</a>;
+  };
+  return <Crud t={t} name="orders" prep={prep}
+    fields={[['kind', ar ? 'النوع' : 'Type', 'select', true, kinds], ['customerId', t.a.customer, 'select', true, cust.map((c) => [c.id, c.name])], ['desc', t.a.desc, 'text', true], ['date', t.a.date, 'date'],
       ['status', t.a.status, 'select', true, Object.entries(t.a.st)]]}
-    cols={['customerId', 'desc', 'status']}
-    render={(c, r) => c === 'customerId' ? nm(r.customerId) : c === 'status' ? t.a.st[r.status] || r.status : r[c]} />;
+    cols={['no', 'customerId', 'desc', 'status']}
+    render={(c, r) => c === 'customerId' ? cmap(r.customerId).name : c === 'no' ? <b>{kl(r.kind)} {r.no}</b> : c === 'status'
+      ? <><select value={r.status} onChange={(e) => S.update('orders', r.id, { status: e.target.value })}>{Object.entries(t.a.st).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select> {upd(r)}</>
+      : r[c]} />;
 }
+
+const UNITS = [['kg', 'كجم', 'kg'], ['ton', 'طن', 'ton'], ['sack', 'شكارة', 'sack'], ['l', 'لتر', 'L'], ['m3', 'متر مكعب', 'm³'], ['jerry3', 'جركن ٣ لتر', 'jerrycan 3 L'], ['jerry5', 'جركن ٥ لتر', 'jerrycan 5 L'], ['jerry20', 'جركن ٢٠ لتر', 'jerrycan 20 L'], ['jerry25', 'جركن ٢٥ لتر', 'jerrycan 25 L'], ['bottle1', 'زجاجة ١ لتر', 'bottle 1 L']];
+const unitLbl = (t, u) => { const r = UNITS.find((x) => x[0] === u); return r ? (t.a.qty === 'Quantity' ? r[2] : r[1]) : ''; };
+const PRODUCT_NAMES = (en) => P[en ? 'en' : 'ar'].items.map((x) => x.n);
 
 function Docs({ t }) {
   const docs = useRows('docs'); const cust = useRows('customers');
@@ -147,7 +168,7 @@ function Docs({ t }) {
   const [view, setView] = useState(null);
   const nm = (id) => (cust.find((c) => c.id === id) || {}).name || '';
   const nextNo = (type) => (type === 'invoice' ? 'INV-' : 'Q-') + String(docs.filter((d) => d.type === type).length + 1).padStart(4, '0');
-  const blank = () => ({ type: 'quote', date: today(), vat: 14, items: [{ name: '', qty: 1, price: 0 }] });
+  const blank = () => ({ type: 'quote', date: today(), vat: 14, items: [{ name: '', qty: 1, unit: 'kg', price: 0 }] });
   const save = async (d) => {
     const row = { ...d, number: d.number || nextNo(d.type) };
     delete row.id; delete row.createdAt;
@@ -168,6 +189,7 @@ function Docs({ t }) {
       <div className="cells"><span><b>{d.number}</b> · {t.a[d.type]}</span><span>{nm(d.customerId)}</span><span>{d.date}</span><span>{money(docTotals(d).total)} {t.a.egp}</span></div>
       <div className="acts">
         <button onClick={() => setView(d)}>{t.a.print}</button>
+        <SendBtns t={t} d={d} c={cust.find((c) => c.id === d.customerId)} />
         {d.type === 'quote' && <button onClick={() => toInvoice(d)}>{t.a.toInvoice}</button>}
         <button onClick={() => setEdit(d)}>{t.a.edit}</button><button onClick={() => del(d.id)}>{t.a.del}</button>
       </div>
@@ -185,13 +207,17 @@ function DocForm({ t, init, cust, onSave, onCancel }) {
     <label>{t.a.customer}<select value={d.customerId || ''} onChange={(e) => set('customerId', e.target.value)} required><option value="" />{cust.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
     <label>{t.a.date}<input type="date" value={d.date} onChange={(e) => set('date', e.target.value)} required /></label>
     <fieldset><legend>{t.a.lines}</legend>
+      <datalist id="prodlist">{PRODUCT_NAMES(t.a.qty === 'Quantity').map((n) => <option key={n} value={n} />)}</datalist>
+      <div className="line lhead"><span>{t.a.material}</span><span>{t.a.qty}</span><span>{t.a.unitQ}</span><span>{t.a.price}</span><span>{t.a.total}</span><span /></div>
       {d.items.map((it, i) => <div className="line" key={i}>
-        <input placeholder={t.a.item} value={it.name} onChange={(e) => setItem(i, 'name', e.target.value)} required />
+        <input list="prodlist" placeholder={t.a.material} value={it.name} onChange={(e) => setItem(i, 'name', e.target.value)} required />
         <input type="number" step="any" placeholder={t.a.qty} value={it.qty} onChange={(e) => setItem(i, 'qty', e.target.value)} />
+        <select value={it.unit || 'kg'} onChange={(e) => setItem(i, 'unit', e.target.value)}>{UNITS.map((u) => <option key={u[0]} value={u[0]}>{unitLbl(t, u[0])}</option>)}</select>
         <input type="number" step="any" placeholder={t.a.price} value={it.price} onChange={(e) => setItem(i, 'price', e.target.value)} />
-        {d.items.length > 1 && <button type="button" className="x" onClick={() => set('items', d.items.filter((_, j) => j !== i))}>×</button>}
+        <span className="lt">{money(num(it.qty) * num(it.price))}</span>
+        {d.items.length > 1 ? <button type="button" className="x" onClick={() => set('items', d.items.filter((_, j) => j !== i))}>×</button> : <span />}
       </div>)}
-      <button type="button" className="btn" onClick={() => set('items', [...d.items, { name: '', qty: 1, price: 0 }])}>+ {t.a.addLine}</button>
+      <button type="button" className="btn" onClick={() => set('items', [...d.items, { name: '', qty: 1, unit: 'kg', price: 0 }])}>+ {t.a.addLine}</button>
     </fieldset>
     <label>{t.a.vat}<input type="number" step="any" value={d.vat} onChange={(e) => set('vat', e.target.value)} /></label>
     <p className="hint">{t.a.vatNote}</p>
@@ -208,9 +234,78 @@ function DocView({ t, d, customer, onBack }) {
       <div className="sheet-head"><h2>{t.name}</h2><p>{t.rows[0][1]} · {t.rows[1][1]}</p></div>
       <h3>{t.a[d.type]} {d.number}</h3>
       <p>{t.a.date}: {d.date}<br />{t.a.customer}: {customer ? customer.name : ''}</p>
-      <table><thead><tr><th>{t.a.item}</th><th>{t.a.qty}</th><th>{t.a.price}</th><th>{t.a.total}</th></tr></thead>
-        <tbody>{d.items.map((i, k) => <tr key={k}><td>{i.name}</td><td>{i.qty}</td><td>{money(i.price)}</td><td>{money(num(i.qty) * num(i.price))}</td></tr>)}</tbody></table>
+      <table><thead><tr><th>{t.a.material}</th><th>{t.a.qty}</th><th>{t.a.unitQ}</th><th>{t.a.price}</th><th>{t.a.total}</th></tr></thead>
+        <tbody>{d.items.map((i, k) => <tr key={k}><td>{i.name}</td><td>{i.qty}</td><td>{unitLbl(t, i.unit)}</td><td>{money(i.price)}</td><td>{money(num(i.qty) * num(i.price))}</td></tr>)}</tbody></table>
       <p className="sum">{t.a.subtotal}: {money(tot.sub)}<br />{t.a.vat.replace(' %', '')} {d.vat}%: {money(tot.vat)}<br /><b>{t.a.total}: {money(tot.total)} {t.a.egp}</b></p>
     </div>
+  </section>;
+}
+
+function SendBtns({ t, d, c }) {
+  if (!c) return null;
+  const tot = money(docTotals(d).total);
+  const lines = (d.items || []).map((i) => `- ${i.name}: ${i.qty} ${unitLbl(t, i.unit)} × ${money(i.price)} = ${money(num(i.qty) * num(i.price))} ${t.a.egp}`).join('\n');
+  const text = t.a.docText(c.name, d, tot, t.a.egp) + '\n' + lines;
+  return <>
+    {c.phone ? <a className="lnk" target="_blank" rel="noreferrer" href={waLink(c.phone, text)}>{t.a.sendWa}</a> : null}
+    {c.email ? <a className="lnk" href={`mailto:${c.email}?subject=${encodeURIComponent(`${t.a[d.type]} ${d.number}`)}&body=${encodeURIComponent(text)}`}>{t.a.sendMail}</a> : null}
+  </>;
+}
+
+function Customers({ t }) {
+  const rows = useRows('customers'); const apps = useRows('applications');
+  const [edit, setEdit] = useState(null); const [added, setAdded] = useState(null);
+  const fields = [['name', t.a.name, 'text', true], ['phone', t.a.phone], ['email', t.a.email2, 'email'], ['address', t.a.address], ['notes', t.a.notes]];
+  const nextNo = () => 'C-' + String(rows.reduce((m, r) => Math.max(m, parseInt(String(r.no || '').replace(/\D/g, ''), 10) || 0), 0) + 1).padStart(4, '0');
+  const save = async (v) => {
+    if (edit.id) { await S.update('customers', edit.id, v); setAdded(null); }
+    else { const r = await S.add('customers', { ...v, no: nextNo() }); setAdded(r); }
+    setEdit(null);
+  };
+  const del = async (id) => { if (window.confirm(t.a.confirmDel)) await S.remove('customers', id); };
+  const Send = ({ c }) => <>
+    {c.phone ? <a className="lnk" target="_blank" rel="noreferrer" href={waLink(c.phone, t.a.welcomeText(c.name, c.no || ''))}>{t.a.welcome}</a> : null}
+    {c.phone ? <a className="lnk" target="_blank" rel="noreferrer" href={waLink(c.phone, t.a.formText(c.name, formUrl(c.id)))}>{t.a.formLink}</a> : null}
+  </>;
+  return <section>
+    <div className="toolbar"><button className="btn gold" onClick={() => setEdit({})}>+ {t.a.add}</button></div>
+    {edit && <Form t={t} fields={fields} init={edit} onSave={save} onCancel={() => setEdit(null)} />}
+    {added && <div className="form"><p><b>{t.a.newCust}</b> {added.name} ({added.no})</p>
+      {added.phone ? <div className="btns"><Send c={added} /></div> : <p className="hint">{t.a.noPhone}</p>}
+      <button className="btn" onClick={() => setAdded(null)}>×</button></div>}
+    {rows.length === 0 && !edit && <p className="empty">{t.a.none}</p>}
+    <div className="list">{rows.map((r) => <div className="item" key={r.id}>
+      <div className="cells"><span><b>{r.no}</b></span><span>{r.name}</span><span>{r.phone}</span><span>{r.email}</span>
+        {apps.some((x) => x.customerId === r.id && x.status === 'pending') && <em className="low">{t.a.pending}</em>}</div>
+      <div className="acts"><Send c={r} /><button onClick={() => setEdit(r)}>{t.a.edit}</button><button onClick={() => del(r.id)}>{t.a.del}</button></div>
+    </div>)}</div>
+  </section>;
+}
+
+const PREF = (t) => [['whatsapp', 'WhatsApp'], ['phone', t.a.phone], ['email', t.a.email2]];
+
+function Apps({ t }) {
+  const apps = useRows('applications'); const cust = useRows('customers');
+  const [edit, setEdit] = useState(null);
+  const nm = (id) => (cust.find((c) => c.id === id) || {}).name || '?';
+  const fields = [['pref', t.a.pref, 'select', false, PREF(t)], ['bestTime', t.a.bestTime], ['email', t.a.email2, 'email'], ['address', t.a.address], ['interests', t.a.interests], ['notes', t.a.notes]];
+  const approve = async (a, data) => {
+    const patch = {}; ['pref', 'bestTime', 'email', 'address', 'interests', 'notes'].forEach((k) => { if (data[k]) patch[k] = data[k]; });
+    await S.update('customers', a.customerId, patch);
+    await S.update('applications', a.id, { status: 'approved', data });
+    setEdit(null);
+  };
+  const reject = (a) => S.update('applications', a.id, { status: 'rejected' });
+  const del = async (id) => { if (window.confirm(t.a.confirmDel)) await S.remove('applications', id); };
+  return <section>
+    {apps.length === 0 && <p className="empty">{t.a.none}</p>}
+    {edit && <Form t={t} fields={fields} init={edit.data} onSave={(v) => approve(edit, v)} onCancel={() => setEdit(null)} />}
+    <div className="list">{apps.map((a) => <div className="item" key={a.id}>
+      <div className="cells"><span><b>{nm(a.customerId)}</b></span><span>{t.a.pref}: {(PREF(t).find((o) => (o[0] ?? o.v ?? o.value) === a.data.pref) || [])[1] || a.data.pref}</span><span>{t.a.interests}: {a.data.interests}</span><span>{t.a.bestTime}: {a.data.bestTime}</span><span>{t.a[a.status]}</span></div>
+      <div className="acts">
+        {a.status === 'pending' && <><button onClick={() => approve(a, a.data)}>{t.a.approve}</button><button onClick={() => setEdit(a)}>{t.a.edit}</button><button onClick={() => reject(a)}>{t.a.reject}</button></>}
+        <button onClick={() => del(a.id)}>{t.a.del}</button>
+      </div>
+    </div>)}</div>
   </section>;
 }
