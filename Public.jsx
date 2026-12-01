@@ -74,6 +74,7 @@ export function Public({ lang, t, theme, toggleLang, toggleTheme }) {
           <a className="btn gold" href={'#/product/' + ix}>{lang === 'ar' ? 'اعرف المزيد' : 'Learn more'}</a>
         </article>)}
       </div>
+      <ul className="terms">{(lang === 'ar' ? ['الأسعار تتغير حسب سعر السوق.', 'نوفر كل الكميات، من كيلو واحد إلى مئات الأطنان.', 'نوصل لأي مكان داخل مصر وخارجها.', 'نرد على طلبات الأسعار خلال أقل من يومي عمل.'] : ['Prices vary with the market price.', 'We can supply any quantity, from one kilo to hundreds of tons.', 'We deliver anywhere inside or outside Egypt.', 'We answer quote requests in under two working days.']).map((x) => <li key={x}>{x}</li>)}</ul>
     </section>
     <section className="block" id="how">
       <h2>{s.howTitle}</h2>
