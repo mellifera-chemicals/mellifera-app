@@ -153,7 +153,9 @@ function Orders({ t }) {
   const upd = (r) => {
     const c = cmap(r.customerId); const st = t.a.st[r.status] || r.status;
     if (!c.phone) return null;
-    return <a className="lnk" target="_blank" rel="noreferrer" href={waLink(c.phone, t.a.statusText(c.name, kl(r.kind), r.no || '', r.desc || '', st))}>{t.a.sendStatus}</a>;
+    if (r.sentStatus === r.status && r.sentAt) return <span className="hint">{ar ? 'تم الإرسال في ' : 'Sent on '}{new Date(r.sentAt).toLocaleString(ar ? 'ar-EG' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</span>;
+    const extra = r.status === 'notreceived' ? (ar ? ' برجاء سرعة التواصل.' : ' Please contact us as soon as possible.') : '';
+    return <a className="lnk" target="_blank" rel="noreferrer" onClick={() => { S.update('orders', r.id, { sentStatus: r.status, sentAt: Date.now() }); }} href={waLink(c.phone, t.a.statusText(c.name, kl(r.kind), r.no || '', r.desc || '', st) + extra)}>{t.a.sendStatus}</a>;
   };
   return <Crud t={t} name="orders" prep={prep}
     fields={[['kind', ar ? 'النوع' : 'Type', 'select', true, kinds], ['customerId', t.a.customer, 'select', true, cust.map((c) => [c.id, c.name])], ['desc', t.a.desc, 'text', true], ['date', t.a.date, 'date'],
