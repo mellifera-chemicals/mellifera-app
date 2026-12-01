@@ -1,5 +1,6 @@
 import React from 'react';
 import { PH } from './photos';
+import { photoOf } from './content';
 const PHOTOS = PH;
 // In-house vector illustrations (not photographs). One per product, same order as products.js.
 const KIND = [
@@ -9,7 +10,7 @@ const KIND = [
 ];
 const hex = (cx, cy, r) => Array.from({ length: 6 }, (_, k) => { const a = Math.PI / 3 * k + Math.PI / 6; return `${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`; }).join(' ');
 export const ProdArt = ({ i, size = 72 }) => {
-  if (PHOTOS[i]) return <img className="art photo" loading="lazy" decoding="async" src={PHOTOS[i]} width={size} height={size} alt="" style={{ objectFit: 'cover', borderRadius: size > 60 ? 14 : 8 }} />;
+  if (photoOf(i) || PHOTOS[i]) return <img className="art photo" loading="lazy" decoding="async" src={photoOf(i) || PHOTOS[i]} width={size} height={size} alt="" style={{ objectFit: 'cover', borderRadius: size > 60 ? 14 : 8 }} />;
   const [k, c] = KIND[i] || KIND[0];
   let m = null;
   if (k === 'crystal') m = <g fill={c} stroke="#fff" strokeOpacity=".5" strokeWidth="1"><polygon points="24,58 30,30 40,26 44,58" /><polygon points="40,60 48,22 58,30 60,60" opacity=".85" /><polygon points="14,60 20,42 30,44 32,60" opacity=".7" /></g>;

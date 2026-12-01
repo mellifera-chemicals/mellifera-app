@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Logo, Controls } from './Public';
 import * as S from './store';
 import { T as TT } from './i18n';
+import { ContentEditor } from './ContentEditor';
 import { P } from './products';
 import { DocSheet, makePdfFile, useFit } from './DocSheet';
 
@@ -58,7 +59,7 @@ function Login({ t, lang, theme, toggleLang, toggleTheme, onIn }) {
 }
 
 function Pend() { const r = useRows('applications'); const n = r.filter((x) => x.status === 'pending').length; return n ? <span className="badge">{n}</span> : null; }
-const TABS = ['dash', 'customers', 'docs', 'payments', 'inventory', 'orders', 'apps'];
+const TABS = ['dash', 'customers', 'docs', 'payments', 'inventory', 'orders', 'apps', 'content'];
 
 function Panel({ t, lang, theme, toggleLang, toggleTheme, user, onOut }) {
   const [tab, setTab] = useState('dash');
@@ -76,6 +77,7 @@ function Panel({ t, lang, theme, toggleLang, toggleTheme, user, onOut }) {
       {tab === 'dash' && <Dash t={t} />}
       {tab === 'customers' && <Customers t={t} />}
       {tab === 'apps' && <Apps t={t} />}
+      {tab === 'content' && <ContentEditor t={t} />}
       {tab === 'docs' && <Docs t={t} />}
       {tab === 'payments' && <Payments t={t} />}
       {tab === 'inventory' && <Inventory t={t} />}

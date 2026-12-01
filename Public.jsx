@@ -2,6 +2,7 @@ import React from 'react';
 import { S } from './site';
 import { ProdArt } from './art';
 import { P } from './products';
+import { prodItems, siteText } from './content';
 import logoLight from './logo_ar.png';
 import logoLightEn from './logo_en.png';
 import logoDark from './logo_ar_dark.png';
@@ -23,7 +24,8 @@ export function Controls({ t, theme, toggleLang, toggleTheme }) {
 
 export function Public({ lang, t, theme, toggleLang, toggleTheme }) {
   const phone = t.rows[1][1];
-  const s = S[lang];
+  const s = siteText(lang);
+  const items = prodItems(lang);
   const pr = P[lang];
   const [f, setF] = React.useState({ n: '', p: '', m: '' });
   const [q, setQ] = React.useState('');
@@ -31,7 +33,7 @@ export function Public({ lang, t, theme, toggleLang, toggleTheme }) {
   const cats = lang === 'ar' ? ['الكل', 'أملاح', 'أحماض', 'خامات', 'أسمدة'] : ['All', 'Salts', 'Acids', 'Raw materials', 'Fertilizers'];
   const catOf = (i) => (i < 3 ? 1 : i < 8 ? 2 : i < 11 ? 3 : 4);
   const ql = q.trim().toLowerCase();
-  const shown = pr.items.map((x, ix) => [x, ix]).filter(([x, ix]) => (!cat || catOf(ix) === cat) && (!ql || (x.n + ' ' + (x.f || '') + ' ' + P.ar.items[ix].n + ' ' + P.en.items[ix].n).toLowerCase().includes(ql)));
+  const shown = items.map((x, ix) => [x, ix]).filter(([x, ix]) => !x.hidden && (!cat || catOf(ix) === cat) && (!ql || (x.n + ' ' + (x.f || '') + ' ' + P.ar.items[ix].n + ' ' + P.en.items[ix].n).toLowerCase().includes(ql)));
   const go = (e) => {
     e.preventDefault();
     window.open('https://wa.me/201122058481?text=' + encodeURIComponent(s.waText(f.n, f.p, f.m)), '_blank');
@@ -83,10 +85,11 @@ export function Public({ lang, t, theme, toggleLang, toggleTheme }) {
           <ProdArt i={ix} size={96} />
           <h3>{x.n}</h3>
           <p className="pd">{x.d}</p>
+          <p className="price">{(lang === 'ar' ? 'السعر: ' : 'Price: ') + x.price}</p>
           <a className="btn gold" href={'/mellifera-app/product/' + ix + '/'}>{lang === 'ar' ? 'اعرف المزيد' : 'Learn more'}</a>
         </article>)}
       </div>
-      <ul className="terms">{(lang === 'ar' ? ['الأسعار تتغير حسب سعر السوق.', 'نوفر كل الكميات، من كيلو واحد إلى مئات الأطنان.', 'نوصل لأي مكان داخل مصر وخارجها.', 'نرد على طلبات الأسعار خلال أقل من يومي عمل.'] : ['Prices vary with the market price.', 'We can supply any quantity, from one kilo to hundreds of tons.', 'We deliver anywhere inside or outside Egypt.', 'We answer quote requests in under two working days.']).map((x) => <li key={x}>{x}</li>)}</ul>
+      <ul className="terms">{(s.terms || (lang === 'ar' ? ['الأسعار تتغير حسب سعر السوق.', 'نوفر كل الكميات، من كيلو واحد إلى مئات الأطنان.', 'نوصل لأي مكان داخل مصر وخارجها.', 'نرد على طلبات الأسعار خلال أقل من يومي عمل.'] : ['Prices vary with the market price.', 'We can supply any quantity, from one kilo to hundreds of tons.', 'We deliver anywhere inside or outside Egypt.', 'We answer quote requests in under two working days.'])).map((x) => <li key={x}>{x}</li>)}</ul>
     </section>
     <section className="block" id="how">
       <h2>{s.howTitle}</h2>

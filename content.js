@@ -1,0 +1,34 @@
+import { firebaseConfig } from './firebase-config';
+import { P } from './products';
+import { S } from './site';
+
+// Admin-editable site content, stored in Firestore doc site/content (public read, owner write).
+let C = {};
+try { C = JSON.parse(localStorage.getItem('mel_content') || '{}'); } catch { C = {}; }
+export const getC = () => C;
+export const setC = (c) => { C = c; try { localStorage.setItem('mel_content', JSON.stringify(c)); } catch { /* ignore */ } };
+export async function loadContent() {
+  if (!firebaseConfig) return false;
+  try {
+    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents/site/content?key=${firebaseConfig.apiKey}`);
+    if (!r.ok) return false;
+    const j = await r.json();
+    const s = j.fields && j.fields.json && j.fields.json.stringValue;
+    if (s) { C = JSON.parse(s); try { localStorage.setItem('mel_content', s); } catch { /* ignore */ } }
+    return true;
+  } catch { return false; }
+}
+export const defPrice = (lang) => (lang === 'ar' ? 'حسب سعر السوق' : 'Per market price');
+export const photoOf = (i) => (C.products && C.products[i] && C.products[i].photo) || null;
+export const prodItems = (lang) => P[lang].items.map((x, i) => {
+  const o = (C.products && C.products[i]) || {};
+  const ov = o[lang] || {};
+  const m = { ...x };
+  ['n', 'd', 'u', 'p', 's'].forEach((k) => { if (ov[k]) m[k] = ov[k]; });
+  return { ...m, price: ov.price || defPrice(lang), hidden: !!o.hidden };
+});
+export const siteText = (lang) => {
+  const o = (C.texts && C.texts[lang]) || {};
+  const s = S[lang];
+  return { ...s, intro: o.intro || s.intro, about: [o.about1 || s.about[0], o.about2 || s.about[1]], terms: o.terms ? o.terms.split('\n').map((x) => x.trim()).filter(Boolean) : null };
+};

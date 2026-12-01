@@ -6,6 +6,7 @@ const CustomerForm = React.lazy(() => import('./CustomerForm').then((m) => ({ de
 import { Product } from './Product';
 import { DEMO } from './store';
 import { P } from './products';
+import { loadContent } from './content';
 
 const useHash = () => {
   const [h, setH] = useState(window.location.hash);
@@ -17,6 +18,8 @@ export function App() {
   const [lang, setLang] = useState(localStorage.getItem('mel_lang') || 'ar');
   const [theme, setTheme] = useState(localStorage.getItem('mel_theme') || 'light');
   const hash = useHash();
+  const [, bump] = useState(0);
+  useEffect(() => { loadContent().then((ok) => ok && bump((n) => n + 1)); }, []);
   const t = T[lang];
   useEffect(() => {
     document.documentElement.dir = t.dir; document.documentElement.lang = lang;

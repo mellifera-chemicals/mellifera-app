@@ -19,6 +19,7 @@ const demo = {
   async add(c, row) { const r = { ...row, id: uid(), createdAt: Date.now() }; writeLocal(c, [r, ...readLocal(c)]); return r; },
   async update(c, id, patch) { writeLocal(c, readLocal(c).map((r) => (r.id === id ? { ...r, ...patch } : r))); },
   async remove(c, id) { writeLocal(c, readLocal(c).filter((r) => r.id !== id)); },
+  async set(c, id, data) { localStorage.setItem(K(c + '_' + id), JSON.stringify(data)); },
 };
 
 // ---------- Firebase backend (loaded only when configured) ----------
@@ -59,6 +60,7 @@ const cloud = {
   },
   async update(c, id, patch) { const { F, db } = await loadFb(); await F.updateDoc(F.doc(db, c, id), patch); },
   async remove(c, id) { const { F, db } = await loadFb(); await F.deleteDoc(F.doc(db, c, id)); },
+  async set(c, id, data) { const { F, db } = await loadFb(); await F.setDoc(F.doc(db, c, id), data); },
 };
 
 const be = DEMO ? demo : cloud;
@@ -70,3 +72,4 @@ export const list = (c) => be.list(c);
 export const add = async (c, r) => { const x = await be.add(c, r); notify(); return x; };
 export const update = async (c, id, p) => { await be.update(c, id, p); notify(); };
 export const remove = async (c, id) => { await be.remove(c, id); notify(); };
+export const setDocument = (c, id, d) => be.set(c, id, d);
