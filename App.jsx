@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { T } from './i18n';
 import { Public } from './Public';
 import { Admin } from './Admin';
+import { CustomerForm } from './CustomerForm';
+import { Product } from './Product';
 import { DEMO } from './store';
 
 const useHash = () => {
@@ -22,8 +24,10 @@ export function App() {
   }, [lang, theme, t.dir]);
   const ctrl = { lang, t, theme, toggleLang: () => setLang(lang === 'ar' ? 'en' : 'ar'), toggleTheme: () => setTheme(theme === 'light' ? 'dark' : 'light') };
   const isAdmin = hash.startsWith('#/admin');
+  const fm = hash.match(/^#\/form\/([A-Za-z0-9_-]{6,40})/);
+  const pm = hash.match(/^#\/product\/(\d{1,2})/);
   return <div className="app">
     {DEMO && <div className="demo">{t.demo}</div>}
-    {isAdmin ? <Admin {...ctrl} /> : <Public {...ctrl} />}
+    {fm ? <CustomerForm id={fm[1]} {...ctrl} /> : pm ? <Product idx={+pm[1]} {...ctrl} /> : isAdmin ? <Admin {...ctrl} /> : <Public {...ctrl} />}
   </div>;
 }
