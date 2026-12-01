@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Logo, Controls } from './Public';
 import * as S from './store';
 import { P } from './products';
+import { DocSheet, makePdfFile, useFit } from './DocSheet';
 
 const waNum = (p) => { const d = String(p || '').replace(/\D/g, ''); if (!d) return ''; if (d.startsWith('20')) return d; if (d.startsWith('0')) return '2' + d; return d; };
 const waLink = (p, text) => `https://wa.me/${waNum(p)}?text=${encodeURIComponent(text)}`;
@@ -227,17 +228,38 @@ function DocForm({ t, init, cust, onSave, onCancel }) {
 }
 
 function DocView({ t, d, customer, onBack }) {
-  const tot = docTotals(d);
+  const en = t.a.qty === 'Quantity';
+  const capRef = React.useRef(null);
+  const fit = useFit();
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+  const tot = money(docTotals(d).total);
+  const fname = `Mellifera-${d.type === 'invoice' ? 'Invoice' : 'Quotation'}-${d.number}.pdf`;
+  const text = customer ? t.a.docText(customer.name, d, tot, t.a.egp) : '';
+  const share = async () => {
+    setBusy(true); setMsg('');
+    try {
+      const file = await makePdfFile(capRef.current, fname);
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file], title: fname, text }); setMsg(t.a.pdfShared); }
+        catch (e) { if (e && e.name !== 'AbortError') throw e; }
+      } else {
+        const u = URL.createObjectURL(file); const a = document.createElement('a'); a.href = u; a.download = fname; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+        setMsg(t.a.pdfSaved);
+      }
+    } catch (e) { setMsg(t.a.pdfFail); }
+    setBusy(false);
+  };
   return <section className="docview">
-    <div className="toolbar noprint"><button className="btn" onClick={onBack}>←</button><button className="btn gold" onClick={() => window.print()}>{t.a.print}</button></div>
-    <div className="sheet">
-      <div className="sheet-head"><h2>{t.name}</h2><p>{t.rows[0][1]} · {t.rows[1][1]}</p></div>
-      <h3>{t.a[d.type]} {d.number}</h3>
-      <p>{t.a.date}: {d.date}<br />{t.a.customer}: {customer ? customer.name : ''}</p>
-      <table><thead><tr><th>{t.a.material}</th><th>{t.a.qty}</th><th>{t.a.unitQ}</th><th>{t.a.price}</th><th>{t.a.total}</th></tr></thead>
-        <tbody>{d.items.map((i, k) => <tr key={k}><td>{i.name}</td><td>{i.qty}</td><td>{unitLbl(t, i.unit)}</td><td>{money(i.price)}</td><td>{money(num(i.qty) * num(i.price))}</td></tr>)}</tbody></table>
-      <p className="sum">{t.a.subtotal}: {money(tot.sub)}<br />{t.a.vat.replace(' %', '')} {d.vat}%: {money(tot.vat)}<br /><b>{t.a.total}: {money(tot.total)} {t.a.egp}</b></p>
+    <div className="toolbar noprint"><button className="btn" onClick={onBack}>←</button>
+      <button className="btn gold" disabled={busy} onClick={share}>{busy ? '…' : t.a.sharePdf}</button>
+      <button className="btn" onClick={() => window.print()}>{t.a.print}</button>
+      <SendBtns t={t} d={d} c={customer} /></div>
+    {msg && <p className="hint noprint">{msg}</p>}
+    <div className="a4box" style={{ height: 1123 * fit, width: 794 * fit }}>
+      <div className="a4fit" style={{ transform: `scale(${fit})` }}><DocSheet en={en} d={d} customer={customer} unitLbl={unitLbl} t={t} /></div>
     </div>
+    <div className="a4cap" aria-hidden="true"><DocSheet ref={capRef} en={en} d={d} customer={customer} unitLbl={unitLbl} t={t} /></div>
   </section>;
 }
 
