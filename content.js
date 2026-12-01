@@ -32,3 +32,7 @@ export const siteText = (lang) => {
   const s = S[lang];
   return { ...s, intro: o.intro || s.intro, about: [o.about1 || s.about[0], o.about2 || s.about[1]], terms: o.terms ? o.terms.split('\n').map((x) => x.trim()).filter(Boolean) : null };
 };
+export const links = () => {
+  const l = C.links || {};
+  return { instagram: l.instagram || 'https://www.instagram.com/melliferachemicals/', facebook: l.facebook || '', email: l.email || 'melliferachemicals@gmail.com' };
+};

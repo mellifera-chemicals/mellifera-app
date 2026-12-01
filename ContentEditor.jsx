@@ -58,6 +58,10 @@ export function ContentEditor({ t }) {
       <div className="two">{['ar', 'en'].map((l) => <label key={l}>{L.a2} ({l === 'ar' ? 'عربي' : 'EN'})<textarea rows="3" dir={l === 'ar' ? 'rtl' : 'ltr'} placeholder={S[l].about[1]} value={txt(l, 'about2')} onChange={(e) => setTxt(l, 'about2', e.target.value)} /></label>)}</div>
       <div className="two">{['ar', 'en'].map((l) => <label key={l}>{L.terms} ({l === 'ar' ? 'عربي' : 'EN'})<textarea rows="4" dir={l === 'ar' ? 'rtl' : 'ltr'} value={txt(l, 'terms')} onChange={(e) => setTxt(l, 'terms', e.target.value)} /></label>)}</div>
     </div>
+    <div className="box"><h3>{ar ? 'روابط التواصل (الأزرار العائمة على الموبايل)' : 'Contact links (floating buttons on phones)'}</h3>
+      {[['facebook', 'Facebook'], ['instagram', 'Instagram'], ['email', 'Email']].map(([k, lab]) => <label key={k}>{lab}
+        <input dir="ltr" placeholder={k === 'facebook' ? 'https://www.facebook.com/...' : k === 'instagram' ? 'https://www.instagram.com/melliferachemicals/' : 'melliferachemicals@gmail.com'} value={(c.links && c.links[k]) || ''} onChange={(ev) => setCs({ ...c, links: { ...(c.links || {}), [k]: ev.target.value } })} /></label>)}
+    </div>
     <h3>{L.prods}</h3>
     {P.ar.items.map((x, i) => <div className="box" key={i}>
       <div className="ph"><ProdArt i={i} size={64} /><b>{x.n} / {P.en.items[i].n}</b>

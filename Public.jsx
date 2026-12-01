@@ -2,7 +2,7 @@ import React from 'react';
 import { S } from './site';
 import { ProdArt } from './art';
 import { P } from './products';
-import { prodItems, siteText } from './content';
+import { prodItems, siteText, links } from './content';
 import logoLight from './logo_ar.png';
 import logoLightEn from './logo_en.png';
 import logoDark from './logo_ar_dark.png';
@@ -109,7 +109,12 @@ export function Public({ lang, t, theme, toggleLang, toggleTheme }) {
           <a className="btn" href={`tel:${phone}`}>{t.call}</a></div>
       </form>
     </section>
-    <a className="wafab" href={'https://wa.me/201122058481?text=' + encodeURIComponent(lang === 'ar' ? 'مرحبا، أريد الاستفسار عن منتجاتكم' : 'Hello, I would like to ask about your products')} target="_blank" rel="noreferrer">{lang === 'ar' ? 'واتساب' : 'WhatsApp'}</a>
+    <div className="fabs">
+      {links().facebook && <a className="fab fb" href={links().facebook} target="_blank" rel="noreferrer">{lang === 'ar' ? 'فيسبوك' : 'Facebook'}</a>}
+      <a className="fab ig" href={links().instagram} target="_blank" rel="noreferrer">{lang === 'ar' ? 'إنستجرام' : 'Instagram'}</a>
+      <a className="fab em" href={'mailto:' + links().email}>{lang === 'ar' ? 'إيميل' : 'Email'}</a>
+          <a className="fab wa" href={'https://wa.me/201122058481?text=' + encodeURIComponent(lang === 'ar' ? 'مرحبا، أريد الاستفسار عن منتجاتكم' : 'Hello, I would like to ask about your products')} target="_blank" rel="noreferrer">{lang === 'ar' ? 'واتساب' : 'WhatsApp'}</a>
+    </div>
     <footer className="foot">
       <span>© {new Date().getFullYear()} {t.name}. {t.foot}.</span>
     </footer>
