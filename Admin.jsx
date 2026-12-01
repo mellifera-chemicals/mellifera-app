@@ -154,7 +154,7 @@ function Orders({ t }) {
     const c = cmap(r.customerId); const st = t.a.st[r.status] || r.status;
     if (!c.phone) return null;
     if (r.sentStatus === r.status && r.sentAt) return <span className="hint">{ar ? 'تم الإرسال في ' : 'Sent on '}{new Date(r.sentAt).toLocaleString(ar ? 'ar-EG' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</span>;
-    const extra = r.status === 'notreceived' ? (ar ? ' برجاء سرعة التواصل.' : ' Please contact us as soon as possible.') : '';
+    const extra = r.status === 'notreceived' ? (ar ? ' برجاء التواصل معنا لمعرفة السبب.' : ' Please contact us to find out the reason.') : '';
     return <a className="lnk" target="_blank" rel="noreferrer" onClick={() => { S.update('orders', r.id, { sentStatus: r.status, sentAt: Date.now() }); }} href={waLink(c.phone, t.a.statusText(c.name, kl(r.kind), r.no || '', r.desc || '', st) + extra)}>{t.a.sendStatus}</a>;
   };
   return <Crud t={t} name="orders" prep={prep}
