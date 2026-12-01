@@ -114,6 +114,7 @@ function Crud({ t, name, fields, cols, render, extra, prep }) {
   return <section>
     <div className="toolbar"><button className="btn gold" onClick={() => setEdit(fields.some((f) => f[2] === 'date') ? { date: today() } : {})}>+ {t.a.add}</button></div>
     {edit && <Form t={t} fields={fields} init={edit} onSave={save} onCancel={() => setEdit(null)} />}
+    {rev && pend(rev)[0] && <Review key={pend(rev)[0].id} t={t} app={pend(rev)[0]} customer={rows.find((c) => c.id === rev)} pendingCount={pend(rev).length} onDone={() => {}} onClose={() => setRev(null)} />}
     {rows.length === 0 && !edit && <p className="empty">{t.a.none}</p>}
     <div className="list">{rows.map((r) => <div className="item" key={r.id}>
       <div className="cells">{cols.map((c) => <span key={c}>{render ? render(c, r) : r[c]}</span>)}{extra && extra(r)}</div>
@@ -275,9 +276,41 @@ function SendBtns({ t, d, c }) {
   </>;
 }
 
+
+const RF = ['name', 'pref', 'bestTime', 'email', 'address', 'interests', 'notes'];
+function Review({ t, app, customer, onDone, onClose, pendingCount }) {
+  const cust = customer || {};
+  const lbl = { name: t.a.name, pref: t.a.pref, bestTime: t.a.bestTime, email: t.a.email2, address: t.a.address, interests: t.a.interests, notes: t.a.notes };
+  const show = (k, v) => (k === 'pref' ? ((PREF(t).find((o) => o[0] === v) || [])[1] || v || '') : (v || ''));
+  const d = app.data || {};
+  const rows = RF.filter((k) => d[k]).map((k) => ({ k, cur: cust[k] || '', nw: d[k], diff: !!cust[k] && String(cust[k]) !== String(d[k]) }));
+  const saved = cust.choices || {};
+  const [pick, setPick] = useState(() => Object.fromEntries(rows.filter((r) => r.diff).map((r) => [r.k, saved[r.k] || 'new'])));
+  const approve = async () => {
+    const patch = {}; const choices = { ...saved };
+    rows.forEach((r) => { if (!r.diff) patch[r.k] = r.nw; else { choices[r.k] = pick[r.k]; if (pick[r.k] === 'new') patch[r.k] = r.nw; } });
+    await S.update('customers', app.customerId, { ...patch, choices });
+    await S.update('applications', app.id, { status: 'approved' });
+    onDone();
+  };
+  const reject = async () => { await S.update('applications', app.id, { status: 'rejected' }); onDone(); };
+  return <div className="form review">
+    <h3>{t.a.review}: {cust.name || '?'} {pendingCount > 1 ? `(${pendingCount})` : ''}</h3>
+    {rows.map((r) => <div className="rv" key={r.k}>
+      <b>{lbl[r.k]}</b>
+      {r.diff ? <div className="rvc">
+        <label><input type="radio" name={'rv' + r.k} checked={pick[r.k] === 'old'} onChange={() => setPick({ ...pick, [r.k]: 'old' })} /> {t.a.curVal}: {show(r.k, r.cur)}</label>
+        <label><input type="radio" name={'rv' + r.k} checked={pick[r.k] === 'new'} onChange={() => setPick({ ...pick, [r.k]: 'new' })} /> {t.a.newVal}: {show(r.k, r.nw)}</label>
+      </div> : <span>{show(r.k, r.nw)}{cust[r.k] ? ` · ${t.a.noChange}` : ''}</span>}
+    </div>)}
+    <div className="btns"><button className="btn gold" onClick={approve}>{t.a.approve}</button><button className="btn" onClick={reject}>{t.a.reject}</button><button className="btn" onClick={onClose}>{t.a.cancel}</button></div>
+  </div>;
+}
+
 function Customers({ t }) {
   const rows = useRows('customers'); const apps = useRows('applications');
-  const [edit, setEdit] = useState(null); const [added, setAdded] = useState(null);
+  const [edit, setEdit] = useState(null); const [added, setAdded] = useState(null); const [rev, setRev] = useState(null);
+  const pend = (id) => apps.filter((x) => x.customerId === id && x.status === 'pending').sort((p, q) => String(p.createdAt || '').localeCompare(String(q.createdAt || '')));
   const fields = [['name', t.a.name, 'text', true], ['phone', t.a.phone], ['email', t.a.email2, 'email'], ['address', t.a.address], ['notes', t.a.notes]];
   const nextNo = () => 'C-' + String(rows.reduce((m, r) => Math.max(m, parseInt(String(r.no || '').replace(/\D/g, ''), 10) || 0), 0) + 1).padStart(4, '0');
   const save = async (v) => {
@@ -299,7 +332,7 @@ function Customers({ t }) {
     {rows.length === 0 && !edit && <p className="empty">{t.a.none}</p>}
     <div className="list">{rows.map((r) => <div className="item" key={r.id}>
       <div className="cells"><span><b>{r.no}</b></span><span>{r.name}</span><span>{r.phone}</span><span>{r.email}</span>
-        {apps.some((x) => x.customerId === r.id && x.status === 'pending') && <em className="low">{t.a.pending}</em>}</div>
+        {pend(r.id).length > 0 && <button className="pendbtn" onClick={() => setRev(r.id)}>{t.a.pending} ({pend(r.id).length})</button>}</div>
       <div className="acts"><Send c={r} /><button onClick={() => setEdit(r)}>{t.a.edit}</button><button onClick={() => del(r.id)}>{t.a.del}</button></div>
     </div>)}</div>
   </section>;
@@ -309,7 +342,7 @@ const PREF = (t) => [['whatsapp', 'WhatsApp'], ['phone', t.a.phone], ['email', t
 
 function Apps({ t }) {
   const apps = useRows('applications'); const cust = useRows('customers');
-  const [edit, setEdit] = useState(null);
+  const [edit, setEdit] = useState(null); const [rev, setRev] = useState(null);
   const nm = (id) => (cust.find((c) => c.id === id) || {}).name || '?';
   const fields = [['pref', t.a.pref, 'select', false, PREF(t)], ['bestTime', t.a.bestTime], ['email', t.a.email2, 'email'], ['address', t.a.address], ['interests', t.a.interests], ['notes', t.a.notes]];
   const approve = async (a, data) => {
@@ -323,10 +356,11 @@ function Apps({ t }) {
   return <section>
     {apps.length === 0 && <p className="empty">{t.a.none}</p>}
     {edit && <Form t={t} fields={fields} init={edit.data} onSave={(v) => approve(edit, v)} onCancel={() => setEdit(null)} />}
+    {rev && apps.find((x) => x.id === rev) && <Review key={rev} t={t} app={apps.find((x) => x.id === rev)} customer={cust.find((c) => c.id === apps.find((x) => x.id === rev).customerId)} pendingCount={1} onDone={() => setRev(null)} onClose={() => setRev(null)} />}
     <div className="list">{apps.map((a) => <div className="item" key={a.id}>
       <div className="cells"><span><b>{nm(a.customerId)}</b></span><span>{t.a.pref}: {(PREF(t).find((o) => (o[0] ?? o.v ?? o.value) === a.data.pref) || [])[1] || a.data.pref}</span><span>{t.a.interests}: {a.data.interests}</span><span>{t.a.bestTime}: {a.data.bestTime}</span><span>{t.a[a.status]}</span></div>
       <div className="acts">
-        {a.status === 'pending' && <><button onClick={() => approve(a, a.data)}>{t.a.approve}</button><button onClick={() => setEdit(a)}>{t.a.edit}</button><button onClick={() => reject(a)}>{t.a.reject}</button></>}
+        {a.status === 'pending' && <><button onClick={() => setRev(a.id)}>{t.a.review}</button><button onClick={() => setEdit(a)}>{t.a.edit}</button><button onClick={() => reject(a)}>{t.a.reject}</button></>}
         <button onClick={() => del(a.id)}>{t.a.del}</button>
       </div>
     </div>)}</div>
