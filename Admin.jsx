@@ -14,7 +14,8 @@ const money = (v) => num(v).toLocaleString('en-US', { minimumFractionDigits: 2, 
 
 function useRows(name) {
   const [rows, setRows] = useState([]);
-  const load = useCallback(() => S.list(name).then(setRows), [name]);
+  const seq = React.useRef(0);
+  const load = useCallback(() => { const n = ++seq.current; return S.list(name).then((r) => { if (n === seq.current) setRows(r); }); }, [name]);
   useEffect(() => { load(); return S.subscribe(load); }, [load]);
   return rows;
 }
