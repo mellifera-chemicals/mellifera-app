@@ -9,8 +9,9 @@ import logoDarkEn from './logo_en_dark.png';
 
 export const Logo = ({ lang, theme, h = 46, onClick }) => {
   const src = theme === 'dark' ? (lang === 'ar' ? logoDark : logoDarkEn) : (lang === 'ar' ? logoLight : logoLightEn);
-  const go = onClick || ((e) => { e.preventDefault(); window.location.hash = '#/'; window.scrollTo({ top: 0, behavior: 'smooth' }); });
-  return <a href="#/" onClick={go} style={{ display: 'inline-flex', cursor: 'pointer' }} aria-label="Mellifera"><img className="logo" src={src} alt="Mellifera" style={{ height: h }} /></a>;
+  const onProd = /\/product\/\d+/.test(window.location.pathname);
+  const go = onClick || (onProd ? undefined : (e) => { e.preventDefault(); window.location.hash = '#/'; window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  return <a href={onProd ? '/mellifera-app/' : '#/'} onClick={go} style={{ display: 'inline-flex', cursor: 'pointer' }} aria-label="Mellifera"><img className="logo" src={src} alt="Mellifera" style={{ height: h }} /></a>;
 };
 
 export function Controls({ t, theme, toggleLang, toggleTheme }) {
@@ -25,6 +26,12 @@ export function Public({ lang, t, theme, toggleLang, toggleTheme }) {
   const s = S[lang];
   const pr = P[lang];
   const [f, setF] = React.useState({ n: '', p: '', m: '' });
+  const [q, setQ] = React.useState('');
+  const [cat, setCat] = React.useState(0);
+  const cats = lang === 'ar' ? ['الكل', 'أملاح', 'أحماض', 'خامات', 'أسمدة'] : ['All', 'Salts', 'Acids', 'Raw materials', 'Fertilizers'];
+  const catOf = (i) => (i < 3 ? 1 : i < 8 ? 2 : i < 11 ? 3 : 4);
+  const ql = q.trim().toLowerCase();
+  const shown = pr.items.map((x, ix) => [x, ix]).filter(([x, ix]) => (!cat || catOf(ix) === cat) && (!ql || (x.n + ' ' + (x.f || '') + ' ' + P.ar.items[ix].n + ' ' + P.en.items[ix].n).toLowerCase().includes(ql)));
   const go = (e) => {
     e.preventDefault();
     window.open('https://wa.me/201122058481?text=' + encodeURIComponent(s.waText(f.n, f.p, f.m)), '_blank');
@@ -66,12 +73,17 @@ export function Public({ lang, t, theme, toggleLang, toggleTheme }) {
     <section className="block" id="products">
       <h2>{pr.title}</h2>
       <p className="lead">{pr.sub}</p>
+      <div className="shop">
+        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={lang === 'ar' ? 'ابحث عن منتج' : 'Search products'} aria-label="search" />
+        {cats.map((c, i) => <button key={c} type="button" className={'chip' + (cat === i ? ' on' : '')} onClick={() => setCat(i)}>{c}</button>)}
+      </div>
+      {!shown.length && <p className="nores">{lang === 'ar' ? 'مفيش منتج بالاسم ده. ابعتلنا طلبك وهنرد عليك.' : 'No match. Send us your request and we will reply.'}</p>}
       <div className="prods">
-        {pr.items.map((x, ix) => <article className="prod mini" key={x.n}>
+        {shown.map(([x, ix]) => <article className="prod mini" key={x.n}>
           <ProdArt i={ix} size={96} />
           <h3>{x.n}</h3>
           <p className="pd">{x.d}</p>
-          <a className="btn gold" href={'#/product/' + ix}>{lang === 'ar' ? 'اعرف المزيد' : 'Learn more'}</a>
+          <a className="btn gold" href={'/mellifera-app/product/' + ix + '/'}>{lang === 'ar' ? 'اعرف المزيد' : 'Learn more'}</a>
         </article>)}
       </div>
       <ul className="terms">{(lang === 'ar' ? ['الأسعار تتغير حسب سعر السوق.', 'نوفر كل الكميات، من كيلو واحد إلى مئات الأطنان.', 'نوصل لأي مكان داخل مصر وخارجها.', 'نرد على طلبات الأسعار خلال أقل من يومي عمل.'] : ['Prices vary with the market price.', 'We can supply any quantity, from one kilo to hundreds of tons.', 'We deliver anywhere inside or outside Egypt.', 'We answer quote requests in under two working days.']).map((x) => <li key={x}>{x}</li>)}</ul>
@@ -94,6 +106,7 @@ export function Public({ lang, t, theme, toggleLang, toggleTheme }) {
           <a className="btn" href={`tel:${phone}`}>{t.call}</a></div>
       </form>
     </section>
+    <a className="wafab" href={'https://wa.me/201122058481?text=' + encodeURIComponent(lang === 'ar' ? 'مرحبا، أريد الاستفسار عن منتجاتكم' : 'Hello, I would like to ask about your products')} target="_blank" rel="noreferrer">{lang === 'ar' ? 'واتساب' : 'WhatsApp'}</a>
     <footer className="foot">
       <span>© {new Date().getFullYear()} {t.name}. {t.foot}.</span>
       <a href="#/admin">{t.nav.admin}</a>

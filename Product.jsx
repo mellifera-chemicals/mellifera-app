@@ -13,7 +13,7 @@ export function Product({ idx, lang, t, theme, toggleLang, toggleTheme }) {
     <header className="bar"><Logo lang={lang} theme={theme} />
       <div className="ctrl"><Controls t={t} theme={theme} toggleLang={toggleLang} toggleTheme={toggleTheme} /></div></header>
     <main className="block pp">
-      <a className="lnk" href="#products" onClick={() => { window.location.hash = '#products'; }}>{lang === 'ar' ? '→ ' : '← '}{l.back}</a>
+      <a className="lnk" href="/mellifera-app/#products">{lang === 'ar' ? '→ ' : '← '}{l.back}</a>
       {!x ? <p>{l.nf}</p> : <>
         <div className="pp-head"><ProdArt i={idx} size={120} /><div><h1>{x.n}</h1>{x.f && <span className="fml">{x.f}</span>}</div></div>
         <h3>{l.overview}</h3><p>{x.d}</p>
@@ -26,7 +26,7 @@ export function Product({ idx, lang, t, theme, toggleLang, toggleTheme }) {
         <ul className="refs">{(REFS[idx] || []).map((r) => <li key={r.u}><a href={r.u} target="_blank" rel="noreferrer">{r.l}</a></li>)}</ul>
         <a className="btn gold" target="_blank" rel="noreferrer" href={'https://wa.me/201122058481?text=' + encodeURIComponent(pr.waText(x.n))}>{l.ask}</a>
         <h3>{l.other}</h3>
-        <div className="chips">{pr.items.map((y, j) => j !== idx && <a key={j} className="chip" href={'#/product/' + j}><ProdArt i={j} size={28} />{y.n}</a>)}</div>
+        <div className="chips">{pr.items.map((y, j) => j !== idx && <a key={j} className="chip" href={'/mellifera-app/product/' + j + '/'}><ProdArt i={j} size={28} />{y.n}</a>)}</div>
       </>}
     </main>
   </div>;
