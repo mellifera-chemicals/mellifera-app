@@ -109,7 +109,6 @@ export function Public({ lang, t, theme, toggleLang, toggleTheme }) {
     <a className="wafab" href={'https://wa.me/201122058481?text=' + encodeURIComponent(lang === 'ar' ? 'مرحبا، أريد الاستفسار عن منتجاتكم' : 'Hello, I would like to ask about your products')} target="_blank" rel="noreferrer">{lang === 'ar' ? 'واتساب' : 'WhatsApp'}</a>
     <footer className="foot">
       <span>© {new Date().getFullYear()} {t.name}. {t.foot}.</span>
-      <a href="#/admin">{t.nav.admin}</a>
     </footer>
   </div>;
 }

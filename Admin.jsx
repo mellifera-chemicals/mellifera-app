@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Logo, Controls } from './Public';
 import * as S from './store';
+import { T as TT } from './i18n';
 import { P } from './products';
 import { DocSheet, makePdfFile, useFit } from './DocSheet';
 
 const waNum = (p) => { const d = String(p || '').replace(/\D/g, ''); if (!d) return ''; if (d.startsWith('20')) return d; if (d.startsWith('0')) return '2' + d; return d; };
 const waLink = (p, text) => `https://wa.me/${waNum(p)}?text=${encodeURIComponent(text)}`;
-const formUrl = (id) => `${window.location.origin}${window.location.pathname}#/form/${id}`;
+const formUrl = (id, l) => `${window.location.origin}${window.location.pathname}#/form/${id}${l ? '/' + l : ''}`;
 
 const today = () => new Date().toISOString().slice(0, 10);
 const num = (v) => Number(v) || 0;
@@ -229,8 +230,10 @@ function DocForm({ t, init, cust, onSave, onCancel }) {
   </form>;
 }
 
-function DocView({ t, d, customer, onBack }) {
-  const en = t.a.qty === 'Quantity';
+function DocView({ t: t0, d, customer, onBack }) {
+  const [dl, setDl] = useState(t0.a.qty === 'Quantity' ? 'en' : 'ar');
+  const t = TT[dl];
+  const en = dl === 'en';
   const capRef = React.useRef(null);
   const fit = useFit();
   const [msg, setMsg] = useState('');
@@ -254,6 +257,7 @@ function DocView({ t, d, customer, onBack }) {
   };
   return <section className="docview">
     <div className="toolbar noprint"><button className="btn" onClick={onBack}>←</button>
+      <span className="seg"><button type="button" className={'chip' + (dl === 'ar' ? ' on' : '')} onClick={() => setDl('ar')}>عربي</button><button type="button" className={'chip' + (dl === 'en' ? ' on' : '')} onClick={() => setDl('en')}>English</button></span>
       <button className="btn gold" disabled={busy} onClick={share}>{busy ? '…' : t.a.sharePdf}</button>
       <button className="btn" onClick={() => window.print()}>{t.a.print}</button>
       <SendBtns t={t} d={d} c={customer} /></div>
@@ -321,7 +325,8 @@ function Customers({ t }) {
   const del = async (id) => { if (window.confirm(t.a.confirmDel)) await S.remove('customers', id); };
   const Send = ({ c }) => <>
     {c.phone ? <a className="lnk" target="_blank" rel="noreferrer" href={waLink(c.phone, t.a.welcomeText(c.name, c.no || ''))}>{t.a.welcome}</a> : null}
-    {c.phone ? <a className="lnk" target="_blank" rel="noreferrer" href={waLink(c.phone, t.a.formText(c.name, formUrl(c.id)))}>{t.a.formLink}</a> : null}
+    {c.phone ? <a className="lnk" target="_blank" rel="noreferrer" href={waLink(c.phone, TT.ar.a.formText(c.name, formUrl(c.id, 'ar')))}>رابط الفورم (عربي)</a> : null}{c.phone ? <a className="lnk" target="_blank" rel="noreferrer" href={waLink(c.phone, t.a.formText(c.name, formUrl(c.id)))}>{t.a.formLink}</a> : null}
+    {c.phone ? <a className="lnk" target="_blank" rel="noreferrer" href={waLink(c.phone, TT.en.a.formText(c.name, formUrl(c.id, 'en')))}>Form link (EN)</a> : null}
   </>;
   return <section>
     <div className="toolbar"><button className="btn gold" onClick={() => setEdit({})}>+ {t.a.add}</button></div>
