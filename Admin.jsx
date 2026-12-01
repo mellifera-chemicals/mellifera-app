@@ -16,7 +16,7 @@ function useRows(name) {
   const [rows, setRows] = useState([]);
   const seq = React.useRef(0);
   const load = useCallback(() => { const n = ++seq.current; return S.list(name).then((r) => { if (n === seq.current) setRows(r); }); }, [name]);
-  useEffect(() => { load(); return S.subscribe(load); }, [load]);
+  useEffect(() => { load(); let tm; const un = S.subscribe(() => { load(); clearTimeout(tm); tm = setTimeout(load, 1500); }); return () => { clearTimeout(tm); un(); }; }, [load]);
   return rows;
 }
 const docTotals = (d) => {
