@@ -11,6 +11,14 @@ service cloud.firestore {
         && request.resource.data.data is map;
     }
     // Website content (texts, photos, price wording) is public to read; only the owner can write it.
+    match /messages/{id} {
+      allow create: if request.auth == null
+        && request.resource.data.keys().hasOnly(['name', 'email', 'message', 'status', 'createdAt'])
+        && request.resource.data.status == 'new'
+        && request.resource.data.email is string && request.resource.data.email.size() < 201
+        && request.resource.data.message is string && request.resource.data.message.size() < 3001
+        && request.resource.data.name is string && request.resource.data.name.size() < 101;
+    }
     match /site/{id} {
       allow get: if true;
     }

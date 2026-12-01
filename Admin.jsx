@@ -58,8 +58,28 @@ function Login({ t, lang, theme, toggleLang, toggleTheme, onIn }) {
   </div>;
 }
 
+function PendMsg() { const r = useRows('messages'); const n = r.filter((x) => x.status === 'new').length; return n ? <span className="badge">{n}</span> : null; }
+function Messages({ t }) {
+  const rows = useRows('messages');
+  const ar = t.a.qty !== 'Quantity';
+  const isMail = (v) => /@/.test(v || '');
+  const phoneDigits = (v) => String(v || '').replace(/\D/g, '');
+  return <section>
+    {rows.length === 0 && <p className="empty">{ar ? 'لا توجد رسائل.' : 'No messages.'}</p>}
+    <div className="list">{rows.map((m) => <div className="item" key={m.id}>
+      <div className="cells"><span><b>{m.name || (ar ? 'زائر' : 'Visitor')}</b> {m.status === 'new' && <span className="badge">{ar ? 'جديد' : 'new'}</span>}</span><span>{m.email}</span><span>{m.createdAt ? new Date(m.createdAt).toLocaleString(ar ? 'ar-EG' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : ''}</span></div>
+      <p style={{ whiteSpace: 'pre-wrap', margin: '6px 0' }}>{m.message}</p>
+      <div className="acts">
+        {isMail(m.email) ? <a className="lnk" href={`mailto:${m.email}?subject=${encodeURIComponent(ar ? 'رد من مليفيرا' : 'Reply from Mellifera')}`}>{ar ? 'رد بالإيميل' : 'Reply by email'}</a>
+          : phoneDigits(m.email).length >= 8 ? <a className="lnk" target="_blank" rel="noreferrer" href={waLink(m.email, ar ? 'أهلا، بخصوص رسالتك لمليفيرا' : 'Hello, about your message to Mellifera')}>{ar ? 'رد على واتساب' : 'Reply on WhatsApp'}</a> : null}
+        {m.status === 'new' ? <button onClick={() => S.update('messages', m.id, { status: 'done' })}>{ar ? 'تم' : 'Done'}</button> : <button onClick={() => S.update('messages', m.id, { status: 'new' })}>{ar ? 'إرجاع كجديد' : 'Mark new'}</button>}
+        <button onClick={async () => { if (window.confirm(t.a.confirmDel)) await S.remove('messages', m.id); }}>{t.a.del}</button>
+      </div>
+    </div>)}</div>
+  </section>;
+}
 function Pend() { const r = useRows('applications'); const n = r.filter((x) => x.status === 'pending').length; return n ? <span className="badge">{n}</span> : null; }
-const TABS = ['dash', 'customers', 'docs', 'payments', 'inventory', 'orders', 'apps', 'content'];
+const TABS = ['dash', 'customers', 'docs', 'payments', 'inventory', 'orders', 'apps', 'messages', 'content'];
 
 function Panel({ t, lang, theme, toggleLang, toggleTheme, user, onOut }) {
   const [tab, setTab] = useState('dash');
@@ -72,11 +92,12 @@ function Panel({ t, lang, theme, toggleLang, toggleTheme, user, onOut }) {
         <button className="pill" onClick={onOut}>{t.a.logout}</button>
       </div>
     </header>
-    <nav className="tabs">{TABS.map((k) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{t.a.tabs[k]}{k === 'apps' && <Pend />}</button>)}</nav>
+    <nav className="tabs">{TABS.map((k) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{t.a.tabs[k]}{k === 'apps' && <Pend />}{k === 'messages' && <PendMsg />}</button>)}</nav>
     <main className="content">
       {tab === 'dash' && <Dash t={t} />}
       {tab === 'customers' && <Customers t={t} />}
       {tab === 'apps' && <Apps t={t} />}
+      {tab === 'messages' && <Messages t={t} />}
       {tab === 'content' && <ContentEditor t={t} />}
       {tab === 'docs' && <Docs t={t} />}
       {tab === 'payments' && <Payments t={t} />}

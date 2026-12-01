@@ -3,6 +3,7 @@ import { S } from './site';
 import { ProdArt } from './art';
 import { P } from './products';
 import { prodItems, siteText, links } from './content';
+import * as ST from './store';
 import logoLight from './logo_ar.png';
 import logoLightEn from './logo_en.png';
 import logoDark from './logo_ar_dark.png';
@@ -29,6 +30,14 @@ export function Public({ lang, t, theme, toggleLang, toggleTheme }) {
   const pr = P[lang];
   const [f, setF] = React.useState({ n: '', p: '', m: '' });
   const [q, setQ] = React.useState('');
+  const [mail, setMail] = React.useState(false);
+  const [mf, setMf] = React.useState({ name: '', email: '', message: '', hp: '' });
+  const [ms, setMs] = React.useState('');
+  const sendMail = async (e) => {
+    e.preventDefault(); if (mf.hp) return; setMs('busy');
+    try { await ST.add('messages', { name: mf.name.slice(0, 100), email: mf.email.slice(0, 200), message: mf.message.slice(0, 1900), status: 'new' }); setMs('ok'); setMf({ name: '', email: '', message: '', hp: '' }); }
+    catch { setMs('err'); }
+  };
   const [cat, setCat] = React.useState(0);
   const cats = lang === 'ar' ? ['الكل', 'أملاح', 'أحماض', 'خامات', 'أسمدة'] : ['All', 'Salts', 'Acids', 'Raw materials', 'Fertilizers'];
   const catOf = (i) => (i < 3 ? 1 : i < 8 ? 2 : i < 11 ? 3 : 4);
@@ -112,9 +121,23 @@ export function Public({ lang, t, theme, toggleLang, toggleTheme }) {
     <div className="fabs">
       {links().facebook && <a className="fab fb" href={links().facebook} target="_blank" rel="noreferrer">{lang === 'ar' ? 'فيسبوك' : 'Facebook'}</a>}
       <a className="fab ig" href={links().instagram} target="_blank" rel="noreferrer">{lang === 'ar' ? 'إنستجرام' : 'Instagram'}</a>
-      <a className="fab em" href={'mailto:' + links().email}>{lang === 'ar' ? 'إيميل' : 'Email'}</a>
+      <a className="fab em" href={'mailto:' + links().email} onClick={(e) => { e.preventDefault(); setMs(''); setMail(true); }}>{lang === 'ar' ? 'إيميل' : 'Email'}</a>
           <a className="fab wa" href={'https://wa.me/201122058481?text=' + encodeURIComponent(lang === 'ar' ? 'مرحبا، أريد الاستفسار عن منتجاتكم' : 'Hello, I would like to ask about your products')} target="_blank" rel="noreferrer">{lang === 'ar' ? 'واتساب' : 'WhatsApp'}</a>
     </div>
+    {mail && <div className="modal" onClick={(e) => { if (e.target === e.currentTarget) setMail(false); }}>
+      <form className="mbox" onSubmit={sendMail}>
+        <button type="button" className="mx" aria-label="close" onClick={() => setMail(false)}>×</button>
+        <h3>{lang === 'ar' ? 'ابعت لنا رسالة' : 'Send us a message'}</h3>
+        {ms === 'ok' ? <p className="lead">{lang === 'ar' ? 'وصلتنا رسالتك. هنرد عليك قريبا.' : 'We received your message. We will reply soon.'}</p> : <>
+          <label>{lang === 'ar' ? 'الاسم (اختياري)' : 'Name (optional)'}<input value={mf.name} maxLength="100" onChange={(e) => setMf({ ...mf, name: e.target.value })} /></label>
+          <label>{lang === 'ar' ? 'بريدك الإلكتروني أو رقم هاتفك' : 'Your email or phone'}<input required maxLength="200" value={mf.email} onChange={(e) => setMf({ ...mf, email: e.target.value })} /></label>
+          <label>{lang === 'ar' ? 'رسالتك' : 'Your message'}<textarea required rows="4" maxLength="1900" value={mf.message} onChange={(e) => setMf({ ...mf, message: e.target.value })} /></label>
+          <input className="hp" tabIndex="-1" autoComplete="off" aria-hidden="true" value={mf.hp} onChange={(e) => setMf({ ...mf, hp: e.target.value })} />
+          {ms === 'err' && <p className="err">{lang === 'ar' ? 'تعذر الإرسال. جرب واتساب.' : 'Could not send. Try WhatsApp.'}</p>}
+          <button className="btn gold" type="submit" disabled={ms === 'busy'}>{ms === 'busy' ? '…' : (lang === 'ar' ? 'إرسال' : 'Send')}</button>
+        </>}
+      </form>
+    </div>}
     <footer className="foot">
       <span>© {new Date().getFullYear()} {t.name}. {t.foot}.</span>
     </footer>
