@@ -60,16 +60,63 @@ const cloud = {
   },
   async update(c, id, patch) { const { F, db } = await loadFb(); await F.updateDoc(F.doc(db, c, id), patch); },
   async remove(c, id) { const { F, db } = await loadFb(); await F.deleteDoc(F.doc(db, c, id)); },
+  async listWhere(c, field, value) {
+    const { F, db } = await loadFb();
+    const snap = await F.getDocs(F.query(F.collection(db, c), F.where(field, '==', value)));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  },
   async set(c, id, data) { const { F, db } = await loadFb(); await F.setDoc(F.doc(db, c, id), data); },
 };
 
 const be = DEMO ? demo : cloud;
+const norm = (e) => String(e || '').trim().toLowerCase();
+export const normEmail = norm;
+const SILENT = ['activity', 'users'];
+const WHO = () => (fb && fb.auth.currentUser ? fb.auth.currentUser : null);
+export async function logAct(type, info) {
+  if (DEMO) return;
+  try {
+    const { F, db } = await loadFb(); const u = WHO(); if (!u) return;
+    await F.addDoc(F.collection(db, 'activity'), { uid: u.uid, email: norm(u.email), type: String(type).slice(0, 40), info: String(info || '').slice(0, 200), at: Date.now() });
+  } catch { /* logging must never block the user */ }
+}
+// ---------- accounts (Firebase Authentication) ----------
+const provName = (u) => { const p = (u.providerData && u.providerData[0] && u.providerData[0].providerId) || 'password'; return p === 'google.com' ? 'google' : p === 'facebook.com' ? 'facebook' : 'email'; };
+async function afterSignIn(u, isNew) {
+  try {
+    const { F, db } = await loadFb();
+    const ref = F.doc(db, 'users', u.uid);
+    const snap = await F.getDoc(ref);
+    const base = { email: norm(u.email), name: String(u.displayName || '').slice(0, 100), provider: provName(u), lastLoginAt: Date.now() };
+    if (snap.exists()) await F.updateDoc(ref, base); else await F.setDoc(ref, { ...base, createdAt: Date.now() });
+    await logAct(isNew ? 'signup' : 'login', provName(u));
+  } catch { /* ignore */ }
+}
+export const account = {
+  async whenReady() { return ready(); },
+  user() { const u = WHO(); return u ? { uid: u.uid, email: norm(u.email), name: u.displayName || '', verified: !!u.emailVerified, provider: provName(u) } : null; },
+  isOwner() { const u = WHO(); return !!u && norm(u.email) === norm(ownerEmail); },
+  async signIn(email, pass) { const { A, auth } = await loadFb(); const c = await A.signInWithEmailAndPassword(auth, email, pass); await afterSignIn(c.user, false); notify(); return c.user; },
+  async signUp(email, pass, name) {
+    const { A, auth } = await loadFb(); const c = await A.createUserWithEmailAndPassword(auth, email, pass);
+    if (name) await A.updateProfile(c.user, { displayName: name });
+    try { await A.sendEmailVerification(c.user); } catch { /* ignore */ }
+    await afterSignIn(c.user, true); notify(); return c.user;
+  },
+  async google() { const { A, auth } = await loadFb(); const c = await A.signInWithPopup(auth, new A.GoogleAuthProvider()); await afterSignIn(c.user, !!(c.user.metadata && c.user.metadata.creationTime === c.user.metadata.lastSignInTime)); notify(); return c.user; },
+  async facebook() { const { A, auth } = await loadFb(); const c = await A.signInWithPopup(auth, new A.FacebookAuthProvider()); await afterSignIn(c.user, !!(c.user.metadata && c.user.metadata.creationTime === c.user.metadata.lastSignInTime)); notify(); return c.user; },
+  async reset(email) { const { A, auth } = await loadFb(); await A.sendPasswordResetEmail(auth, email); },
+  async resendVerify() { const { A, auth } = await loadFb(); if (auth.currentUser) await A.sendEmailVerification(auth.currentUser); },
+  async refresh() { const { auth } = await loadFb(); if (auth.currentUser) { await auth.currentUser.reload(); await auth.currentUser.getIdToken(true); } notify(); },
+  async out() { await logAct('logout', ''); const { A, auth } = await loadFb(); await A.signOut(auth); notify(); },
+};
+export const listWhere = (c, f, v) => (be.listWhere ? be.listWhere(c, f, v) : Promise.resolve([]));
 export const ready = () => (be.whenReady ? be.whenReady() : Promise.resolve());
 export const currentUser = () => be.user();
 export const login = (e, p) => be.login(e, p);
 export const logout = () => be.logout();
 export const list = (c) => be.list(c);
-export const add = async (c, r) => { const x = await be.add(c, r); notify(); return x; };
-export const update = async (c, id, p) => { await be.update(c, id, p); notify(); };
-export const remove = async (c, id) => { await be.remove(c, id); notify(); };
+export const add = async (c, r) => { const x = await be.add(c, r); notify(); if (!SILENT.includes(c)) logAct('add', c); return x; };
+export const update = async (c, id, p) => { await be.update(c, id, p); notify(); if (!SILENT.includes(c)) logAct('update', c + (p && p.status ? ' → ' + p.status : '')); };
+export const remove = async (c, id) => { await be.remove(c, id); notify(); if (!SILENT.includes(c)) logAct('delete', c); };
 export const setDocument = (c, id, d) => be.set(c, id, d);

@@ -9,3 +9,5 @@ export const firebaseConfig = {
 };
 // The only account allowed into the admin area (also enforced in firestore.rules).
 export const ownerEmail = 'melliferachemicals@gmail.com';
+// Turn on after the Facebook app keys are saved in Firebase Authentication.
+export const facebookLogin = false;

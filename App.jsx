@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { T } from './i18n';
 import { Public } from './Public';
 const Admin = React.lazy(() => import('./Admin').then((m) => ({ default: m.Admin })));
+const AuthPage = React.lazy(() => import('./Account').then((m) => ({ default: m.Auth })));
+const AccountPage = React.lazy(() => import('./Account').then((m) => ({ default: m.Account })));
 const CustomerForm = React.lazy(() => import('./CustomerForm').then((m) => ({ default: m.CustomerForm })));
 import { Product } from './Product';
 import { DEMO } from './store';
@@ -39,7 +41,7 @@ export function App() {
   return <div className="app">
     {DEMO && <div className="demo">{t.demo}</div>}
     <React.Suspense fallback={<div style={{ padding: 40, textAlign: 'center' }}>…</div>}>
-      {fm ? <CustomerForm id={fm[1]} {...ctrl} /> : pm ? <Product idx={+pm[1]} {...ctrl} /> : isAdmin ? <Admin {...ctrl} /> : <Public {...ctrl} />}
+      {hash.startsWith('#/login') ? <AuthPage {...ctrl} /> : hash.startsWith('#/account') ? <AccountPage {...ctrl} /> : fm ? <CustomerForm id={fm[1]} {...ctrl} /> : pm ? <Product idx={+pm[1]} {...ctrl} /> : isAdmin ? <Admin {...ctrl} /> : <Public {...ctrl} />}
     </React.Suspense>
   </div>;
 }

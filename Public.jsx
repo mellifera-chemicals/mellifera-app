@@ -51,7 +51,7 @@ export function Public({ lang, t, theme, toggleLang, toggleTheme }) {
     <header className="bar">
       <Logo lang={lang} theme={theme} />
       <nav>
-        <a href="#about">{s.nav.about}</a><a href="#fields">{s.nav.fields}</a><a href="#products">{pr.title}</a><a href="#how">{s.nav.how}</a><a href="#contact">{s.nav.contact}</a>
+        <a href="#about">{s.nav.about}</a><a href="#fields">{s.nav.fields}</a><a href="#products">{pr.title}</a><a href="#how">{s.nav.how}</a><a href="#contact">{s.nav.contact}</a><a href="#/login">{lang === 'ar' ? 'تسجيل الدخول' : 'Sign in'}</a>
       </nav>
       <div className="ctrl"><Controls t={t} theme={theme} toggleLang={toggleLang} toggleTheme={toggleTheme} /></div>
     </header>

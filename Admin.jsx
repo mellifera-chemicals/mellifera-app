@@ -4,6 +4,7 @@ import * as S from './store';
 import { T as TT } from './i18n';
 import { ContentEditor } from './ContentEditor';
 import { P } from './products';
+import { Auth } from './Account';
 import { DocSheet, makePdfFile, useFit } from './DocSheet';
 
 const waNum = (p) => { const d = String(p || '').replace(/\D/g, ''); if (!d) return ''; if (d.startsWith('20')) return d; if (d.startsWith('0')) return '2' + d; return d; };
@@ -31,10 +32,10 @@ export function Admin(props) {
   const { t } = props;
   const [user, setUser] = useState(null);
   const [ready, setReady] = useState(false);
-  useEffect(() => { S.ready().then(() => { setUser(S.currentUser()); setReady(true); }); }, []);
+  useEffect(() => { S.ready().then(() => { setUser(S.account.isOwner() ? S.currentUser() : null); setReady(true); }); }, []);
   if (!ready) return <div className="center">…</div>;
-  if (!user) return <Login {...props} onIn={(e) => setUser(e)} />;
-  return <Panel {...props} user={user} onOut={() => S.logout().then(() => setUser(null))} />;
+  if (!user) return <Auth {...props} />;
+  return <Panel {...props} user={user} onOut={() => S.account.out().then(() => setUser(null))} />;
 }
 
 function Login({ t, lang, theme, toggleLang, toggleTheme, onIn }) {
@@ -79,10 +80,18 @@ function Messages({ t }) {
   </section>;
 }
 function Pend() { const r = useRows('applications'); const n = r.filter((x) => x.status === 'pending').length; return n ? <span className="badge">{n}</span> : null; }
-const TABS = ['dash', 'customers', 'docs', 'payments', 'inventory', 'orders', 'apps', 'messages', 'content'];
+const TABS = ['dash', 'customers', 'docs', 'payments', 'inventory', 'orders', 'apps', 'messages', 'users', 'activity', 'changes', 'content'];
 
+async function syncEmails() {
+  try {
+    const [c, o, d] = await Promise.all([S.list('customers'), S.list('orders'), S.list('docs')]);
+    const em = (id) => S.normEmail((c.find((x) => x.id === id) || {}).email);
+    for (const [name, rows] of [['orders', o], ['docs', d]]) for (const r of rows) { const e = em(r.customerId); if ((r.customerEmail || '') !== e) await S.update(name, r.id, { customerEmail: e }); }
+  } catch { /* ignore */ }
+}
 function Panel({ t, lang, theme, toggleLang, toggleTheme, user, onOut }) {
   const [tab, setTab] = useState('dash');
+  useEffect(() => { syncEmails(); }, []);
   return <div className="admin">
     <header className="bar">
       <Logo lang={lang} theme={theme} h={38} onClick={(e) => { e.preventDefault(); setTab('dash'); window.scrollTo({ top: 0 }); }} />
@@ -92,12 +101,15 @@ function Panel({ t, lang, theme, toggleLang, toggleTheme, user, onOut }) {
         <button className="pill" onClick={onOut}>{t.a.logout}</button>
       </div>
     </header>
-    <nav className="tabs">{TABS.map((k) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{t.a.tabs[k]}{k === 'apps' && <Pend />}{k === 'messages' && <PendMsg />}</button>)}</nav>
+    <nav className="tabs">{TABS.map((k) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{t.a.tabs[k]}{k === 'apps' && <Pend />}{k === 'messages' && <PendMsg />}{k === 'changes' && <PendCh />}</button>)}</nav>
     <main className="content">
       {tab === 'dash' && <Dash t={t} />}
       {tab === 'customers' && <Customers t={t} />}
       {tab === 'apps' && <Apps t={t} />}
       {tab === 'messages' && <Messages t={t} />}
+      {tab === 'users' && <Users t={t} />}
+      {tab === 'activity' && <Activity t={t} />}
+      {tab === 'changes' && <Changes t={t} />}
       {tab === 'content' && <ContentEditor t={t} />}
       {tab === 'docs' && <Docs t={t} />}
       {tab === 'payments' && <Payments t={t} />}
@@ -105,6 +117,58 @@ function Panel({ t, lang, theme, toggleLang, toggleTheme, user, onOut }) {
       {tab === 'orders' && <Orders t={t} />}
     </main>
   </div>;
+}
+
+const fdt = (x, ar) => (x ? new Date(x).toLocaleString(ar ? 'ar-EG' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '-');
+function PendCh() { const r = useRows('changes'); const n = r.filter((x) => x.status === 'pending').length; return n ? <span className="badge">{n}</span> : null; }
+function Changes({ t }) {
+  const rows = useRows('changes'); const cust = useRows('customers');
+  const ar = t.a.qty !== 'Quantity';
+  const lab = { name: ar ? 'الاسم' : 'Name', phone: ar ? 'الهاتف' : 'Phone', address: ar ? 'العنوان' : 'Address' };
+  const sorted = [...rows].sort((p, q) => (q.createdAt || 0) - (p.createdAt || 0));
+  const find = (r) => cust.find((c) => S.normEmail(c.email) === r.email);
+  const nextNo = () => 'C-' + String(cust.reduce((m, x) => Math.max(m, parseInt(String(x.no || '').replace(/\D/g, ''), 10) || 0), 0) + 1).padStart(4, '0');
+  const approve = async (r, c) => { if (r.kind === 'new' && !c) await S.add('customers', { ...r.fields, email: r.email, no: nextNo() }); else await S.update('customers', c.id, r.fields); await S.update('changes', r.id, { status: 'approved', decidedAt: Date.now() }); };
+  const reject = (r) => S.update('changes', r.id, { status: 'rejected', decidedAt: Date.now() });
+  return <section>
+    <p className="hint">{ar ? 'تعديلات العملاء على بياناتهم. بتتطبق بس لما توافق عليها.' : 'Customer edits to their own details. Applied only when you approve.'}</p>
+    {sorted.length === 0 && <p className="empty">{t.a.none}</p>}
+    <div className="list">{sorted.map((r) => { const c = find(r); return <div className="item" key={r.id}>
+      <div className="cells"><span><b>{r.email}</b> {r.status === 'pending' && <span className="badge">{ar ? 'جديد' : 'new'}</span>}</span><span>{fdt(r.createdAt, ar)}</span><span>{r.kind === 'new' ? (ar ? 'تسجيل عميل جديد' : 'New registration') : (ar ? 'تعديل' : 'Edit')} · {r.status === 'approved' ? (ar ? 'تمت الموافقة' : 'Approved') : r.status === 'rejected' ? (ar ? 'مرفوض' : 'Rejected') : ''}</span></div>
+      <div style={{ width: '100%' }}>{Object.entries(r.fields || {}).map(([k, v]) => <p key={k} style={{ margin: '4px 0' }}><b>{lab[k] || k}:</b> {r.kind === 'new' && !c ? <b>{v}</b> : <><s>{c ? (c[k] || '-') : '?'}</s> → <b>{v}</b></>}</p>)}
+        {!c && r.kind !== 'new' && <p className="err">{ar ? 'مفيش عميل مسجل بالإيميل ده في قائمة العملاء.' : 'No customer on file with this email.'}</p>}</div>
+      {r.status === 'pending' && <div className="acts">{(c || r.kind === 'new') && <button onClick={() => approve(r, c)}>{ar ? 'موافقة' : 'Approve'}</button>}<button onClick={() => reject(r)}>{ar ? 'رفض' : 'Reject'}</button></div>}
+    </div>; })}</div>
+  </section>;
+}
+function Users({ t }) {
+  const rows = useRows('users');
+  const ar = t.a.qty !== 'Quantity';
+  const [msg, setMsg] = useState('');
+  const sorted = [...rows].sort((p, q) => (q.lastLoginAt || 0) - (p.lastLoginAt || 0));
+  const reset = async (e) => { try { await S.account.reset(e); setMsg((ar ? 'تم إرسال رابط تغيير كلمة المرور إلى ' : 'Password reset link sent to ') + e); S.logAct('reset_link', e); } catch { setMsg(ar ? 'حصل خطأ' : 'Error'); } };
+  return <section>
+    <p className="hint">{ar ? 'كلمات المرور مش بتتشاف لأي حد. لو عميل نسي كلمته، ابعتله رابط تغيير على إيميله.' : 'Passwords are never visible to anyone. If a customer forgot theirs, send a reset link to their email.'}</p>
+    {msg && <p className="hint"><b>{msg}</b></p>}
+    {sorted.length === 0 && <p className="empty">{t.a.none}</p>}
+    <div className="list">{sorted.map((u) => <div className="item" key={u.id}>
+      <div className="cells"><span><b>{u.name || '-'}</b></span><span>{u.email}</span><span>{u.provider}</span><span>{ar ? 'آخر دخول: ' : 'Last: '}{fdt(u.lastLoginAt, ar)}</span></div>
+      <div className="acts">{u.provider === 'email' && <button onClick={() => reset(u.email)}>{ar ? 'إرسال رابط تغيير كلمة المرور' : 'Send password reset'}</button>}</div>
+    </div>)}</div>
+  </section>;
+}
+function Activity({ t }) {
+  const rows = useRows('activity');
+  const ar = t.a.qty !== 'Quantity';
+  const [q, setQ] = useState('');
+  const L = { login: ['دخول', 'Sign in'], signup: ['تسجيل حساب جديد', 'Sign up'], logout: ['خروج', 'Sign out'], view_account: ['فتح صفحة حسابه', 'Viewed account'], add: ['إضافة', 'Added'], update: ['تعديل', 'Updated'], delete: ['حذف', 'Deleted'], reset_link: ['إرسال رابط تغيير كلمة مرور', 'Sent reset link'] };
+  const nm = (x) => (L[x] ? L[x][ar ? 0 : 1] : x);
+  const f = [...rows].sort((p, r) => (r.at || 0) - (p.at || 0)).filter((r) => !q || (r.email || '').includes(q.toLowerCase())).slice(0, 300);
+  return <section>
+    <input placeholder={ar ? 'ابحث بالإيميل' : 'Filter by email'} dir="ltr" value={q} onChange={(e) => setQ(e.target.value)} style={{ maxWidth: 320 }} />
+    {f.length === 0 && <p className="empty">{t.a.none}</p>}
+    <div className="list">{f.map((r) => <div className="item" key={r.id}><div className="cells"><span>{fdt(r.at, ar)}</span><span>{r.email}</span><span><b>{nm(r.type)}</b></span><span>{r.info}</span></div></div>)}</div>
+  </section>;
 }
 
 function Dash({ t }) {
@@ -170,7 +234,7 @@ function Orders({ t }) {
   const ar = t.a.qty !== 'Quantity';
   const kinds = [['order', ar ? 'طلب' : 'Order'], ['shipment', ar ? 'شحنة' : 'Shipment']];
   const kl = (k) => (kinds.find((x) => x[0] === k) || kinds[0])[1];
-  const prep = (v, rows) => { const k = v.kind || 'order'; const p = k === 'shipment' ? 'S-' : 'O-'; const n = rows.filter((r) => (r.kind || 'order') === k).length + 1; return { ...v, kind: k, no: p + String(n).padStart(4, '0') }; };
+  const prep = (v, rows) => { const k = v.kind || 'order'; const p = k === 'shipment' ? 'S-' : 'O-'; const n = rows.filter((r) => (r.kind || 'order') === k).length + 1; return { ...v, kind: k, no: p + String(n).padStart(4, '0'), customerEmail: S.normEmail(cmap(v.customerId).email) }; };
   const upd = (r) => {
     const c = cmap(r.customerId); const st = t.a.st[r.status] || r.status;
     if (!c.phone) return null;
@@ -199,7 +263,7 @@ function Docs({ t }) {
   const nextNo = (type) => (type === 'invoice' ? 'INV-' : 'Q-') + String(docs.filter((d) => d.type === type).length + 1).padStart(4, '0');
   const blank = () => ({ type: 'quote', date: today(), vat: 14, items: [{ name: '', qty: 1, unit: 'kg', price: 0 }] });
   const save = async (d) => {
-    const row = { ...d, number: d.number || nextNo(d.type) };
+    const row = { ...d, number: d.number || nextNo(d.type), customerEmail: S.normEmail((cust.find((c) => c.id === d.customerId) || {}).email) };
     delete row.id; delete row.createdAt;
     if (d.id) await S.update('docs', d.id, row); else await S.add('docs', row);
     setEdit(null);
