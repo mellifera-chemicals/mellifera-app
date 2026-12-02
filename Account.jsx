@@ -67,12 +67,14 @@ export function Account(props) {
     if (u === undefined) return;
     if (!u) { window.location.hash = '#/login'; return; }
     if (S.account.isOwner()) { window.location.hash = '#/admin'; return; }
+    S.account.refreshToken().catch(() => {}).then(() => {
     S.listWhere('changes', 'uid', u.uid).then(setCh).catch(() => setCh([]));
     if (!u.verified) return;
     Promise.all([
       S.listWhere('orders', 'customerEmail', u.email).catch(() => []),
       S.listWhere('docs', 'customerEmail', u.email).catch(() => []),
     ]).then(([o, d]) => { setOrders(o); setDocs(d); S.logAct('view_account', 'orders:' + o.length + ' docs:' + d.length); });
+    });
   }, [u && u.email, u && u.verified]);
   if (!u) return <div className="center">…</div>;
   const st = (TT[lang].a.st || {});

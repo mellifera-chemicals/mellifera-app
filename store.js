@@ -49,7 +49,7 @@ const cloud = {
   },
   async list(c) {
     const { F, db } = await loadFb();
-    const snap = await F.getDocs(F.query(F.collection(db, c), F.orderBy('createdAt', 'desc')));
+    const snap = await F.getDocs(F.query(F.collection(db, c), F.orderBy(c === 'activity' ? 'at' : 'createdAt', 'desc')));
     return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
   },
   async add(c, row) {
@@ -107,6 +107,7 @@ export const account = {
   async facebook() { const { A, auth } = await loadFb(); const c = await A.signInWithPopup(auth, new A.FacebookAuthProvider()); await afterSignIn(c.user, !!(c.user.metadata && c.user.metadata.creationTime === c.user.metadata.lastSignInTime)); notify(); return c.user; },
   async reset(email) { const { A, auth } = await loadFb(); await A.sendPasswordResetEmail(auth, email); },
   async resendVerify() { const { A, auth } = await loadFb(); if (auth.currentUser) await A.sendEmailVerification(auth.currentUser); },
+  async refreshToken() { const { auth } = await loadFb(); if (auth.currentUser) await auth.currentUser.getIdToken(true); },
   async refresh() { const { auth } = await loadFb(); if (auth.currentUser) { await auth.currentUser.reload(); await auth.currentUser.getIdToken(true); } notify(); },
   async out() { await logAct('logout', ''); const { A, auth } = await loadFb(); await A.signOut(auth); notify(); },
 };
