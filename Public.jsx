@@ -43,7 +43,7 @@ export function Public({ lang, t, theme, toggleLang, toggleTheme }) {
   const ar0 = lang === 'ar';
   const cartNames = Object.keys(cart);
   const toggleCart = (n) => setCart((c) => { const o = { ...c }; if (o[n]) delete o[n]; else o[n] = ''; return o; });
-  const cartText = (ar0 ? 'مرحبا، أريد عرض سعر للمنتجات الآتية:\n' : 'Hello, I would like a quote for these products:\n') + cartNames.map((n, i) => (i + 1) + '. ' + n + (cart[n] ? ' - ' + (ar0 ? 'الكمية: ' : 'Qty: ') + cart[n] : '')).join('\n');
+  const cartText = (ar0 ? 'السلام عليكم، أرغب في الحصول على عرض سعر للمنتجات الآتية:\n' : 'Hello, I would like a quote for these products:\n') + cartNames.map((n, i) => (i + 1) + '. ' + n + (cart[n] ? ' - ' + (ar0 ? 'الكمية: ' : 'Qty: ') + cart[n] : '')).join('\n');
   const [mail, setMail] = React.useState(false);
   const [mf, setMf] = React.useState({ name: '', email: '', message: '', hp: '' });
   const [ms, setMs] = React.useState('');
@@ -101,16 +101,16 @@ export function Public({ lang, t, theme, toggleLang, toggleTheme }) {
         <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={lang === 'ar' ? 'ابحث عن منتج' : 'Search products'} aria-label="search" />
         {cats.map((c, i) => <button key={c} type="button" className={'chip' + (cat === i ? ' on' : '')} onClick={() => setCat(i)}>{c}</button>)}
       </div>
-      {!shown.length && <p className="nores">{lang === 'ar' ? 'مفيش منتج بالاسم ده. ابعتلنا طلبك وهنرد عليك.' : 'No match. Send us your request and we will reply.'}</p>}
-      <p className="pnote">{lang === 'ar' ? 'الأسعار حسب سعر السوق وقت الطلب. اطلب عرض سعر وهنرد عليك.' : 'Prices follow the market at the time of order. Request a quote and we will reply.'}</p>
+      {!shown.length && <p className="nores">{lang === 'ar' ? 'لا يوجد منتج بهذا الاسم. أرسل إلينا طلبك وسنرد عليك.' : 'No match. Send us your request and we will reply.'}</p>}
+      <p className="pnote">{lang === 'ar' ? 'الأسعار حسب سعر السوق وقت الطلب. اطلب عرض سعر وسنرد عليك.' : 'Prices follow the market at the time of order. Request a quote and we will reply.'}</p>
       <div className="prods">
         {shown.map(([x, ix]) => <article className="prod mini" key={x.n}>
           <ProdArt i={ix} size={96} />
           <h3>{x.n}</h3>
           <p className="pd">{x.d}</p>
           {x.price !== defPrice(lang) && <p className="price">{(lang === 'ar' ? 'السعر: ' : 'Price: ') + x.price}</p>}
-          <a className="btn gold" href={'https://wa.me/201122058481?text=' + encodeURIComponent((lang === 'ar' ? 'مرحبا، أريد عرض سعر لـ ' : 'Hello, I would like a quote for ') + x.n)} target="_blank" rel="noreferrer">{lang === 'ar' ? 'اطلب عرض سعر' : 'Request a quote'}</a>
-          <button type="button" className={'btn addq' + (cart[x.n] !== undefined ? ' on' : '')} onClick={() => toggleCart(x.n)}>{cart[x.n] !== undefined ? (lang === 'ar' ? '✓ في قائمة الطلب' : '✓ In quote list') : (lang === 'ar' ? '+ أضف لقائمة الطلب' : '+ Add to quote list')}</button>
+          <a className="btn gold" href={'https://wa.me/201122058481?text=' + encodeURIComponent((lang === 'ar' ? 'السلام عليكم، أرغب في الحصول على عرض سعر لـ ' : 'Hello, I would like a quote for ') + x.n)} target="_blank" rel="noreferrer">{lang === 'ar' ? 'اطلب عرض سعر' : 'Request a quote'}</a>
+          <button type="button" className={'btn addq' + (cart[x.n] !== undefined ? ' on' : '')} onClick={() => toggleCart(x.n)}>{cart[x.n] !== undefined ? (lang === 'ar' ? '✓ في قائمة الطلب' : '✓ In quote list') : (lang === 'ar' ? '+ أضف إلى قائمة الطلب' : '+ Add to quote list')}</button>
           <a className="btn" href={'/mellifera-app/product/' + ix + '/'}>{lang === 'ar' ? 'اعرف المزيد' : 'Learn more'}</a>
         </article>)}
       </div>
@@ -142,21 +142,21 @@ export function Public({ lang, t, theme, toggleLang, toggleTheme }) {
         {cartNames.map((n) => <div className="qrow" key={n}><span>{n}</span>
           <input value={cart[n]} placeholder={ar0 ? 'الكمية (اختياري)' : 'Quantity (optional)'} onChange={(e) => setCart({ ...cart, [n]: e.target.value })} />
           <button type="button" className="qx" aria-label="remove" onClick={() => toggleCart(n)}>×</button></div>)}
-        <a className="btn gold" target="_blank" rel="noreferrer" href={'https://wa.me/201122058481?text=' + encodeURIComponent(cartText)}>{ar0 ? 'ابعت الطلب على واتساب' : 'Send on WhatsApp'}</a>
+        <a className="btn gold" target="_blank" rel="noreferrer" href={'https://wa.me/201122058481?text=' + encodeURIComponent(cartText)}>{ar0 ? 'أرسل الطلب عبر واتساب' : 'Send on WhatsApp'}</a>
       </div>}
       <button type="button" className="btn gold qtoggle" onClick={() => setCartOpen(!cartOpen)}>{ar0 ? 'قائمة الطلب (' + cartNames.length + ')' : 'Quote list (' + cartNames.length + ')'}</button>
     </div>}
-    <a className="wabtn" aria-label="WhatsApp" href={'https://wa.me/201122058481?text=' + encodeURIComponent(lang === 'ar' ? 'مرحبا، أريد الاستفسار عن منتجاتكم' : 'Hello, I would like to ask about your products')} target="_blank" rel="noreferrer"><Ic n="wa" s={26} /></a>
+    <a className="wabtn" aria-label="WhatsApp" href={'https://wa.me/201122058481?text=' + encodeURIComponent(lang === 'ar' ? 'السلام عليكم، أرغب في الاستفسار عن منتجاتكم' : 'Hello, I would like to ask about your products')} target="_blank" rel="noreferrer"><Ic n="wa" s={26} /></a>
     {mail && <div className="modal" onClick={(e) => { if (e.target === e.currentTarget) setMail(false); }}>
       <form className="mbox" onSubmit={sendMail}>
         <button type="button" className="mx" aria-label="close" onClick={() => setMail(false)}>×</button>
-        <h3>{lang === 'ar' ? 'ابعت لنا رسالة' : 'Send us a message'}</h3>
-        {ms === 'ok' ? <p className="lead">{lang === 'ar' ? 'وصلتنا رسالتك. هنرد عليك قريبا.' : 'We received your message. We will reply soon.'}</p> : <>
+        <h3>{lang === 'ar' ? 'أرسل إلينا رسالة' : 'Send us a message'}</h3>
+        {ms === 'ok' ? <p className="lead">{lang === 'ar' ? 'وصلتنا رسالتك. سنرد عليك قريبا.' : 'We received your message. We will reply soon.'}</p> : <>
           <label>{lang === 'ar' ? 'الاسم (اختياري)' : 'Name (optional)'}<input value={mf.name} maxLength="100" onChange={(e) => setMf({ ...mf, name: e.target.value })} /></label>
           <label>{lang === 'ar' ? 'بريدك الإلكتروني أو رقم هاتفك' : 'Your email or phone'}<input required maxLength="200" value={mf.email} onChange={(e) => setMf({ ...mf, email: e.target.value })} /></label>
           <label>{lang === 'ar' ? 'رسالتك' : 'Your message'}<textarea required rows="4" maxLength="1900" value={mf.message} onChange={(e) => setMf({ ...mf, message: e.target.value })} /></label>
           <input className="hp" tabIndex="-1" autoComplete="off" aria-hidden="true" value={mf.hp} onChange={(e) => setMf({ ...mf, hp: e.target.value })} />
-          {ms === 'err' && <p className="err">{lang === 'ar' ? 'تعذر الإرسال. جرب واتساب.' : 'Could not send. Try WhatsApp.'}</p>}
+          {ms === 'err' && <p className="err">{lang === 'ar' ? 'تعذر الإرسال. يرجى المحاولة عبر واتساب.' : 'Could not send. Try WhatsApp.'}</p>}
           <button className="btn gold" type="submit" disabled={ms === 'busy'}>{ms === 'busy' ? '…' : (lang === 'ar' ? 'إرسال' : 'Send')}</button>
         </>}
       </form>
