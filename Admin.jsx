@@ -80,7 +80,8 @@ function Messages({ t }) {
   </section>;
 }
 function Pend() { const r = useRows('applications'); const n = r.filter((x) => x.status === 'pending').length; return n ? <span className="badge">{n}</span> : null; }
-const ICON = { dash: '🏠', customers: '👥', docs: '🧾', payments: '💰', inventory: '📦', orders: '🚚', apps: '📝', messages: '✉️', users: '🔐', activity: '📜', changes: '✏️', content: '🌐' };
+const PATHS = {"dash": "<path d=\"M3 11l9-8 9 8\"/><path d=\"M5 10v10h14V10\"/><path d=\"M10 20v-6h4v6\"/>", "customers": "<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6\"/><path d=\"M16 4.6a3.5 3.5 0 010 6.8\"/><path d=\"M18 14.3c2.2.7 3.5 2.6 3.5 5.7\"/>", "docs": "<path d=\"M6 3h9l4 4v14H6z\"/><path d=\"M15 3v4h4\"/><path d=\"M9 12h7M9 16h7\"/>", "payments": "<rect x=\"2.5\" y=\"6\" width=\"19\" height=\"13\" rx=\"2\"/><path d=\"M2.5 10.5h19\"/><path d=\"M6 15h4\"/>", "inventory": "<path d=\"M21 8l-9-5-9 5 9 5z\"/><path d=\"M3 8v8l9 5 9-5V8\"/><path d=\"M12 13v8\"/>", "orders": "<path d=\"M2 6h11v10H2z\"/><path d=\"M13 9h4l4 3.5V16h-8\"/><circle cx=\"6.5\" cy=\"17.5\" r=\"1.8\"/><circle cx=\"17\" cy=\"17.5\" r=\"1.8\"/>", "apps": "<path d=\"M9 4h6v3H9z\"/><path d=\"M7 5.5H5v15h14v-15h-2\"/><path d=\"M9 13l2 2 4-4\"/>", "messages": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><path d=\"M3.5 6.5L12 13l8.5-6.5\"/>", "users": "<rect x=\"4.5\" y=\"10.5\" width=\"15\" height=\"10\" rx=\"2\"/><path d=\"M8 10.5V7.5a4 4 0 018 0v3\"/>", "activity": "<path d=\"M3 12h4l3-8 4 16 3-8h4\"/>", "changes": "<path d=\"M4 20l1-4L16.5 4.5a2 2 0 013 3L8 19z\"/><path d=\"M14.5 6.5l3 3\"/>", "content": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3 12h18\"/><path d=\"M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18\"/>", "menu": "<path d=\"M4 7h16M4 12h16M4 17h16\"/>"};
+const Ico = ({ n }) => <svg className="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: PATHS[n] }} />;
 const TABS = ['dash', 'customers', 'docs', 'payments', 'inventory', 'orders', 'apps', 'messages', 'users', 'activity', 'changes', 'content'];
 
 async function syncEmails() {
@@ -99,7 +100,7 @@ function Panel({ t, lang, theme, toggleLang, toggleTheme, user, onOut }) {
   return <div className="admin">
     <header className="bar">
       <Logo lang={lang} theme={theme} h={38} onClick={(e) => { e.preventDefault(); setTab('dash'); window.scrollTo({ top: 0 }); }} />
-      <button className="pill" onClick={() => flip(!open)} aria-label="menu">☰</button>
+      <button className="pill" onClick={() => flip(!open)} aria-label="menu"><Ico n="menu" /></button>
       <span className="who">{user}</span>
       <div className="ctrl">
         <Controls t={t} theme={theme} toggleLang={toggleLang} toggleTheme={toggleTheme} />
@@ -108,7 +109,7 @@ function Panel({ t, lang, theme, toggleLang, toggleTheme, user, onOut }) {
     </header>
     <div className={'shell ' + (open ? 'so' : 'sc')}>
     {open && <div className="sback" onClick={() => flip(false)} />}
-    <nav className="side">{TABS.map((k) => <button key={k} title={t.a.tabs[k]} className={tab === k ? 'on' : ''} onClick={() => pick(k)}><i>{ICON[k]}</i><span className="lb">{t.a.tabs[k]}</span>{k === 'apps' && <Pend />}{k === 'messages' && <PendMsg />}{k === 'changes' && <PendCh />}</button>)}</nav>
+    <nav className="side">{TABS.map((k) => <button key={k} title={t.a.tabs[k]} className={tab === k ? 'on' : ''} onClick={() => pick(k)}><i><Ico n={k} /></i><span className="lb">{t.a.tabs[k]}</span>{k === 'apps' && <Pend />}{k === 'messages' && <PendMsg />}{k === 'changes' && <PendCh />}</button>)}</nav>
     <main className="content">
       {tab === 'dash' && <Dash t={t} />}
       {tab === 'customers' && <Customers t={t} />}
@@ -161,6 +162,7 @@ function Users({ t }) {
     {sorted.length === 0 && <p className="empty">{t.a.none}</p>}
     <div className="list">{sorted.map((u) => <div className="item" key={u.id}>
       <div className="cells"><span><b>{u.name || '-'}</b></span><span>{u.email}</span><span>{u.provider}</span><span>{ar ? 'آخر دخول: ' : 'Last: '}{fdt(u.lastLoginAt, ar)}</span></div>
+      <div className="cells"><span>{ar ? 'تاريخ التسجيل: ' : 'Signed up: '}{u.createdAt ? fdt(u.createdAt, ar) : '-'}</span><span>{ar ? 'الجهاز: ' : 'Device: '}{u.device ? (ar ? ({ phone: 'موبايل', tablet: 'تابلت', computer: 'كمبيوتر' }[u.device] || u.device) : u.device) : '-'}</span><span>{ar ? 'اللغة: ' : 'Language: '}{u.lang || '-'}</span><span>{ar ? 'التوقيت: ' : 'Timezone: '}{u.tz || '-'}</span></div>
       <div className="acts">{u.provider === 'email' && <button onClick={() => reset(u.email)}>{ar ? 'إرسال رابط تغيير كلمة المرور' : 'Send password reset'}</button>}</div>
     </div>)}</div>
   </section>;

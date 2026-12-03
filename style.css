@@ -105,7 +105,7 @@ html{scroll-behavior:smooth;scroll-padding-top:70px}
 .shell{display:flex;align-items:flex-start}
 .side{display:flex;flex-direction:column;gap:2px;width:220px;flex:none;position:sticky;top:58px;align-self:flex-start;max-height:calc(100vh - 58px);overflow-y:auto;padding:10px 8px;border-inline-end:1px solid var(--line);background:var(--bg)}
 .side button{display:flex;align-items:center;gap:10px;border:0;background:transparent;padding:10px 12px;border-radius:8px;cursor:pointer;color:var(--mut);text-align:start;font:inherit;position:relative}
-.side button i{font-style:normal;width:22px;text-align:center;flex:none}
+.side button i{font-style:normal;width:22px;display:flex;justify-content:center;flex:none;color:var(--gold)}.side button.on i{color:#fff}.ico{display:block}.bar .pill .ico{width:18px;height:18px}
 .side button .lb{white-space:nowrap;flex:1}
 .side button.on{background:var(--gold);color:#fff}
 .side .badge{margin:0}

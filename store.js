@@ -87,7 +87,7 @@ async function afterSignIn(u, isNew) {
     const { F, db } = await loadFb();
     const ref = F.doc(db, 'users', u.uid);
     const snap = await F.getDoc(ref);
-    const base = { email: norm(u.email), name: String(u.displayName || '').slice(0, 100), provider: provName(u), lastLoginAt: Date.now() };
+    const base = { email: norm(u.email), name: String(u.displayName || '').slice(0, 100), provider: provName(u), lastLoginAt: Date.now(), device: /iPad|Tablet/i.test(navigator.userAgent) ? 'tablet' : /Mobi|Android|iPhone/i.test(navigator.userAgent) ? 'phone' : 'computer', lang: String(navigator.language || '').slice(0, 20), tz: String(Intl.DateTimeFormat().resolvedOptions().timeZone || '').slice(0, 40) };
     if (snap.exists()) await F.updateDoc(ref, base); else await F.setDoc(ref, { ...base, createdAt: Date.now() });
     await logAct(isNew ? 'signup' : 'login', provName(u));
   } catch { /* ignore */ }
