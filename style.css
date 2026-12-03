@@ -173,3 +173,4 @@ body{overflow-x:hidden}
 .stats-strip div{background:rgba(11,31,45,.80);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.16);border-radius:16px;box-shadow:0 10px 30px rgba(11,31,45,.28)}
 @media(max-width:700px){.hero.has-bg{padding-bottom:104px}.stats-strip{margin-top:-60px;grid-template-columns:1fr 1fr;gap:10px}.stats-strip div{padding:16px 8px}.stats-strip b{font-size:1.5rem}.stats-strip span{font-size:.8rem}}
 .foot{padding-bottom:84px}@media(max-width:700px){.foot{padding-bottom:88px}}
+/* build 3 */
