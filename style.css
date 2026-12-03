@@ -155,3 +155,14 @@ body{overflow-x:hidden}
 #contact::before{content:'';position:absolute;top:0;bottom:0;left:50%;width:100vw;margin-left:-50vw;z-index:-1;background:linear-gradient(rgba(255,255,255,.93),rgba(255,255,255,.90)),url(./sec_drums.jpg) center/cover}
 [data-theme=dark] #contact::before{content:'';position:absolute;top:0;bottom:0;left:50%;width:100vw;margin-left:-50vw;z-index:-1;background:linear-gradient(rgba(11,31,45,.93),rgba(11,31,45,.90)),url(./sec_drums.jpg) center/cover}
 /* build 2 */
+
+.prods{display:flex;flex-wrap:wrap;justify-content:center;gap:16px}.prods>.prod{flex:1 1 280px;max-width:calc(33.333% - 11px);min-width:260px}
+@media(max-width:700px){.prods>.prod{max-width:100%}}
+.prod.mini .addq{background:transparent;border-color:var(--gold);color:var(--gold)}.prod.mini .addq.on{background:var(--gold);color:#fff}
+.qcart{position:fixed;bottom:16px;inset-inline-start:16px;z-index:50;display:flex;flex-direction:column;gap:8px;align-items:flex-start;max-width:calc(100vw - 100px)}
+.qpanel{background:var(--bg);border:1px solid var(--gold);border-radius:12px;padding:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:8px;width:min(340px,calc(100vw - 100px));max-height:60vh;overflow:auto}
+.qrow{display:flex;gap:6px;align-items:center}.qrow span{flex:1;font-weight:700}.qrow input{width:110px;padding:6px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg)}.qx{border:0;background:transparent;color:var(--mut);font-size:1.3rem;cursor:pointer}
+
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.dr{display:inline-flex;gap:4px;align-items:center;font-size:.85rem}.dr input{padding:4px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
+@media (max-width:800px){header.bar{flex-wrap:nowrap;gap:6px;padding:8px 10px}header.bar .who{display:none}header.bar .ctrl{gap:4px}header.bar .pill,header.bar .btn{padding:6px 10px;font-size:.8rem}}
+.shell .chips .chip{cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--fg);padding:6px 12px;border-radius:999px;font:inherit;font-size:.85rem}.shell .chips .chip.on{background:var(--gold);color:#fff;border-color:var(--gold)}

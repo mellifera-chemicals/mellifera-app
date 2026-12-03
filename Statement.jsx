@@ -6,11 +6,11 @@ const num = (v) => Number(v) || 0;
 const money = (v) => num(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export const SL = {
-  ar: { title: 'كشف حساب', cust: 'العميل', tel: 'التليفون', addr: 'العنوان', asof: 'بتاريخ', inv: 'الفواتير', pay: 'الدفعات',
+  ar: { title: 'كشف حساب', cust: 'العميل', tel: 'التليفون', addr: 'العنوان', asof: 'بتاريخ', period: 'الفترة', prev: 'رصيد سابق', inv: 'الفواتير', pay: 'الدفعات',
     ic: ['رقم الفاتورة', 'التاريخ', 'الاستحقاق', 'الإجمالي', 'المدفوع', 'المتبقي'], pc: ['التاريخ', 'الطريقة', 'مربوطة بفاتورة', 'المبلغ'],
     none: 'لا يوجد', sum: 'الملخص', t1: 'إجمالي الفواتير', t2: 'إجمالي المدفوع', due: 'المتبقي على العميل', credit: 'رصيد العميل', adv: 'منها دفعات غير موزعة على فواتير', unl: 'غير مربوطة', egp: 'ج.م',
     foot1: 'مليفيرا للكيماويات والمقاولات والتصدير', foot2: '١٢ شارع ليلى الأروادي، القليوبية، مصر  |  هاتف: 01122058481', paid: 'مدفوعة', late: 'متأخرة' },
-  en: { title: 'STATEMENT OF ACCOUNT', cust: 'Customer', tel: 'Tel', addr: 'Address', asof: 'As of', inv: 'Invoices', pay: 'Payments',
+  en: { title: 'STATEMENT OF ACCOUNT', cust: 'Customer', tel: 'Tel', addr: 'Address', asof: 'As of', period: 'Period', prev: 'Previous balance', inv: 'Invoices', pay: 'Payments',
     ic: ['Invoice No.', 'Date', 'Due', 'Total', 'Paid', 'Remaining'], pc: ['Date', 'Method', 'Applied to invoice', 'Amount'],
     none: 'None', sum: 'Summary', t1: 'Total invoiced', t2: 'Total paid', due: 'Balance due from customer', credit: 'Customer credit', adv: 'of which payments not applied to invoices', unl: 'Not applied', egp: 'EGP',
     foot1: 'Mellifera for Chemicals, Contracting and Export', foot2: '12 Laila Al-Arawady, Qalyubia, Egypt  |  Tel: 01122058481', paid: 'Paid', late: 'Late' },
@@ -29,6 +29,7 @@ export const StatementSheet = React.forwardRef(function StatementSheet({ en, c, 
       <div className="a4-meta">
         <div><span>{x.cust}</span><b>{c.name || ''}</b></div>
         <div><span>{x.asof}</span><b>{asof}</b></div>
+        {(totals.from || totals.to) && <div><span>{x.period}</span><b>{totals.from || '...'} → {totals.to || asof}</b></div>}
         <div><span>{x.tel}</span><b>{c.phone || ''}</b></div>
         <div><span>{x.addr}</span><b>{c.address || ''}</b></div>
       </div>
@@ -42,6 +43,7 @@ export const StatementSheet = React.forwardRef(function StatementSheet({ en, c, 
           <tbody>{pays.map((p, k) => <tr key={k}><td>{p.date}</td><td>{p.method}</td><td>{p.links || x.unl}</td><td><b>{money(p.amount)}</b></td></tr>)}</tbody></table>}
       <h3 className="st-h">{x.sum}</h3>
       <div className="a4-tot st-tot">
+        {Math.abs(totals.prev || 0) > 0.005 && <div className="sm"><span>{x.prev}</span><b>{money(totals.prev)}</b></div>}
         <div><span>{x.t1}</span><b>{money(totals.invoiced)} {x.egp}</b></div>
         <div><span>{x.t2}</span><b>{money(totals.paid)} {x.egp}</b></div>
         {totals.unalloc > 0.005 && <div className="sm"><span>{x.adv}</span><b>{money(totals.unalloc)}</b></div>}

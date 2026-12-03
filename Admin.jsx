@@ -246,6 +246,13 @@ function Inventory({ t }) {
     render={(c, r) => c === 'qty' ? <>{r.qty} {r.unit} {num(r.qty) <= num(r.minQty) && <em className="low">{t.a.low}</em>}</> : r[c]} />;
 }
 
+const csvDown = (name, head, rows) => {
+  const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const txt = '\uFEFF' + [head, ...rows].map((r) => r.map(q).join(',')).join('\r\n');
+  const u = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a'); a.href = u; a.download = name + '-' + today() + '.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+};
+const custBal = (cid, docs, pays) => docs.filter((d) => d.type === 'invoice' && d.customerId === cid).reduce((s, d) => s + docTotals(d).total, 0) - pays.filter((p) => p.customerId === cid).reduce((s, p) => s + num(p.amount), 0);
 const paidOn = (pays, docId, exceptId) => pays.reduce((s, p) => p.id === exceptId ? s : s + (p.alloc || []).filter((a) => a.docId === docId).reduce((x, a) => x + num(a.amount), 0), 0);
 const fileToData = (f) => new Promise((res, rej) => {
   const rd = new FileReader();
@@ -312,7 +319,7 @@ function Payments({ t }) {
   const sorted = pays.filter((r) => hit({ ...r, _n: nm(r.customerId) }, q)).sort((p, q) => String(q.date || '').localeCompare(String(p.date || '')) || (q.createdAt || 0) - (p.createdAt || 0));
   const bal = cust.map((c) => { const invs = docs.filter((d) => d.type === 'invoice' && d.customerId === c.id); const tot = invs.reduce((s, d) => s + docTotals(d).total, 0); const paid = pays.filter((p) => p.customerId === c.id).reduce((s, p) => s + num(p.amount), 0); return { c, invs, tot, paid }; }).filter((x) => x.invs.length || x.paid);
   return <section>
-    <div className="toolbar"><button className="btn gold" onClick={() => setEdit({ date: today() })}>+ {t.a.add}</button><Srch q={q} set={setQ} ar={ar} /></div>
+    <div className="toolbar"><button className="btn gold" onClick={() => setEdit({ date: today() })}>+ {t.a.add}</button><Srch q={q} set={setQ} ar={ar} /><button className="btn" onClick={() => csvDown('payments', ['Date', 'Customer', 'Method', 'Amount', 'Applied to'], pays.map((p) => [p.date, nm(p.customerId), p.method, num(p.amount).toFixed(2), (p.alloc || []).map((a) => a.number).join(' + ')]))}>{ar ? 'تصدير Excel' : 'Export CSV'}</button></div>
     {edit && <PayForm t={t} init={edit} cust={cust} docs={docs} pays={pays} onSave={save} onCancel={() => setEdit(null)} />}
     {bal.length > 0 && <div className="list">{bal.map(({ c, invs, tot, paid }) => <div className="item" key={c.id}>
       <div className="cells"><span><b>{c.name}</b></span><span>{ar ? 'الفواتير ' : 'Invoiced '}{money(tot)}</span><span>{ar ? 'المدفوع ' : 'Paid '}{money(paid)}</span><span>{credit(tot - paid, ar, t.a.egp)}</span></div>
@@ -412,7 +419,7 @@ const PRODUCT_NAMES = (en) => P[en ? 'en' : 'ar'].items.map((x) => x.n);
 function Docs({ t }) {
   const docs = useRows('docs'); const cust = useRows('customers'); const pays = useRows('payments');
   const [edit, setEdit] = useState(null); const [q, setQ] = useState('');
-  const [view, setView] = useState(null);
+  const [view, setView] = useState(null); const [fl, setFl] = useState('all');
   const nm = (id) => (cust.find((c) => c.id === id) || {}).name || '';
   const nextNo = (type) => (type === 'invoice' ? 'INV-' : 'Q-') + String(docs.filter((d) => d.type === type).length + 1).padStart(4, '0');
   const blank = () => ({ type: 'quote', date: today(), vat: 14, items: [{ name: '', qty: 1, unit: 'kg', price: 0 }] });
@@ -427,16 +434,25 @@ function Docs({ t }) {
     await S.add('docs', row);
   };
   const del = async (id) => { if (window.confirm(t.a.confirmDel)) await S.remove('docs', id); };
+  const arD = t.a.qty !== 'Quantity';
+  const stOf = (d) => { if (d.type !== 'invoice') return 'quote'; const rm = docTotals(d).total - paidOn(pays, d.id); if (rm <= 0.005) return 'paid'; if (d.due && dayDiff(d.due) < 0) return 'late'; return paidOn(pays, d.id) > 0.005 ? 'part' : 'unpaid'; };
+  const FL = [['all', arD ? 'الكل' : 'All'], ['unpaid', arD ? 'غير مدفوعة' : 'Unpaid'], ['part', arD ? 'مدفوعة جزئياً' : 'Part paid'], ['late', arD ? 'متأخرة' : 'Late'], ['paid', arD ? 'مدفوعة' : 'Paid']];
+  const flOk = (d) => fl === 'all' || stOf(d) === fl;
+  const shownDocs = docs.filter((d) => hit({ ...d, _n: nm(d.customerId) }, q) && flOk(d));
+  const remSum = shownDocs.filter((d) => d.type === 'invoice').reduce((s, d) => s + docTotals(d).total - paidOn(pays, d.id), 0);
   if (view) return <DocView t={t} d={view} customer={cust.find((c) => c.id === view.customerId)} onBack={() => setView(null)} />;
   return <section>
-    <div className="toolbar"><button className="btn gold" onClick={() => setEdit(blank())}>+ {t.a.add}</button><Srch q={q} set={setQ} ar={t.a.qty !== 'Quantity'} /></div>
+    <div className="toolbar"><button className="btn gold" onClick={() => setEdit(blank())}>+ {t.a.add}</button><Srch q={q} set={setQ} ar={t.a.qty !== 'Quantity'} /><button className="btn" onClick={() => csvDown('documents', ['Number', 'Type', 'Customer', 'Date', 'Due', 'Total', 'Paid', 'Remaining'], docs.map((d) => [d.number, d.type, nm(d.customerId), d.date, d.due || '', docTotals(d).total.toFixed(2), d.type === 'invoice' ? paidOn(pays, d.id).toFixed(2) : '', d.type === 'invoice' ? (docTotals(d).total - paidOn(pays, d.id)).toFixed(2) : '']))}>{arD ? 'تصدير Excel' : 'Export CSV'}</button></div>
+    <div className="chips noprint">{FL.map(([k, l]) => <button key={k} type="button" className={'chip' + (fl === k ? ' on' : '')} onClick={() => setFl(k)}>{l}</button>)}</div>
+    <p className="hint">{arD ? 'عدد: ' : 'Count: '}{shownDocs.length} · {arD ? 'إجمالي المتبقي على الفواتير: ' : 'Total remaining on invoices: '}<b>{money(remSum)} {t.a.egp}</b></p>
     {edit && <DocForm t={t} init={edit} cust={cust} onSave={save} onCancel={() => setEdit(null)} />}
     {docs.length === 0 && !edit && <Empty k="docs" ar={t.a.qty !== 'Quantity'} />}
-    <div className="list">{docs.filter((d) => hit({ ...d, _n: nm(d.customerId) }, q)).map((d) => { const ar = t.a.qty !== 'Quantity'; const pd = paidOn(pays, d.id); const rm = docTotals(d).total - pd; const lt = d.due && rm > 0.005 && dayDiff(d.due) < 0; const chip = d.type !== 'invoice' ? ['q', ar ? 'عرض سعر' : 'Quote'] : rm <= 0.005 ? ['paid', ar ? 'مدفوعة' : 'Paid'] : lt ? ['late', ar ? 'متأخرة' : 'Late'] : pd > 0 ? ['part', ar ? 'مدفوعة جزئياً' : 'Partly paid'] : ['unp', ar ? 'غير مدفوعة' : 'Unpaid']; return <div className="item" key={d.id}>
+    <div className="list">{shownDocs.map((d) => { const ar = t.a.qty !== 'Quantity'; const pd = paidOn(pays, d.id); const rm = docTotals(d).total - pd; const lt = d.due && rm > 0.005 && dayDiff(d.due) < 0; const chip = d.type !== 'invoice' ? ['q', ar ? 'عرض سعر' : 'Quote'] : rm <= 0.005 ? ['paid', ar ? 'مدفوعة' : 'Paid'] : lt ? ['late', ar ? 'متأخرة' : 'Late'] : pd > 0 ? ['part', ar ? 'مدفوعة جزئياً' : 'Partly paid'] : ['unp', ar ? 'غير مدفوعة' : 'Unpaid']; return <div className="item" key={d.id}>
       <div className="cells"><span><b>{d.number}</b> · {t.a[d.type]}</span><span>{nm(d.customerId)}</span><span>{d.date}</span><span className={'chip2 c-' + chip[0]}>{chip[1]}</span>{d.type === 'invoice' && d.due && <span>{ar ? 'الاستحقاق ' : 'Due '}{d.due}</span>}<span>{money(docTotals(d).total)} {t.a.egp}</span>{d.type === 'invoice' && <span className="hint">{t.a.qty === 'Quantity' ? 'Paid ' : 'مدفوع '}{money(paidOn(pays, d.id))} · {t.a.qty === 'Quantity' ? 'Remaining ' : 'متبقي '}{money(docTotals(d).total - paidOn(pays, d.id))}</span>}</div>
       <More>
         <button onClick={() => setView(d)}>{t.a.print}</button>
         <SendBtns t={t} d={d} c={cust.find((c) => c.id === d.customerId)} />
+        {lt && (cust.find((c) => c.id === d.customerId) || {}).phone ? <a className="lnk" target="_blank" rel="noreferrer" href={waLink(cust.find((c) => c.id === d.customerId).phone, ar ? `السلام عليكم ${nm(d.customerId)}، تذكير ودي بخصوص الفاتورة ${d.number} بقيمة ${money(docTotals(d).total)} ج.م. المتبقي ${money(rm)} ج.م وكان موعد السداد ${d.due}. لو تم السداد برجاء إرسال الإيصال. شكرا، مليفيرا.` : `Hello ${nm(d.customerId)}, a friendly reminder about invoice ${d.number} (${money(docTotals(d).total)} EGP). Remaining ${money(rm)} EGP, due ${d.due}. If already paid, please send the receipt. Thank you, Mellifera.`)}>{ar ? 'تذكير بالسداد' : 'Payment reminder'}</a> : null}
         {d.type === 'quote' && <button onClick={() => toInvoice(d)}>{t.a.toInvoice}</button>}
         <button onClick={() => setEdit(d)}>{t.a.edit}</button><button onClick={() => del(d.id)}>{t.a.del}</button>
       </More>
@@ -529,12 +545,16 @@ function StatementView({ t, c, invs, pays, onBack }) {
   const ar0 = t.a.qty !== 'Quantity';
   const [dl, setDl] = useState(ar0 ? 'ar' : 'en'); const en = dl === 'en';
   const capRef = React.useRef(null); const fit = useFit(); const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false);
+  const [from, setFrom] = useState(''); const [to, setTo] = useState('');
+  const inR = (d) => (!from || String(d || '') >= from) && (!to || String(d || '') <= to);
   const ml = (m) => ({ cash: en ? 'Cash' : 'نقدي', transfer: en ? 'Transfer' : 'تحويل', cheque: en ? 'Cheque' : 'شيك' }[m] || '');
-  const iv = [...invs].sort((p, q) => String(p.date || '').localeCompare(String(q.date || ''))).map((d) => { const total = docTotals(d).total; const paid = paidOn(pays, d.id); return { number: d.number, date: d.date, due: d.due, total, paid, rem: total - paid }; });
-  const pr = [...pays].sort((p, q) => String(p.date || '').localeCompare(String(q.date || ''))).map((p) => ({ date: p.date, method: ml(p.method), amount: p.amount, links: (p.alloc || []).map((a) => a.number).filter(Boolean).join(' + ') }));
-  const invoiced = iv.reduce((s, d) => s + d.total, 0); const paidAll = pays.reduce((s, p) => s + num(p.amount), 0);
-  const unalloc = pays.reduce((s, p) => s + num(p.amount) - (p.alloc || []).reduce((y, a) => y + num(a.amount), 0), 0);
-  const totals = { invoiced, paid: paidAll, unalloc };
+  const allInv = invs;
+  const iv = [...invs].filter((d) => inR(d.date)).sort((p, q) => String(p.date || '').localeCompare(String(q.date || ''))).map((d) => { const total = docTotals(d).total; const paid = paidOn(pays, d.id); return { number: d.number, date: d.date, due: d.due, total, paid, rem: total - paid }; });
+  const pr = [...pays].filter((p) => inR(p.date)).sort((p, q) => String(p.date || '').localeCompare(String(q.date || ''))).map((p) => ({ date: p.date, method: ml(p.method), amount: p.amount, links: (p.alloc || []).map((a) => a.number).filter(Boolean).join(' + ') }));
+  const prevBal = from ? allInv.filter((d) => String(d.date || '') < from).reduce((s, d) => s + docTotals(d).total, 0) - pays.filter((p) => String(p.date || '') < from).reduce((s, p) => s + num(p.amount), 0) : 0;
+  const invoiced = iv.reduce((s, d) => s + d.total, 0) + Math.max(0, prevBal); const paidAll = pr.reduce((s, p) => s + num(p.amount), 0) + Math.max(0, -prevBal);
+  const unalloc = pays.filter((p) => inR(p.date)).reduce((s, p) => s + num(p.amount) - (p.alloc || []).reduce((y, a) => y + num(a.amount), 0), 0);
+  const totals = { invoiced, paid: paidAll, unalloc, prev: prevBal, from, to };
   const asof = today();
   const bal = invoiced - paidAll;
   const fname = `Mellifera-Statement-${(c.name || 'customer').replace(/\s+/g, '-')}-${asof}.pdf`;
@@ -558,11 +578,24 @@ function StatementView({ t, c, invs, pays, onBack }) {
       <span className="seg"><button type="button" className={'chip' + (dl === 'ar' ? ' on' : '')} onClick={() => setDl('ar')}>عربي</button><button type="button" className={'chip' + (dl === 'en' ? ' on' : '')} onClick={() => setDl('en')}>English</button></span>
       <button className="btn gold" disabled={busy} onClick={share}>{busy ? '…' : t.a.sharePdf}</button>
       <button className="btn" onClick={() => window.print()}>{t.a.print}</button>
+      <label className="noprint dr">{en ? 'From' : 'من'} <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></label><label className="noprint dr">{en ? 'To' : 'إلى'} <input type="date" value={to} onChange={(e) => setTo(e.target.value)} /></label>
       {c.phone ? <a className="lnk" target="_blank" rel="noreferrer" href={waLink(c.phone, text)}>{t.a.sendWa}</a> : null}
       {c.email ? <a className="lnk" href={`mailto:${c.email}?subject=${encodeURIComponent(en ? 'Account statement' : 'كشف حساب')}&body=${encodeURIComponent(text)}`}>{t.a.sendMail}</a> : null}</div>
     {msg && <p className="hint noprint">{msg}</p>}
     <div className="a4box" style={{ height: 1123 * fit, width: 794 * fit }}><div className="a4fit" style={{ transform: `scale(${fit})` }}>{sheet(null)}</div></div>
     <div className="a4cap" aria-hidden="true">{sheet(capRef)}</div>
+  </section>;
+}
+
+function BalanceSummary({ t, custs, docs, pays, onBack }) {
+  const ar = t.a.qty !== 'Quantity';
+  const rows = custs.map((c) => { const inv = docs.filter((d) => d.type === 'invoice' && d.customerId === c.id).reduce((s, d) => s + docTotals(d).total, 0); const paid = pays.filter((p) => p.customerId === c.id).reduce((s, p) => s + num(p.amount), 0); return { c, inv, paid, bal: inv - paid }; });
+  const T = rows.reduce((a, r) => ({ inv: a.inv + r.inv, paid: a.paid + r.paid, bal: a.bal + r.bal }), { inv: 0, paid: 0, bal: 0 });
+  return <section className="docview">
+    <div className="toolbar noprint"><button className="btn" onClick={onBack}>←</button><button className="btn" onClick={() => window.print()}>{t.a.print}</button></div>
+    <h3>{ar ? 'ملخص أرصدة العملاء' : 'Customer balances summary'} · {today()}</h3>
+    <div className="list">{rows.map(({ c, inv, paid, bal }) => <div className="item" key={c.id}><div className="cells"><span><b>{c.name}</b></span><span>{ar ? 'الفواتير ' : 'Invoiced '}{money(inv)}</span><span>{ar ? 'المدفوع ' : 'Paid '}{money(paid)}</span>{credit(bal, ar, t.a.egp)}</div></div>)}</div>
+    <div className="item"><div className="cells"><span><b>{ar ? 'الإجمالي' : 'Total'}</b></span><span>{money(T.inv)}</span><span>{money(T.paid)}</span>{credit(T.bal, ar, t.a.egp)}</div></div>
   </section>;
 }
 
@@ -648,7 +681,8 @@ function CustProfile({ t, c, onBack, onEdit, onDel }) {
 }
 
 function Customers({ t }) {
-  const rows = useRows('customers'); const apps = useRows('applications');
+  const rows = useRows('customers'); const apps = useRows('applications'); const cdocs = useRows('docs'); const cpays = useRows('payments');
+  const [sum, setSum] = useState(false);
   const [edit, setEdit] = useState(null); const [added, setAdded] = useState(null); const [rev, setRev] = useState(null); const [prof, setProf] = useState(null); const [q, setQ] = useState('');
   const pend = (id) => apps.filter((x) => x.customerId === id && x.status === 'pending').sort((p, q) => String(p.createdAt || '').localeCompare(String(q.createdAt || '')));
   const fields = [['name', t.a.name, 'text', true], ['phone', t.a.phone], ['email', t.a.email2, 'email'], ['address', t.a.address], ['notes', t.a.notes]];
@@ -664,10 +698,12 @@ function Customers({ t }) {
     {c.phone ? <a className="lnk" target="_blank" rel="noreferrer" href={waLink(c.phone, TT.ar.a.formText(c.name, formUrl(c.id, 'ar')))}>رابط الفورم (عربي)</a> : null}{c.phone ? <a className="lnk" target="_blank" rel="noreferrer" href={waLink(c.phone, t.a.formText(c.name, formUrl(c.id)))}>{t.a.formLink}</a> : null}
     {c.phone ? <a className="lnk" target="_blank" rel="noreferrer" href={waLink(c.phone, TT.en.a.formText(c.name, formUrl(c.id, 'en')))}>Form link (EN)</a> : null}
   </>;
+  const arc = t.a.qty !== 'Quantity';
   const pc = prof && rows.find((r) => r.id === prof);
+  if (sum) return <BalanceSummary t={t} custs={rows} docs={cdocs} pays={cpays} onBack={() => setSum(false)} />;
   if (pc && !edit) return <CustProfile t={t} c={pc} onBack={() => setProf(null)} onEdit={() => setEdit(pc)} onDel={async () => { await del(pc.id); setProf(null); }} />;
   return <section>
-    <div className="toolbar"><button className="btn gold" onClick={() => setEdit({})}>+ {t.a.add}</button><Srch q={q} set={setQ} ar={t.a.qty !== 'Quantity'} /></div>
+    <div className="toolbar"><button className="btn gold" onClick={() => setEdit({})}>+ {t.a.add}</button><Srch q={q} set={setQ} ar={t.a.qty !== 'Quantity'} /><button className="btn" onClick={() => setSum(true)}>{arc ? 'ملخص الأرصدة' : 'Balances'}</button><button className="btn" onClick={() => csvDown('customers', ['No', 'Name', 'Phone', 'Email', 'Address', 'Balance'], rows.map((r) => [r.no, r.name, r.phone, r.email, r.address, custBal(r.id, cdocs, cpays).toFixed(2)]))}>{arc ? 'تصدير Excel' : 'Export CSV'}</button></div>
     {edit && <Form t={t} fields={fields} init={edit} onSave={save} onCancel={() => setEdit(null)} />}
     {added && <div className="form"><p><b>{t.a.newCust}</b> {added.name} ({added.no})</p>
       {added.phone ? <div className="btns"><Send c={added} /></div> : <p className="hint">{t.a.noPhone}</p>}
@@ -675,7 +711,7 @@ function Customers({ t }) {
     {rev && pend(rev)[0] && <Review key={pend(rev)[0].id} t={t} app={pend(rev)[0]} customer={rows.find((c) => c.id === rev)} pendingCount={pend(rev).length} onDone={() => {}} onClose={() => setRev(null)} />}
     {rows.length === 0 && !edit && <Empty k="customers" ar={t.a.qty !== 'Quantity'} />}
     <div className="list">{rows.filter((r) => hit(r, q)).map((r) => <div className="item" key={r.id}>
-      <div className="cells"><span><b>{r.no}</b></span><span><button className="lnk" onClick={() => setProf(r.id)}>{r.name}</button></span><span>{r.phone}</span><span>{r.email}</span>
+      <div className="cells"><span><b>{r.no}</b></span><span><button className="lnk" onClick={() => setProf(r.id)}>{r.name}</button></span><span>{r.phone}</span><span>{r.email}</span>{(() => { const b = custBal(r.id, cdocs, cpays); return b < -0.005 ? <b className="cr">{arc ? 'رصيد العميل ' : 'Customer credit '}{money(-b)}</b> : <span>{arc ? 'المتبقي عليه ' : 'Remaining '}<b>{money(b)}</b></span>; })()}
         {pend(r.id).length > 0 && <button className="pendbtn" onClick={() => setRev(r.id)}>{t.a.pending} ({pend(r.id).length})</button>}</div>
       <div className="acts"><button onClick={() => setProf(r.id)}>{t.a.qty === 'Quantity' ? 'Profile' : 'ملف العميل'}</button><More><Send c={r} /><button onClick={() => setEdit(r)}>{t.a.edit}</button><button onClick={() => del(r.id)}>{t.a.del}</button></More></div>
     </div>)}</div>

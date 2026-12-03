@@ -38,6 +38,12 @@ export function Public({ lang, t, theme, toggleLang, toggleTheme }) {
   const pr = P[lang];
   const [f, setF] = React.useState({ n: '', p: '', m: '' });
   const [q, setQ] = React.useState('');
+  const [cart, setCart] = React.useState({});
+  const [cartOpen, setCartOpen] = React.useState(false);
+  const ar0 = lang === 'ar';
+  const cartNames = Object.keys(cart);
+  const toggleCart = (n) => setCart((c) => { const o = { ...c }; if (o[n]) delete o[n]; else o[n] = ''; return o; });
+  const cartText = (ar0 ? 'مرحبا، أريد عرض سعر للمنتجات الآتية:\n' : 'Hello, I would like a quote for these products:\n') + cartNames.map((n, i) => (i + 1) + '. ' + n + (cart[n] ? ' - ' + (ar0 ? 'الكمية: ' : 'Qty: ') + cart[n] : '')).join('\n');
   const [mail, setMail] = React.useState(false);
   const [mf, setMf] = React.useState({ name: '', email: '', message: '', hp: '' });
   const [ms, setMs] = React.useState('');
@@ -104,6 +110,7 @@ export function Public({ lang, t, theme, toggleLang, toggleTheme }) {
           <p className="pd">{x.d}</p>
           {x.price !== defPrice(lang) && <p className="price">{(lang === 'ar' ? 'السعر: ' : 'Price: ') + x.price}</p>}
           <a className="btn gold" href={'https://wa.me/201122058481?text=' + encodeURIComponent((lang === 'ar' ? 'مرحبا، أريد عرض سعر لـ ' : 'Hello, I would like a quote for ') + x.n)} target="_blank" rel="noreferrer">{lang === 'ar' ? 'اطلب عرض سعر' : 'Request a quote'}</a>
+          <button type="button" className={'btn addq' + (cart[x.n] !== undefined ? ' on' : '')} onClick={() => toggleCart(x.n)}>{cart[x.n] !== undefined ? (lang === 'ar' ? '✓ في قائمة الطلب' : '✓ In quote list') : (lang === 'ar' ? '+ أضف لقائمة الطلب' : '+ Add to quote list')}</button>
           <a className="btn" href={'/mellifera-app/product/' + ix + '/'}>{lang === 'ar' ? 'اعرف المزيد' : 'Learn more'}</a>
         </article>)}
       </div>
@@ -117,7 +124,8 @@ export function Public({ lang, t, theme, toggleLang, toggleTheme }) {
     </section>
     <section className="block" id="contact">
       <h2>{t.contactTitle}</h2>
-      <div className="rows">{t.rows.map(([k, v]) => <div className="row" key={k}><b>{k}</b><span>{v}</span></div>)}</div>
+      <div className="rows">{t.rows.map(([k, v]) => <div className="row" key={k}><b>{k}</b><span>{v}</span></div>)}
+        <div className="row"><b>{lang === 'ar' ? 'الخريطة' : 'Map'}</b><a className="lnk" target="_blank" rel="noreferrer" href="https://www.google.com/maps/search/?api=1&query=12+Laila+Al-Arawady+Qalyubia+Egypt">{lang === 'ar' ? 'افتح العنوان على الخريطة' : 'Open the address on the map'}</a></div></div>
       <form className="form req" onSubmit={go}>
         <h3>{s.formTitle}</h3>
         <label>{s.fName}<input required value={f.n} onChange={(e) => setF({ ...f, n: e.target.value })} /></label>
@@ -127,6 +135,16 @@ export function Public({ lang, t, theme, toggleLang, toggleTheme }) {
           <a className="btn" href={`tel:${phone}`}>{t.call}</a></div>
       </form>
     </section>
+    {cartNames.length > 0 && <div className="qcart">
+      {cartOpen && <div className="qpanel">
+        <b>{ar0 ? 'قائمة طلب عرض السعر' : 'Quote request list'}</b>
+        {cartNames.map((n) => <div className="qrow" key={n}><span>{n}</span>
+          <input value={cart[n]} placeholder={ar0 ? 'الكمية (اختياري)' : 'Quantity (optional)'} onChange={(e) => setCart({ ...cart, [n]: e.target.value })} />
+          <button type="button" className="qx" aria-label="remove" onClick={() => toggleCart(n)}>×</button></div>)}
+        <a className="btn gold" target="_blank" rel="noreferrer" href={'https://wa.me/201122058481?text=' + encodeURIComponent(cartText)}>{ar0 ? 'ابعت الطلب على واتساب' : 'Send on WhatsApp'}</a>
+      </div>}
+      <button type="button" className="btn gold qtoggle" onClick={() => setCartOpen(!cartOpen)}>{ar0 ? 'قائمة الطلب (' + cartNames.length + ')' : 'Quote list (' + cartNames.length + ')'}</button>
+    </div>}
     <a className="wabtn" aria-label="WhatsApp" href={'https://wa.me/201122058481?text=' + encodeURIComponent(lang === 'ar' ? 'مرحبا، أريد الاستفسار عن منتجاتكم' : 'Hello, I would like to ask about your products')} target="_blank" rel="noreferrer"><Ic n="wa" s={26} /></a>
     {mail && <div className="modal" onClick={(e) => { if (e.target === e.currentTarget) setMail(false); }}>
       <form className="mbox" onSubmit={sendMail}>
