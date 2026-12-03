@@ -28,6 +28,7 @@ service cloud.firestore {
       allow get: if true;
     }
     // Everything is private: only the owner account can read or write.
+    match /notices/{id} { allow read: if request.auth != null && request.auth.token.email_verified == true && resource.data.customerEmail == request.auth.token.email; }
     match /{document=**} {
       allow read, write: if request.auth != null
         && request.auth.token.email == 'melliferachemicals@gmail.com';

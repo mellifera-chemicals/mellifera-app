@@ -80,9 +80,10 @@ function Messages({ t }) {
   </section>;
 }
 function Pend() { const r = useRows('applications'); const n = r.filter((x) => x.status === 'pending').length; return n ? <span className="badge">{n}</span> : null; }
-const PATHS = {"dash": "<path d=\"M3 11l9-8 9 8\"/><path d=\"M5 10v10h14V10\"/><path d=\"M10 20v-6h4v6\"/>", "customers": "<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6\"/><path d=\"M16 4.6a3.5 3.5 0 010 6.8\"/><path d=\"M18 14.3c2.2.7 3.5 2.6 3.5 5.7\"/>", "docs": "<path d=\"M6 3h9l4 4v14H6z\"/><path d=\"M15 3v4h4\"/><path d=\"M9 12h7M9 16h7\"/>", "payments": "<rect x=\"2.5\" y=\"6\" width=\"19\" height=\"13\" rx=\"2\"/><path d=\"M2.5 10.5h19\"/><path d=\"M6 15h4\"/>", "inventory": "<path d=\"M21 8l-9-5-9 5 9 5z\"/><path d=\"M3 8v8l9 5 9-5V8\"/><path d=\"M12 13v8\"/>", "orders": "<path d=\"M2 6h11v10H2z\"/><path d=\"M13 9h4l4 3.5V16h-8\"/><circle cx=\"6.5\" cy=\"17.5\" r=\"1.8\"/><circle cx=\"17\" cy=\"17.5\" r=\"1.8\"/>", "apps": "<path d=\"M9 4h6v3H9z\"/><path d=\"M7 5.5H5v15h14v-15h-2\"/><path d=\"M9 13l2 2 4-4\"/>", "messages": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><path d=\"M3.5 6.5L12 13l8.5-6.5\"/>", "users": "<rect x=\"4.5\" y=\"10.5\" width=\"15\" height=\"10\" rx=\"2\"/><path d=\"M8 10.5V7.5a4 4 0 018 0v3\"/>", "activity": "<path d=\"M3 12h4l3-8 4 16 3-8h4\"/>", "changes": "<path d=\"M4 20l1-4L16.5 4.5a2 2 0 013 3L8 19z\"/><path d=\"M14.5 6.5l3 3\"/>", "content": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3 12h18\"/><path d=\"M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18\"/>", "menu": "<path d=\"M4 7h16M4 12h16M4 17h16\"/>"};
+const PATHS = {"dash": "<path d=\"M3 11l9-8 9 8\"/><path d=\"M5 10v10h14V10\"/><path d=\"M10 20v-6h4v6\"/>", "customers": "<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6\"/><path d=\"M16 4.6a3.5 3.5 0 010 6.8\"/><path d=\"M18 14.3c2.2.7 3.5 2.6 3.5 5.7\"/>", "docs": "<path d=\"M6 3h9l4 4v14H6z\"/><path d=\"M15 3v4h4\"/><path d=\"M9 12h7M9 16h7\"/>", "payments": "<rect x=\"2.5\" y=\"6\" width=\"19\" height=\"13\" rx=\"2\"/><path d=\"M2.5 10.5h19\"/><path d=\"M6 15h4\"/>", "inventory": "<path d=\"M21 8l-9-5-9 5 9 5z\"/><path d=\"M3 8v8l9 5 9-5V8\"/><path d=\"M12 13v8\"/>", "orders": "<path d=\"M2 6h11v10H2z\"/><path d=\"M13 9h4l4 3.5V16h-8\"/><circle cx=\"6.5\" cy=\"17.5\" r=\"1.8\"/><circle cx=\"17\" cy=\"17.5\" r=\"1.8\"/>", "apps": "<path d=\"M9 4h6v3H9z\"/><path d=\"M7 5.5H5v15h14v-15h-2\"/><path d=\"M9 13l2 2 4-4\"/>", "messages": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><path d=\"M3.5 6.5L12 13l8.5-6.5\"/>", "users": "<rect x=\"4.5\" y=\"10.5\" width=\"15\" height=\"10\" rx=\"2\"/><path d=\"M8 10.5V7.5a4 4 0 018 0v3\"/>", "activity": "<path d=\"M3 12h4l3-8 4 16 3-8h4\"/>", "changes": "<path d=\"M4 20l1-4L16.5 4.5a2 2 0 013 3L8 19z\"/><path d=\"M14.5 6.5l3 3\"/>", "content": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3 12h18\"/><path d=\"M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18\"/>", "alerts": "<path d=\"M6 16V11a6 6 0 0112 0v5l1.5 2h-15z\"/><path d=\"M10 21h4\"/>", "menu": "<path d=\"M4 7h16M4 12h16M4 17h16\"/>"};
 const Ico = ({ n }) => <svg className="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: PATHS[n] }} />;
-const TABS = ['dash', 'customers', 'docs', 'payments', 'inventory', 'orders', 'apps', 'messages', 'users', 'activity', 'changes', 'content'];
+const TL = (t, k) => t.a.tabs[k] || (k === 'alerts' ? (t.a.qty === 'Quantity' ? 'Alerts' : 'التنبيهات') : k);
+const TABS = ['dash', 'customers', 'docs', 'payments', 'alerts', 'inventory', 'orders', 'apps', 'messages', 'users', 'activity', 'changes', 'content'];
 
 async function syncEmails() {
   try {
@@ -109,7 +110,7 @@ function Panel({ t, lang, theme, toggleLang, toggleTheme, user, onOut }) {
     </header>
     <div className={'shell ' + (open ? 'so' : 'sc')}>
     {open && <div className="sback" onClick={() => flip(false)} />}
-    <nav className="side">{TABS.map((k) => <button key={k} title={t.a.tabs[k]} className={tab === k ? 'on' : ''} onClick={() => pick(k)}><i><Ico n={k} /></i><span className="lb">{t.a.tabs[k]}</span>{k === 'apps' && <Pend />}{k === 'messages' && <PendMsg />}{k === 'changes' && <PendCh />}</button>)}</nav>
+    <nav className="side">{TABS.map((k) => <button key={k} title={TL(t, k)} className={tab === k ? 'on' : ''} onClick={() => pick(k)}><i><Ico n={k} /></i><span className="lb">{TL(t, k)}</span>{k === 'apps' && <Pend />}{k === 'messages' && <PendMsg />}{k === 'changes' && <PendCh />}</button>)}</nav>
     <main className="content">
       {tab === 'dash' && <Dash t={t} />}
       {tab === 'customers' && <Customers t={t} />}
@@ -121,6 +122,7 @@ function Panel({ t, lang, theme, toggleLang, toggleTheme, user, onOut }) {
       {tab === 'content' && <ContentEditor t={t} />}
       {tab === 'docs' && <Docs t={t} />}
       {tab === 'payments' && <Payments t={t} />}
+      {tab === 'alerts' && <Alerts t={t} />}
       {tab === 'inventory' && <Inventory t={t} />}
       {tab === 'orders' && <Orders t={t} />}
     </main>
@@ -228,14 +230,140 @@ function Inventory({ t }) {
     render={(c, r) => c === 'qty' ? <>{r.qty} {r.unit} {num(r.qty) <= num(r.minQty) && <em className="low">{t.a.low}</em>}</> : r[c]} />;
 }
 
+const paidOn = (pays, docId, exceptId) => pays.reduce((s, p) => p.id === exceptId ? s : s + (p.alloc || []).filter((a) => a.docId === docId).reduce((x, a) => x + num(a.amount), 0), 0);
+const fileToData = (f) => new Promise((res, rej) => {
+  const rd = new FileReader();
+  rd.onerror = () => rej(new Error('read'));
+  rd.onload = () => {
+    if (/^image\//.test(f.type)) {
+      const im = new Image();
+      im.onload = () => { const k = Math.min(1, 1600 / Math.max(im.width, im.height)); const c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res({ name: f.name.replace(/\.\w+$/, '') + '.jpg', type: 'image/jpeg', data: c.toDataURL('image/jpeg', 0.72) }); };
+      im.onerror = () => rej(new Error('img'));
+      im.src = rd.result;
+    } else if (f.type === 'application/pdf') {
+      if (rd.result.length > 800000) rej(new Error('big')); else res({ name: f.name, type: f.type, data: rd.result });
+    } else rej(new Error('type'));
+  };
+  rd.readAsDataURL(f);
+});
+const openFile = async (f) => { const b = await (await fetch(f.data)).blob(); window.open(URL.createObjectURL(b), '_blank'); };
+function PayForm({ t, init, cust, docs, pays, onSave, onCancel }) {
+  const ar = t.a.qty !== 'Quantity';
+  const [v, setV] = useState({ method: 'cash', ...init });
+  const [al, setAl] = useState(() => { const o = {}; (init.alloc || []).forEach((a) => { o[a.docId] = a.amount; }); return o; });
+  const [err, setErr] = useState('');
+  const set = (k, x) => setV({ ...v, [k]: x });
+  const invs = docs.filter((d) => d.type === 'invoice' && d.customerId === v.customerId);
+  const rem = (d) => docTotals(d).total - paidOn(pays, d.id, init.id);
+  const sum = Object.values(al).reduce((s, x) => s + num(x), 0);
+  const left = num(v.amount) - sum;
+  const auto = () => { let r = num(v.amount); const o = {}; [...invs].sort((p, q) => String(p.date).localeCompare(String(q.date))).forEach((d) => { const x = Math.max(0, Math.min(r, rem(d))); if (x > 0) { o[d.id] = Math.round(x * 100) / 100; r -= x; } }); setAl(o); };
+  const pick = async (e) => { const f = e.target.files[0]; if (!f) return; setErr(''); try { set('file', await fileToData(f)); } catch (x) { setErr(x.message === 'big' ? (ar ? 'ملف الـPDF كبير (الحد حوالي ٥٠٠ ك.ب). صوّر الإيصال كصورة.' : 'PDF too large (about 500 KB max). Use a photo of the receipt.') : (ar ? 'ارفع صورة أو PDF بس.' : 'Upload a photo or PDF only.')); } };
+  const submit = (e) => {
+    e.preventDefault();
+    if (left < -0.005) { setErr(ar ? 'مجموع التوزيع على الفواتير أكبر من مبلغ الدفعة.' : 'Allocated total is more than the payment amount.'); return; }
+    if (invs.length && sum <= 0 && !window.confirm(ar ? 'ما اخترتش أي فاتورة. تحفظ الدفعة كرصيد مقدم من غير ربط بفاتورة؟' : 'No invoice selected. Save as an advance payment?')) return;
+    const alloc = Object.entries(al).filter(([, x]) => num(x) > 0).map(([docId, x]) => ({ docId, number: (docs.find((d) => d.id === docId) || {}).number || '', amount: num(x) }));
+    onSave({ ...v, amount: num(v.amount), alloc });
+  };
+  return <form className="form" onSubmit={submit}>
+    <label>{t.a.customer}<select value={v.customerId || ''} onChange={(e) => { setV({ ...v, customerId: e.target.value }); setAl({}); }} required><option value="" />{cust.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+    <label>{t.a.amount}<input type="number" step="any" value={v.amount ?? ''} onChange={(e) => set('amount', e.target.value)} required /></label>
+    <label>{t.a.date}<input type="date" value={v.date || ''} onChange={(e) => set('date', e.target.value)} required /></label>
+    <label>{t.a.method}<select value={v.method || ''} onChange={(e) => set('method', e.target.value)}>{[['cash', t.a.cash], ['transfer', t.a.transfer], ['cheque', t.a.cheque]].map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+    {v.customerId && <div className="alloc">
+      <b>{ar ? 'الدفعة دي لأنهي فاتورة؟' : 'Apply this payment to which invoice?'}</b>
+      {invs.length === 0 && <p className="hint">{ar ? 'مفيش فواتير للعميل ده. هتتحفظ كرصيد مقدم.' : 'No invoices for this customer. It will be saved as an advance.'}</p>}
+      {invs.map((d) => <div className="arow" key={d.id}><span><b>{d.number}</b> · {d.date}</span><span>{ar ? 'الإجمالي ' : 'Total '}{money(docTotals(d).total)}</span><span>{ar ? 'المتبقي ' : 'Remaining '}{money(rem(d))}</span>
+        <input type="number" step="any" min="0" placeholder={ar ? 'المبلغ على الفاتورة دي' : 'Amount on this invoice'} value={al[d.id] ?? ''} onChange={(e) => setAl({ ...al, [d.id]: e.target.value })} /></div>)}
+      {invs.length > 0 && <div className="arow"><button type="button" className="btn" onClick={auto}>{ar ? 'وزّع تلقائي (الأقدم الأول)' : 'Auto-split (oldest first)'}</button><span>{ar ? 'موزّع ' : 'Allocated '}{money(sum)}</span><span style={left < -0.005 ? { color: '#b00' } : null}>{ar ? 'غير موزّع ' : 'Unallocated '}{money(left)}</span></div>}
+    </div>}
+    <label>{ar ? 'إيصال / مرجع التحويل (صورة أو PDF)' : 'Receipt / transfer reference (photo or PDF)'}<input type="file" accept="image/*,application/pdf" onChange={pick} /></label>
+    {v.file && <p className="hint">{v.file.name} <button type="button" className="lnk" onClick={() => openFile(v.file)}>{ar ? 'عرض' : 'View'}</button> <button type="button" className="lnk" onClick={() => set('file', null)}>{ar ? 'شيل' : 'Remove'}</button></p>}
+    <label>{t.a.notes}<input value={v.notes || ''} onChange={(e) => set('notes', e.target.value)} /></label>
+    {err && <p className="hint"><b>{err}</b></p>}
+    <div className="btns"><button className="btn gold" type="submit">{t.a.save}</button><button type="button" className="btn" onClick={onCancel}>{t.a.cancel}</button></div>
+  </form>;
+}
 function Payments({ t }) {
-  const cust = useRows('customers');
+  const ar = t.a.qty !== 'Quantity';
+  const cust = useRows('customers'); const docs = useRows('docs'); const pays = useRows('payments');
+  const [edit, setEdit] = useState(null);
   const nm = (id) => (cust.find((c) => c.id === id) || {}).name || '';
-  return <Crud t={t} name="payments"
-    fields={[['customerId', t.a.customer, 'select', true, cust.map((c) => [c.id, c.name])], ['amount', t.a.amount, 'number', true], ['date', t.a.date, 'date', true],
-      ['method', t.a.method, 'select', false, [['cash', t.a.cash], ['transfer', t.a.transfer], ['cheque', t.a.cheque]]], ['notes', t.a.notes]]}
-    cols={['customerId', 'amount', 'date']}
-    render={(c, r) => c === 'customerId' ? nm(r.customerId) : c === 'amount' ? `${money(r.amount)} ${t.a.egp}` : r[c]} />;
+  const mlab = (m) => ({ cash: t.a.cash, transfer: t.a.transfer, cheque: t.a.cheque }[m] || '');
+  const save = async (v) => { const row = { ...v }; const id = row.id; delete row.id; if (id) await S.update('payments', id, row); else await S.add('payments', row); setEdit(null); };
+  const del = async (id) => { if (window.confirm(t.a.confirmDel)) await S.remove('payments', id); };
+  const sorted = [...pays].sort((p, q) => String(q.date || '').localeCompare(String(p.date || '')) || (q.createdAt || 0) - (p.createdAt || 0));
+  const bal = cust.map((c) => { const invs = docs.filter((d) => d.type === 'invoice' && d.customerId === c.id); const tot = invs.reduce((s, d) => s + docTotals(d).total, 0); const paid = pays.filter((p) => p.customerId === c.id).reduce((s, p) => s + num(p.amount), 0); return { c, invs, tot, paid }; }).filter((x) => x.invs.length || x.paid);
+  return <section>
+    <div className="toolbar"><button className="btn gold" onClick={() => setEdit({ date: today() })}>+ {t.a.add}</button></div>
+    {edit && <PayForm t={t} init={edit} cust={cust} docs={docs} pays={pays} onSave={save} onCancel={() => setEdit(null)} />}
+    {bal.length > 0 && <div className="list">{bal.map(({ c, invs, tot, paid }) => <div className="item" key={c.id}>
+      <div className="cells"><span><b>{c.name}</b></span><span>{ar ? 'الفواتير ' : 'Invoiced '}{money(tot)}</span><span>{ar ? 'المدفوع ' : 'Paid '}{money(paid)}</span><span><b>{ar ? 'المتبقي عليه ' : 'Remaining '}{money(tot - paid)} {t.a.egp}</b></span></div>
+      {invs.map((d) => { const p = paidOn(pays, d.id); const r = docTotals(d).total - p; return <div className="cells sub" key={d.id}><span>{d.number} · {d.date}</span><span>{ar ? 'إجمالي ' : 'Total '}{money(docTotals(d).total)}</span><span>{ar ? 'مدفوع ' : 'Paid '}{money(p)}</span><span>{ar ? 'متبقي ' : 'Remaining '}{money(r)}{r <= 0.005 ? ' ✓' : ''}</span></div>; })}
+      {(() => { const un = pays.filter((x) => x.customerId === c.id).reduce((s, x) => s + num(x.amount) - (x.alloc || []).reduce((y, a) => y + num(a.amount), 0), 0); return un > 0.005 ? <div className="cells sub"><span className="hint">{ar ? 'دفعات غير موزعة على فواتير: ' : 'Not allocated to invoices: '}{money(un)}</span></div> : null; })()}
+    </div>)}</div>}
+    <h3>{ar ? 'سجل الدفعات' : 'Payments'}</h3>
+    {pays.length === 0 && !edit && <p className="empty">{t.a.none}</p>}
+    <div className="list">{sorted.map((r) => <div className="item" key={r.id}>
+      <div className="cells"><span>{nm(r.customerId)}</span><span><b>{money(r.amount)} {t.a.egp}</b></span><span>{r.date}</span><span>{mlab(r.method)}</span>
+        {(r.alloc || []).length > 0 ? <span>{(r.alloc || []).map((a) => `${a.number || ''}: ${money(a.amount)}`).join(' · ')}</span> : <span className="hint">{ar ? 'غير مربوطة بفاتورة' : 'not linked to an invoice'}</span>}
+        {r.notes && <span>{r.notes}</span>}
+        {r.file && <button className="lnk" onClick={() => openFile(r.file)}>📎 {ar ? 'الإيصال' : 'Receipt'}</button>}</div>
+      <div className="acts"><button onClick={() => setEdit(r)}>{t.a.edit}</button><button onClick={() => del(r.id)}>{t.a.del}</button></div>
+    </div>)}</div>
+  </section>;
+}
+
+const dayDiff = (due) => Math.round((Date.parse(due + 'T00:00:00Z') - Date.parse(today() + 'T00:00:00Z')) / 86400000);
+function Alerts({ t }) {
+  const ar = t.a.qty !== 'Quantity';
+  const cust = useRows('customers'); const docs = useRows('docs'); const pays = useRows('payments'); const sets = useRows('settings');
+  const grace = sets[0] && sets[0].grace !== undefined ? num(sets[0].grace) : 3;
+  const [g, setG] = useState(null);
+  const [draft, setDraft] = useState(null);
+  const [msg, setMsg] = useState('');
+  const saveGrace = async () => { const v = Math.max(0, Math.round(num(g))); if (sets[0]) await S.update('settings', sets[0].id, { grace: v }); else await S.add('settings', { grace: v }); setG(null); };
+  const items = docs.filter((d) => d.type === 'invoice' && d.due).map((d) => ({ d, rem: docTotals(d).total - paidOn(pays, d.id), n: dayDiff(d.due) })).filter((x) => x.rem > 0.005);
+  const cat = (x) => (x.n < -grace ? 'late' : x.n < 0 ? 'grace' : x.n === 0 ? 'today' : x.n <= 3 ? 'soon' : null);
+  const L = { late: ar ? 'متأخرة' : 'Late', grace: ar ? 'فاتت وفي السماحية' : 'Past due, in grace', today: ar ? 'تستحق النهاردة' : 'Due today', soon: ar ? 'تستحق خلال ١-٣ أيام' : 'Due in 1-3 days' };
+  const order = ['late', 'grace', 'today', 'soon'];
+  const rows = items.map((x) => ({ ...x, k: cat(x) })).filter((x) => x.k);
+  const nodue = docs.filter((d) => d.type === 'invoice' && !d.due && docTotals(d).total - paidOn(pays, d.id) > 0.005).length;
+  const byC = {}; rows.forEach((x) => { (byC[x.d.customerId] = byC[x.d.customerId] || []).push(x); });
+  const ids = Object.keys(byC).sort((p, q) => Math.min(...byC[p].map((x) => order.indexOf(x.k))) - Math.min(...byC[q].map((x) => order.indexOf(x.k))));
+  const line = (x) => ar
+    ? `فاتورة ${x.d.number} المتبقي ${money(x.rem)} جنيه، ${x.n < 0 ? `كان موعدها ${x.d.due} (متأخرة ${-x.n} يوم)` : x.n === 0 ? `موعدها النهاردة (${x.d.due})` : `موعدها ${x.d.due}`}`
+    : `Invoice ${x.d.number}, remaining ${money(x.rem)} EGP, ${x.n < 0 ? `was due ${x.d.due} (${-x.n} days late)` : x.n === 0 ? `due today (${x.d.due})` : `due ${x.d.due}`}`;
+  const compose = (c, list) => {
+    const late = list.some((x) => x.k === 'late' || x.k === 'grace');
+    const body = list.map(line).join('\n');
+    return ar
+      ? `أهلاً ${c.name}،\n${late ? 'بنفيدكم إن الفواتير دي متأخرة السداد:' : 'تذكير ودي بمواعيد سداد الفواتير دي:'}\n${body}\nبرجاء السداد أو التواصل معنا لو في أي استفسار.\nشكراً، مليفيرا للكيماويات والمقاولات والتصدير`
+      : `Hello ${c.name},\n${late ? 'These invoices are overdue:' : 'A friendly reminder of these due dates:'}\n${body}\nPlease settle them or contact us if you have any question.\nThank you, Mellifera for Chemicals, Contracting and Export`;
+  };
+  const sendIn = async () => { const c = cust.find((x) => x.id === draft.id); await S.add('notices', { customerEmail: S.normEmail(c.email), customerId: c.id, text: draft.text, ids: draft.docs }); S.logAct('reminder_in_app', c.name); setMsg(ar ? 'اتبعت الإشعار في حساب العميل.' : 'Notice sent to the customer account.'); setDraft(null); };
+  return <section>
+    <div className="toolbar"><span className="hint">{ar ? 'السماحية: ' : 'Grace: '}<b>{grace}</b> {ar ? 'يوم بعد تاريخ الاستحقاق قبل ما تعتبر متأخرة' : 'days after the due date before it counts as late'}</span>
+      {g === null ? <button className="btn" onClick={() => setG(String(grace))}>{ar ? 'تعديل السماحية' : 'Change'}</button> : <><input type="number" min="0" style={{ maxWidth: 90 }} value={g} onChange={(e) => setG(e.target.value)} /><button className="btn gold" onClick={saveGrace}>{t.a.save}</button><button className="btn" onClick={() => setG(null)}>{t.a.cancel}</button></>}</div>
+    {nodue > 0 && <p className="hint">{ar ? `${nodue} فاتورة عليها متبقي وملهاش تاريخ استحقاق، ما بتظهرش هنا. افتح الفاتورة وحط التاريخ.` : `${nodue} unpaid invoice(s) have no due date and are not shown. Add a due date.`}</p>}
+    {msg && <p className="hint"><b>{msg}</b></p>}
+    {ids.length === 0 && <p className="empty">{ar ? 'مفيش فواتير مستحقة أو متأخرة دلوقتي.' : 'Nothing due or late right now.'}</p>}
+    <div className="list">{ids.map((id) => { const c = cust.find((x) => x.id === id) || { name: '-' }; const list = byC[id].sort((p, q) => p.n - q.n); return <div className="item" key={id}>
+      <div className="cells"><span><b>{c.name}</b></span><span>{ar ? 'إجمالي المتبقي ' : 'Remaining '}<b>{money(list.reduce((s, x) => s + x.rem, 0))} {t.a.egp}</b></span></div>
+      {list.map((x) => <div className="cells sub" key={x.d.id}><span>{x.d.number}</span><span>{ar ? 'الاستحقاق ' : 'Due '}{x.d.due}</span><span>{ar ? 'متبقي ' : 'Remaining '}{money(x.rem)}</span><span><b style={x.k === 'late' ? { color: '#b00' } : null}>{L[x.k]}{x.n < 0 ? ` (${-x.n} ${ar ? 'يوم' : 'd'})` : ''}</b></span></div>)}
+      <div className="acts"><button onClick={() => { setMsg(''); setDraft({ id, text: compose(c, list), docs: list.map((x) => x.d.id) }); }}>{ar ? 'جهّز تذكير' : 'Prepare reminder'}</button></div>
+      {draft && draft.id === id && <div className="alloc">
+        <b>{ar ? 'راجع النص وعدّله لو عايز، وبعدين اختار طريقة الإرسال. مفيش حاجة بتتبعت لوحدها.' : 'Review and edit the text, then choose how to send. Nothing is sent automatically.'}</b>
+        <textarea rows="7" value={draft.text} onChange={(e) => setDraft({ ...draft, text: e.target.value })} />
+        <div className="acts">
+          {c.phone ? <a className="lnk" target="_blank" rel="noreferrer" onClick={() => S.logAct('reminder_wa', c.name)} href={waLink(c.phone, draft.text)}>{ar ? 'ابعت واتساب' : 'Send WhatsApp'}</a> : <span className="hint">{ar ? 'مفيش رقم للعميل' : 'No phone'}</span>}
+          {c.email ? <a className="lnk" onClick={() => S.logAct('reminder_mail', c.name)} href={`mailto:${c.email}?subject=${encodeURIComponent(ar ? 'تذكير بسداد فاتورة - مليفيرا' : 'Invoice reminder - Mellifera')}&body=${encodeURIComponent(draft.text)}`}>{ar ? 'ابعت إيميل' : 'Send email'}</a> : null}
+          {c.email ? <button onClick={sendIn}>{ar ? 'إشعار في حساب العميل' : 'Notice in customer account'}</button> : null}
+          <button onClick={() => setDraft(null)}>{t.a.cancel}</button>
+        </div></div>}
+    </div>; })}</div>
+  </section>;
 }
 
 function Orders({ t }) {
@@ -266,7 +394,7 @@ const unitLbl = (t, u) => { const r = UNITS.find((x) => x[0] === u); return r ? 
 const PRODUCT_NAMES = (en) => P[en ? 'en' : 'ar'].items.map((x) => x.n);
 
 function Docs({ t }) {
-  const docs = useRows('docs'); const cust = useRows('customers');
+  const docs = useRows('docs'); const cust = useRows('customers'); const pays = useRows('payments');
   const [edit, setEdit] = useState(null);
   const [view, setView] = useState(null);
   const nm = (id) => (cust.find((c) => c.id === id) || {}).name || '';
@@ -289,7 +417,7 @@ function Docs({ t }) {
     {edit && <DocForm t={t} init={edit} cust={cust} onSave={save} onCancel={() => setEdit(null)} />}
     {docs.length === 0 && !edit && <p className="empty">{t.a.none}</p>}
     <div className="list">{docs.map((d) => <div className="item" key={d.id}>
-      <div className="cells"><span><b>{d.number}</b> · {t.a[d.type]}</span><span>{nm(d.customerId)}</span><span>{d.date}</span><span>{money(docTotals(d).total)} {t.a.egp}</span></div>
+      <div className="cells"><span><b>{d.number}</b> · {t.a[d.type]}</span><span>{nm(d.customerId)}</span><span>{d.date}</span><span>{money(docTotals(d).total)} {t.a.egp}</span>{d.type === 'invoice' && <span className="hint">{t.a.qty === 'Quantity' ? 'Paid ' : 'مدفوع '}{money(paidOn(pays, d.id))} · {t.a.qty === 'Quantity' ? 'Remaining ' : 'متبقي '}{money(docTotals(d).total - paidOn(pays, d.id))}</span>}</div>
       <div className="acts">
         <button onClick={() => setView(d)}>{t.a.print}</button>
         <SendBtns t={t} d={d} c={cust.find((c) => c.id === d.customerId)} />
@@ -309,6 +437,7 @@ function DocForm({ t, init, cust, onSave, onCancel }) {
     <label>{t.a.type}<select value={d.type} onChange={(e) => set('type', e.target.value)}><option value="quote">{t.a.quote}</option><option value="invoice">{t.a.invoice}</option></select></label>
     <label>{t.a.customer}<select value={d.customerId || ''} onChange={(e) => set('customerId', e.target.value)} required><option value="" />{cust.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
     <label>{t.a.date}<input type="date" value={d.date} onChange={(e) => set('date', e.target.value)} required /></label>
+    {d.type === 'invoice' && <label>{t.a.qty === 'Quantity' ? 'Due date' : 'تاريخ الاستحقاق'}<input type="date" value={d.due || ''} onChange={(e) => set('due', e.target.value)} /></label>}
     <fieldset><legend>{t.a.lines}</legend>
       <datalist id="prodlist">{PRODUCT_NAMES(t.a.qty === 'Quantity').map((n) => <option key={n} value={n} />)}</datalist>
       <div className="line lhead"><span>{t.a.material}</span><span>{t.a.qty}</span><span>{t.a.unitQ}</span><span>{t.a.price}</span><span>{t.a.total}</span><span /></div>
@@ -410,9 +539,58 @@ function Review({ t, app, customer, onDone, onClose, pendingCount }) {
   </div>;
 }
 
+function CustProfile({ t, c, onBack, onEdit, onDel }) {
+  const ar = t.a.qty !== 'Quantity';
+  const docs = useRows('docs').filter((d) => d.customerId === c.id); const pays = useRows('payments'); const orders = useRows('orders').filter((o) => o.customerId === c.id);
+  const apps = useRows('applications').filter((a) => a.customerId === c.id); const em = S.normEmail(c.email);
+  const chs = useRows('changes').filter((x) => em && x.email === em); const msgs = useRows('messages').filter((m) => em && S.normEmail(m.email) === em);
+  const sets = useRows('settings'); const grace = sets[0] && sets[0].grace !== undefined ? num(sets[0].grace) : 3;
+  const mine = pays.filter((p) => p.customerId === c.id).sort((p, q) => String(q.date || '').localeCompare(String(p.date || '')));
+  const invs = docs.filter((d) => d.type === 'invoice');
+  const tot = invs.reduce((s, d) => s + docTotals(d).total, 0); const paid = mine.reduce((s, p) => s + num(p.amount), 0);
+  const late = invs.filter((d) => d.due && docTotals(d).total - paidOn(pays, d.id) > 0.005 && dayDiff(d.due) < -grace);
+  const mlab = (m) => ({ cash: t.a.cash, transfer: t.a.transfer, cheque: t.a.cheque }[m] || '');
+  const un = mine.reduce((s, x) => s + num(x.amount) - (x.alloc || []).reduce((y, a) => y + num(a.amount), 0), 0);
+  const sorted = [...docs].sort((p, q) => String(q.date || '').localeCompare(String(p.date || '')));
+  const stl = (s) => ({ pending: ar ? 'قيد المراجعة' : 'Pending', approved: ar ? 'تمت الموافقة' : 'Approved', rejected: ar ? 'مرفوض' : 'Rejected' }[s] || s || '');
+  return <section>
+    <div className="toolbar"><button className="btn" onClick={onBack}>{ar ? '→ كل العملاء' : '← All customers'}</button><button className="btn" onClick={onEdit}>{t.a.edit}</button><button className="btn" onClick={onDel}>{t.a.del}</button></div>
+    <div className="form">
+      <h3 style={{ margin: 0 }}>{c.name} <span className="hint">{c.no}</span></h3>
+      <div className="cells"><span>{t.a.phone}: {c.phone || '-'}</span><span>{t.a.email2}: {c.email || '-'}</span><span>{t.a.address}: {c.address || '-'}</span></div>
+      {(c.pref || c.bestTime || c.interests || c.notes) && <div className="cells">{c.pref && <span>{t.a.pref}: {c.pref}</span>}{c.bestTime && <span>{t.a.bestTime}: {c.bestTime}</span>}{c.interests && <span>{t.a.interests}: {c.interests}</span>}{c.notes && <span>{t.a.notes}: {c.notes}</span>}</div>}
+      <div className="cells">{c.phone && <a className="lnk" target="_blank" rel="noreferrer" href={waLink(c.phone, '')}>WhatsApp</a>}{c.email && <a className="lnk" href={`mailto:${c.email}`}>{ar ? 'إيميل' : 'Email'}</a>}</div>
+    </div>
+    <div className="stats">{[[ar ? 'إجمالي الفواتير' : 'Invoiced', money(tot)], [ar ? 'إجمالي المدفوع' : 'Paid', money(paid)], [ar ? 'المتبقي' : 'Remaining', money(tot - paid)], [ar ? 'فواتير متأخرة' : 'Late invoices', late.length]].map(([k, v]) => <div className="stat" key={k}><span>{k}</span><b>{v}</b></div>)}</div>
+    {late.length > 0 && <><h3>{ar ? 'فواتير متأخرة' : 'Late invoices'}</h3><div className="list">{late.map((d) => <div className="item" key={d.id}><div className="cells"><span><b>{d.number}</b></span><span>{ar ? 'الاستحقاق ' : 'Due '}{d.due}</span><span style={{ color: '#b00' }}>{ar ? 'متأخرة ' : 'Late '}{-dayDiff(d.due)} {ar ? 'يوم' : 'd'}</span><span>{ar ? 'متبقي ' : 'Remaining '}{money(docTotals(d).total - paidOn(pays, d.id))}</span></div></div>)}</div></>}
+    <h3>{ar ? 'عروض الأسعار والفواتير' : 'Quotes and invoices'}</h3>
+    {sorted.length === 0 && <p className="empty">{t.a.none}</p>}
+    <div className="list">{sorted.map((d) => { const p = paidOn(pays, d.id); return <div className="item" key={d.id}>
+      <div className="cells"><span><b>{d.number}</b> · {t.a[d.type]}</span><span>{d.date}</span>{d.due && <span>{ar ? 'الاستحقاق ' : 'Due '}{d.due}</span>}<span>{money(docTotals(d).total)} {t.a.egp}</span>{d.type === 'invoice' && <span className="hint">{ar ? 'مدفوع ' : 'Paid '}{money(p)} · {ar ? 'متبقي ' : 'Remaining '}{money(docTotals(d).total - p)}</span>}</div>
+      {(d.items || []).map((i, k) => <div className="cells sub" key={k}><span>{i.name}</span><span>{i.qty} {unitLbl(t, i.unit)}</span><span>× {money(i.price)}</span><span>{money(num(i.qty) * num(i.price))}</span></div>)}
+    </div>; })}</div>
+    <h3>{ar ? 'الطلبات والشحنات' : 'Orders and shipments'}</h3>
+    {orders.length === 0 && <p className="empty">{t.a.none}</p>}
+    <div className="list">{[...orders].sort((p, q) => String(q.date || '').localeCompare(String(p.date || ''))).map((o) => <div className="item" key={o.id}><div className="cells"><span><b>{o.no}</b></span><span>{o.date}</span><span>{o.desc}</span><span>{t.a.st[o.status] || o.status}</span></div></div>)}</div>
+    <h3>{ar ? 'الدفعات' : 'Payments'}</h3>
+    {mine.length === 0 && <p className="empty">{t.a.none}</p>}
+    <div className="list">{mine.map((p) => <div className="item" key={p.id}><div className="cells"><span>{p.date}</span><span><b>{money(p.amount)} {t.a.egp}</b></span><span>{mlab(p.method)}</span>
+      {(p.alloc || []).length > 0 ? <span>{p.alloc.map((a) => `${a.number || ''}: ${money(a.amount)}`).join(' · ')}</span> : <span className="hint">{ar ? 'غير مربوطة بفاتورة' : 'not linked to an invoice'}</span>}
+      {p.notes && <span>{p.notes}</span>}{p.file && <button className="lnk" onClick={() => openFile(p.file)}>📎 {ar ? 'الإيصال' : 'Receipt'}</button>}</div></div>)}
+      {un > 0.005 && <p className="hint">{ar ? 'دفعات غير موزعة على فواتير: ' : 'Not allocated to invoices: '}{money(un)}</p>}</div>
+    <h3>{ar ? 'طلبات العميل وبياناته' : 'Customer requests and data'}</h3>
+    {apps.length + chs.length + msgs.length === 0 && <p className="empty">{t.a.none}</p>}
+    <div className="list">
+      {apps.map((a) => <div className="item" key={a.id}><div className="cells"><span>{fdt(a.createdAt, ar)}</span><span><b>{ar ? 'استمارة بيانات' : 'Details form'}</b> · {stl(a.status)}</span>{a.data && a.data.interests && <span>{t.a.interests}: {a.data.interests}</span>}{a.data && a.data.notes && <span>{t.a.notes}: {a.data.notes}</span>}</div></div>)}
+      {chs.map((r) => <div className="item" key={r.id}><div className="cells"><span>{fdt(r.createdAt, ar)}</span><span><b>{r.kind === 'new' ? (ar ? 'تسجيل عميل جديد' : 'New registration') : (ar ? 'طلب تعديل بيانات' : 'Edit request')}</b> · {stl(r.status)}</span><span>{Object.values(r.fields || {}).join(' · ')}</span></div></div>)}
+      {msgs.map((m) => <div className="item" key={m.id}><div className="cells"><span>{fdt(m.createdAt, ar)}</span><span><b>{ar ? 'رسالة' : 'Message'}</b></span><span>{m.message}</span></div></div>)}
+    </div>
+  </section>;
+}
+
 function Customers({ t }) {
   const rows = useRows('customers'); const apps = useRows('applications');
-  const [edit, setEdit] = useState(null); const [added, setAdded] = useState(null); const [rev, setRev] = useState(null);
+  const [edit, setEdit] = useState(null); const [added, setAdded] = useState(null); const [rev, setRev] = useState(null); const [prof, setProf] = useState(null);
   const pend = (id) => apps.filter((x) => x.customerId === id && x.status === 'pending').sort((p, q) => String(p.createdAt || '').localeCompare(String(q.createdAt || '')));
   const fields = [['name', t.a.name, 'text', true], ['phone', t.a.phone], ['email', t.a.email2, 'email'], ['address', t.a.address], ['notes', t.a.notes]];
   const nextNo = () => 'C-' + String(rows.reduce((m, r) => Math.max(m, parseInt(String(r.no || '').replace(/\D/g, ''), 10) || 0), 0) + 1).padStart(4, '0');
@@ -427,6 +605,8 @@ function Customers({ t }) {
     {c.phone ? <a className="lnk" target="_blank" rel="noreferrer" href={waLink(c.phone, TT.ar.a.formText(c.name, formUrl(c.id, 'ar')))}>رابط الفورم (عربي)</a> : null}{c.phone ? <a className="lnk" target="_blank" rel="noreferrer" href={waLink(c.phone, t.a.formText(c.name, formUrl(c.id)))}>{t.a.formLink}</a> : null}
     {c.phone ? <a className="lnk" target="_blank" rel="noreferrer" href={waLink(c.phone, TT.en.a.formText(c.name, formUrl(c.id, 'en')))}>Form link (EN)</a> : null}
   </>;
+  const pc = prof && rows.find((r) => r.id === prof);
+  if (pc && !edit) return <CustProfile t={t} c={pc} onBack={() => setProf(null)} onEdit={() => setEdit(pc)} onDel={async () => { await del(pc.id); setProf(null); }} />;
   return <section>
     <div className="toolbar"><button className="btn gold" onClick={() => setEdit({})}>+ {t.a.add}</button></div>
     {edit && <Form t={t} fields={fields} init={edit} onSave={save} onCancel={() => setEdit(null)} />}
@@ -436,9 +616,9 @@ function Customers({ t }) {
     {rev && pend(rev)[0] && <Review key={pend(rev)[0].id} t={t} app={pend(rev)[0]} customer={rows.find((c) => c.id === rev)} pendingCount={pend(rev).length} onDone={() => {}} onClose={() => setRev(null)} />}
     {rows.length === 0 && !edit && <p className="empty">{t.a.none}</p>}
     <div className="list">{rows.map((r) => <div className="item" key={r.id}>
-      <div className="cells"><span><b>{r.no}</b></span><span>{r.name}</span><span>{r.phone}</span><span>{r.email}</span>
+      <div className="cells"><span><b>{r.no}</b></span><span><button className="lnk" onClick={() => setProf(r.id)}>{r.name}</button></span><span>{r.phone}</span><span>{r.email}</span>
         {pend(r.id).length > 0 && <button className="pendbtn" onClick={() => setRev(r.id)}>{t.a.pending} ({pend(r.id).length})</button>}</div>
-      <div className="acts"><Send c={r} /><button onClick={() => setEdit(r)}>{t.a.edit}</button><button onClick={() => del(r.id)}>{t.a.del}</button></div>
+      <div className="acts"><button onClick={() => setProf(r.id)}>{t.a.qty === 'Quantity' ? 'Profile' : 'ملف العميل'}</button><Send c={r} /><button onClick={() => setEdit(r)}>{t.a.edit}</button><button onClick={() => del(r.id)}>{t.a.del}</button></div>
     </div>)}</div>
   </section>;
 }

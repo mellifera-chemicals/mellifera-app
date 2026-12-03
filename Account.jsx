@@ -62,7 +62,7 @@ export function Account(props) {
   const { lang, t, theme, toggleLang, toggleTheme } = props;
   const l = L[lang];
   const u = useAccount();
-  const [ch, setCh] = useState(null); const [rg, setRg] = useState({ name: '', phone: '', address: '', interests: '', notes: '' }); const [ev, setEv] = useState({ name: '', phone: '', address: '' }); const [orders, setOrders] = useState(null); const [docs, setDocs] = useState(null); const [note, setNote] = useState('');
+  const [ch, setCh] = useState(null); const [rg, setRg] = useState({ name: '', phone: '', address: '', interests: '', notes: '' }); const [ev, setEv] = useState({ name: '', phone: '', address: '' }); const [orders, setOrders] = useState(null); const [docs, setDocs] = useState(null); const [note, setNote] = useState(''); const [nt, setNt] = useState([]);
   useEffect(() => {
     if (u === undefined) return;
     if (!u) { window.location.hash = '#/login'; return; }
@@ -73,7 +73,8 @@ export function Account(props) {
     Promise.all([
       S.listWhere('orders', 'customerEmail', u.email).catch(() => []),
       S.listWhere('docs', 'customerEmail', u.email).catch(() => []),
-    ]).then(([o, d]) => { setOrders(o); setDocs(d); S.logAct('view_account', 'orders:' + o.length + ' docs:' + d.length); });
+      S.listWhere('notices', 'customerEmail', u.email).catch(() => []),
+    ]).then(([o, d, n]) => { setOrders(o); setDocs(d); setNt(n); S.logAct('view_account', 'orders:' + o.length + ' docs:' + d.length); });
     });
   }, [u && u.email, u && u.verified]);
   if (!u) return <div className="center">…</div>;
@@ -100,6 +101,7 @@ export function Account(props) {
         <button className="btn gold" type="submit">{l.sendReg}</button>{note && <p className="hint">{note}</p>}
       </form>}
       {u.verified && <>
+        {nt.length > 0 && <><h3>{lang === 'en' ? 'Notices' : 'تنبيهات'}</h3><div className="list">{[...nt].sort((p, q) => (q.createdAt || 0) - (p.createdAt || 0)).map((n) => <div className="item" key={n.id}><p style={{ whiteSpace: 'pre-line', margin: 0 }}>{n.text}</p><span className="hint">{new Date(n.createdAt).toLocaleDateString('en-GB')}</span></div>)}</div></>}
         <h3>{l.orders}</h3>
         {orders && orders.length === 0 && <p className="empty">{l.none}</p>}
         <div className="list">{(orders || []).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).map((o) => <div className="item" key={o.id}>
