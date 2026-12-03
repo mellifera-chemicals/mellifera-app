@@ -2,7 +2,7 @@ export const S = {
   ar: {
     nav: { about: 'عن الشركة', fields: 'مجالات العمل', how: 'إزاي تطلب', contact: 'تواصل' },
     intro: 'شركة مصرية تأسست عام ٢٠٢٥، يعمل فريقها في مجال الأسمدة منذ نحو عام ٢٠٠٠، في الكيماويات والمقاولات والتصدير.',
-    stats: [['٢٠٢٥', 'تأسيس الشركة'], ['٢٠٠٠', 'بداية خبرة الفريق في الأسمدة'], ['٣', 'مجالات عمل: كيماويات ومقاولات وتصدير']],
+    stats: [['من ١ كجم', 'لمئات الأطنان: نوفر كل الكميات'], ['يومان', 'أقصى مدة للرد على طلب السعر'], ['مصر وخارجها', 'التوصيل داخل مصر وخارجها']],
     aboutTitle: 'عن الشركة',
     about: [
       'مليفيرا للكيماويات والمقاولات والتصدير شركة مصرية تأسست عام ٢٠٢٥.',
@@ -18,7 +18,7 @@ export const S = {
   en: {
     nav: { about: 'About', fields: 'What we do', how: 'How to order', contact: 'Contact' },
     intro: 'An Egyptian company founded in 2025, backed by a team working in fertilizers since around 2000, in chemicals, contracting and export.',
-    stats: [['2025', 'Company founded'], ['2000', 'Team experience in fertilizers since around'], ['3', 'Fields: chemicals, contracting, export']],
+    stats: [['From 1 kg', 'To hundreds of tons: any quantity'], ['2 days', 'Maximum time to reply to a quote request'], ['Egypt and abroad', 'Delivery inside and outside Egypt']],
     aboutTitle: 'About the company',
     about: [
       'Mellifera for Chemicals, Contracting and Export is an Egyptian company founded in 2025.',

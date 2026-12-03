@@ -82,6 +82,20 @@ function Messages({ t }) {
 function Pend() { const r = useRows('applications'); const n = r.filter((x) => x.status === 'pending').length; return n ? <span className="badge">{n}</span> : null; }
 const PATHS = {"dash": "<path d=\"M3 11l9-8 9 8\"/><path d=\"M5 10v10h14V10\"/><path d=\"M10 20v-6h4v6\"/>", "customers": "<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6\"/><path d=\"M16 4.6a3.5 3.5 0 010 6.8\"/><path d=\"M18 14.3c2.2.7 3.5 2.6 3.5 5.7\"/>", "docs": "<path d=\"M6 3h9l4 4v14H6z\"/><path d=\"M15 3v4h4\"/><path d=\"M9 12h7M9 16h7\"/>", "payments": "<rect x=\"2.5\" y=\"6\" width=\"19\" height=\"13\" rx=\"2\"/><path d=\"M2.5 10.5h19\"/><path d=\"M6 15h4\"/>", "inventory": "<path d=\"M21 8l-9-5-9 5 9 5z\"/><path d=\"M3 8v8l9 5 9-5V8\"/><path d=\"M12 13v8\"/>", "orders": "<path d=\"M2 6h11v10H2z\"/><path d=\"M13 9h4l4 3.5V16h-8\"/><circle cx=\"6.5\" cy=\"17.5\" r=\"1.8\"/><circle cx=\"17\" cy=\"17.5\" r=\"1.8\"/>", "apps": "<path d=\"M9 4h6v3H9z\"/><path d=\"M7 5.5H5v15h14v-15h-2\"/><path d=\"M9 13l2 2 4-4\"/>", "messages": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><path d=\"M3.5 6.5L12 13l8.5-6.5\"/>", "users": "<rect x=\"4.5\" y=\"10.5\" width=\"15\" height=\"10\" rx=\"2\"/><path d=\"M8 10.5V7.5a4 4 0 018 0v3\"/>", "activity": "<path d=\"M3 12h4l3-8 4 16 3-8h4\"/>", "changes": "<path d=\"M4 20l1-4L16.5 4.5a2 2 0 013 3L8 19z\"/><path d=\"M14.5 6.5l3 3\"/>", "content": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3 12h18\"/><path d=\"M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18\"/>", "alerts": "<path d=\"M6 16V11a6 6 0 0112 0v5l1.5 2h-15z\"/><path d=\"M10 21h4\"/>", "menu": "<path d=\"M4 7h16M4 12h16M4 17h16\"/>"};
 const Ico = ({ n }) => <svg className="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: PATHS[n] }} />;
+const HELP = { customers: ['لسه مفيش عملاء. دوس "+ إضافة" وسجل أول عميل، وبعدها ابعتله رابط الفورم من زرار ⋯.', 'No customers yet. Press "+ Add", then send the form link from the ⋯ menu.'],
+  docs: ['مفيش عروض أسعار أو فواتير. دوس "+ إضافة" واختار عميل وحط البنود، وتقدر تحوّل عرض السعر لفاتورة.', 'No quotes or invoices yet. Press "+ Add", pick a customer and add lines. A quote can become an invoice.'],
+  payments: ['مفيش دفعات. دوس "+ إضافة" واختار العميل والفاتورة وارفع الإيصال لو في.', 'No payments yet. Press "+ Add", pick the customer and invoice, and attach the receipt if any.'],
+  inventory: ['المخزون فاضي. دوس "+ إضافة" وسجل الصنف والكمية وحد التنبيه.', 'Inventory is empty. Press "+ Add" with the item, quantity and alert level.'],
+  orders: ['مفيش طلبات أو شحنات. دوس "+ إضافة" واختار العميل والحالة.', 'No orders or shipments yet. Press "+ Add" and pick the customer and status.'],
+  apps: ['مفيش استمارات جديدة. بتظهر هنا لما العميل يملأ رابط الفورم.', 'No submissions yet. They appear here when a customer fills the form link.'],
+  changes: ['مفيش طلبات تعديل. بتظهر لما عميل يعدل بياناته من حسابه وبتتطبق بعد موافقتك.', 'No edit requests. They appear when a customer edits their data and apply after you approve.'],
+  users: ['مفيش حسابات لسه. بتظهر أول ما حد يسجل في الموقع.', 'No accounts yet. They appear when someone signs up.'],
+  activity: ['السجل فاضي. بيسجل الدخول والتعديلات والموافقات.', 'The log is empty. It records sign-ins, edits and approvals.'] };
+const Empty = ({ k, ar }) => <p className="empty">{(HELP[k] || ['لا توجد بيانات حتى الآن.', 'Nothing here yet.'])[ar ? 0 : 1]}</p>;
+const hit = (r, q) => !q || JSON.stringify({ ...r, file: 0 }).toLowerCase().includes(q.trim().toLowerCase());
+const Srch = ({ q, set, ar }) => <input className="srch" type="search" value={q} onChange={(e) => set(e.target.value)} placeholder={ar ? 'بحث' : 'Search'} aria-label="search" />;
+const More = ({ children }) => <details className="more"><summary aria-label="more">⋯</summary><div className="acts">{children}</div></details>;
+const credit = (v, ar, egp) => (v < -0.005 ? <b className="cr">{ar ? 'رصيد للعميل ' : 'Customer credit '}{money(-v)} {egp}</b> : <b>{ar ? 'المتبقي عليه ' : 'Remaining '}{money(v)} {egp}</b>);
 const TL = (t, k) => t.a.tabs[k] || (k === 'alerts' ? (t.a.qty === 'Quantity' ? 'Alerts' : 'التنبيهات') : k);
 const TABS = ['dash', 'customers', 'docs', 'payments', 'alerts', 'inventory', 'orders', 'apps', 'messages', 'users', 'activity', 'changes', 'content'];
 
@@ -143,7 +157,7 @@ function Changes({ t }) {
   const reject = (r) => S.update('changes', r.id, { status: 'rejected', decidedAt: Date.now() });
   return <section>
     <p className="hint">{ar ? 'تعديلات العملاء على بياناتهم. بتتطبق بس لما توافق عليها.' : 'Customer edits to their own details. Applied only when you approve.'}</p>
-    {sorted.length === 0 && <p className="empty">{t.a.none}</p>}
+    {sorted.length === 0 && <Empty k="changes" ar={t.a.qty !== 'Quantity'} />}
     <div className="list">{sorted.map((r) => { const c = find(r); return <div className="item" key={r.id}>
       <div className="cells"><span><b>{r.email}</b> {r.status === 'pending' && <span className="badge">{ar ? 'جديد' : 'new'}</span>}</span><span>{fdt(r.createdAt, ar)}</span><span>{r.kind === 'new' ? (ar ? 'تسجيل عميل جديد' : 'New registration') : (ar ? 'تعديل' : 'Edit')} · {r.status === 'approved' ? (ar ? 'تمت الموافقة' : 'Approved') : r.status === 'rejected' ? (ar ? 'مرفوض' : 'Rejected') : ''}</span></div>
       <div style={{ width: '100%' }}>{Object.entries(r.fields || {}).map(([k, v]) => <p key={k} style={{ margin: '4px 0' }}><b>{lab[k] || k}:</b> {r.kind === 'new' && !c ? <b>{v}</b> : <><s>{c ? (c[k] || '-') : '?'}</s> → <b>{v}</b></>}</p>)}
@@ -161,7 +175,7 @@ function Users({ t }) {
   return <section>
     <p className="hint">{ar ? 'كلمات المرور مش بتتشاف لأي حد. لو عميل نسي كلمته، ابعتله رابط تغيير على إيميله.' : 'Passwords are never visible to anyone. If a customer forgot theirs, send a reset link to their email.'}</p>
     {msg && <p className="hint"><b>{msg}</b></p>}
-    {sorted.length === 0 && <p className="empty">{t.a.none}</p>}
+    {sorted.length === 0 && <Empty k="users" ar={t.a.qty !== 'Quantity'} />}
     <div className="list">{sorted.map((u) => <div className="item" key={u.id}>
       <div className="cells"><span><b>{u.name || '-'}</b></span><span>{u.email}</span><span>{u.provider}</span><span>{ar ? 'آخر دخول: ' : 'Last: '}{fdt(u.lastLoginAt, ar)}</span></div>
       <div className="cells"><span>{ar ? 'تاريخ التسجيل: ' : 'Signed up: '}{u.createdAt ? fdt(u.createdAt, ar) : '-'}</span><span>{ar ? 'الجهاز: ' : 'Device: '}{u.device ? (ar ? ({ phone: 'موبايل', tablet: 'تابلت', computer: 'كمبيوتر' }[u.device] || u.device) : u.device) : '-'}</span><span>{ar ? 'اللغة: ' : 'Language: '}{u.lang || '-'}</span><span>{ar ? 'التوقيت: ' : 'Timezone: '}{u.tz || '-'}</span></div>
@@ -178,7 +192,7 @@ function Activity({ t }) {
   const f = [...rows].sort((p, r) => (r.at || 0) - (p.at || 0)).filter((r) => !q || (r.email || '').includes(q.toLowerCase())).slice(0, 300);
   return <section>
     <input placeholder={ar ? 'ابحث بالإيميل' : 'Filter by email'} dir="ltr" value={q} onChange={(e) => setQ(e.target.value)} style={{ maxWidth: 320 }} />
-    {f.length === 0 && <p className="empty">{t.a.none}</p>}
+    {f.length === 0 && <Empty k="activity" ar={t.a.qty !== 'Quantity'} />}
     <div className="list">{f.map((r) => <div className="item" key={r.id}><div className="cells"><span>{fdt(r.at, ar)}</span><span>{r.email}</span><span><b>{nm(r.type)}</b></span><span>{r.info}</span></div></div>)}</div>
   </section>;
 }
@@ -190,7 +204,7 @@ function Dash({ t }) {
   const paid = pays.reduce((s, p) => s + num(p.amount), 0);
   const low = inv.filter((i) => num(i.qty) <= num(i.minQty)).length;
   const open = orders.filter((o) => o.status !== 'delivered').length;
-  const cards = [[t.a.counts, cust.length], [t.a.invoiced, money(invoiced)], [t.a.paid, money(paid)], [t.a.due, money(invoiced - paid)], [t.a.openOrders, open], [t.a.lowStock, low]];
+  const cards = [[t.a.counts, cust.length], [t.a.invoiced, money(invoiced)], [t.a.paid, money(paid)], [invoiced - paid < -0.005 ? (t.a.qty === 'Quantity' ? 'Customer credit' : 'رصيد للعملاء') : t.a.due, money(Math.abs(invoiced - paid))], [t.a.openOrders, open], [t.a.lowStock, low]];
   return <div className="stats">{cards.map(([k, v]) => <div className="stat" key={k}><span>{k}</span><b>{v}</b></div>)}</div>;
 }
 
@@ -207,18 +221,19 @@ function Form({ t, fields, init, onSave, onCancel }) {
   </form>;
 }
 
-function Crud({ t, name, fields, cols, render, extra, prep }) {
-  const rows = useRows(name);
+function Crud({ t, name, fields, cols, render, extra, prep, hay }) {
+  const all = useRows(name); const [q, setQ] = useState('');
+  const rows = all.filter((r) => hit(hay ? { ...r, _h: hay(r) } : r, q));
   const [edit, setEdit] = useState(null);
   const save = async (v) => { if (edit.id) await S.update(name, edit.id, v); else await S.add(name, prep ? prep(v, rows) : v); setEdit(null); };
   const del = async (id) => { if (window.confirm(t.a.confirmDel)) await S.remove(name, id); };
   return <section>
-    <div className="toolbar"><button className="btn gold" onClick={() => setEdit(fields.some((f) => f[2] === 'date') ? { date: today() } : {})}>+ {t.a.add}</button></div>
+    <div className="toolbar"><button className="btn gold" onClick={() => setEdit(fields.some((f) => f[2] === 'date') ? { date: today() } : {})}>+ {t.a.add}</button><Srch q={q} set={setQ} ar={t.a.qty !== 'Quantity'} /></div>
     {edit && <Form t={t} fields={fields} init={edit} onSave={save} onCancel={() => setEdit(null)} />}
-    {rows.length === 0 && !edit && <p className="empty">{t.a.none}</p>}
+    {all.length === 0 && !edit && <Empty k={name} ar={t.a.qty !== 'Quantity'} />}
     <div className="list">{rows.map((r) => <div className="item" key={r.id}>
       <div className="cells">{cols.map((c) => <span key={c}>{render ? render(c, r) : r[c]}</span>)}{extra && extra(r)}</div>
-      <div className="acts"><button onClick={() => setEdit(r)}>{t.a.edit}</button><button onClick={() => del(r.id)}>{t.a.del}</button></div>
+      <More><button onClick={() => setEdit(r)}>{t.a.edit}</button><button onClick={() => del(r.id)}>{t.a.del}</button></More>
     </div>)}</div>
   </section>;
 }
@@ -288,29 +303,29 @@ function PayForm({ t, init, cust, docs, pays, onSave, onCancel }) {
 function Payments({ t }) {
   const ar = t.a.qty !== 'Quantity';
   const cust = useRows('customers'); const docs = useRows('docs'); const pays = useRows('payments');
-  const [edit, setEdit] = useState(null);
+  const [edit, setEdit] = useState(null); const [q, setQ] = useState('');
   const nm = (id) => (cust.find((c) => c.id === id) || {}).name || '';
   const mlab = (m) => ({ cash: t.a.cash, transfer: t.a.transfer, cheque: t.a.cheque }[m] || '');
   const save = async (v) => { const row = { ...v }; const id = row.id; delete row.id; if (id) await S.update('payments', id, row); else await S.add('payments', row); setEdit(null); };
   const del = async (id) => { if (window.confirm(t.a.confirmDel)) await S.remove('payments', id); };
-  const sorted = [...pays].sort((p, q) => String(q.date || '').localeCompare(String(p.date || '')) || (q.createdAt || 0) - (p.createdAt || 0));
+  const sorted = pays.filter((r) => hit({ ...r, _n: nm(r.customerId) }, q)).sort((p, q) => String(q.date || '').localeCompare(String(p.date || '')) || (q.createdAt || 0) - (p.createdAt || 0));
   const bal = cust.map((c) => { const invs = docs.filter((d) => d.type === 'invoice' && d.customerId === c.id); const tot = invs.reduce((s, d) => s + docTotals(d).total, 0); const paid = pays.filter((p) => p.customerId === c.id).reduce((s, p) => s + num(p.amount), 0); return { c, invs, tot, paid }; }).filter((x) => x.invs.length || x.paid);
   return <section>
-    <div className="toolbar"><button className="btn gold" onClick={() => setEdit({ date: today() })}>+ {t.a.add}</button></div>
+    <div className="toolbar"><button className="btn gold" onClick={() => setEdit({ date: today() })}>+ {t.a.add}</button><Srch q={q} set={setQ} ar={ar} /></div>
     {edit && <PayForm t={t} init={edit} cust={cust} docs={docs} pays={pays} onSave={save} onCancel={() => setEdit(null)} />}
     {bal.length > 0 && <div className="list">{bal.map(({ c, invs, tot, paid }) => <div className="item" key={c.id}>
-      <div className="cells"><span><b>{c.name}</b></span><span>{ar ? 'الفواتير ' : 'Invoiced '}{money(tot)}</span><span>{ar ? 'المدفوع ' : 'Paid '}{money(paid)}</span><span><b>{ar ? 'المتبقي عليه ' : 'Remaining '}{money(tot - paid)} {t.a.egp}</b></span></div>
+      <div className="cells"><span><b>{c.name}</b></span><span>{ar ? 'الفواتير ' : 'Invoiced '}{money(tot)}</span><span>{ar ? 'المدفوع ' : 'Paid '}{money(paid)}</span><span>{credit(tot - paid, ar, t.a.egp)}</span></div>
       {invs.map((d) => { const p = paidOn(pays, d.id); const r = docTotals(d).total - p; return <div className="cells sub" key={d.id}><span>{d.number} · {d.date}</span><span>{ar ? 'إجمالي ' : 'Total '}{money(docTotals(d).total)}</span><span>{ar ? 'مدفوع ' : 'Paid '}{money(p)}</span><span>{ar ? 'متبقي ' : 'Remaining '}{money(r)}{r <= 0.005 ? ' ✓' : ''}</span></div>; })}
       {(() => { const un = pays.filter((x) => x.customerId === c.id).reduce((s, x) => s + num(x.amount) - (x.alloc || []).reduce((y, a) => y + num(a.amount), 0), 0); return un > 0.005 ? <div className="cells sub"><span className="hint">{ar ? 'دفعات غير موزعة على فواتير: ' : 'Not allocated to invoices: '}{money(un)}</span></div> : null; })()}
     </div>)}</div>}
     <h3>{ar ? 'سجل الدفعات' : 'Payments'}</h3>
-    {pays.length === 0 && !edit && <p className="empty">{t.a.none}</p>}
+    {pays.length === 0 && !edit && <Empty k="payments" ar={t.a.qty !== 'Quantity'} />}
     <div className="list">{sorted.map((r) => <div className="item" key={r.id}>
       <div className="cells"><span>{nm(r.customerId)}</span><span><b>{money(r.amount)} {t.a.egp}</b></span><span>{r.date}</span><span>{mlab(r.method)}</span>
         {(r.alloc || []).length > 0 ? <span>{(r.alloc || []).map((a) => `${a.number || ''}: ${money(a.amount)}`).join(' · ')}</span> : <span className="hint">{ar ? 'غير مربوطة بفاتورة' : 'not linked to an invoice'}</span>}
         {r.notes && <span>{r.notes}</span>}
         {r.file && <button className="lnk" onClick={() => openFile(r.file)}>📎 {ar ? 'الإيصال' : 'Receipt'}</button>}</div>
-      <div className="acts"><button onClick={() => setEdit(r)}>{t.a.edit}</button><button onClick={() => del(r.id)}>{t.a.del}</button></div>
+      <More><button onClick={() => setEdit(r)}>{t.a.edit}</button><button onClick={() => del(r.id)}>{t.a.del}</button></More>
     </div>)}</div>
   </section>;
 }
@@ -380,12 +395,12 @@ function Orders({ t }) {
     const extra = r.status === 'notreceived' ? (ar ? ' برجاء التواصل معنا لمعرفة السبب.' : ' Please contact us to find out the reason.') : '';
     return <a className="lnk" target="_blank" rel="noreferrer" onClick={() => { S.update('orders', r.id, { sentStatus: r.status, sentAt: Date.now() }); }} href={waLink(c.phone, t.a.statusText(c.name, kl(r.kind), r.no || '', r.desc || '', st) + extra)}>{t.a.sendStatus}</a>;
   };
-  return <Crud t={t} name="orders" prep={prep}
+  return <Crud t={t} name="orders" prep={prep} hay={(r) => cmap(r.customerId).name || ''}
     fields={[['kind', ar ? 'النوع' : 'Type', 'select', true, kinds], ['customerId', t.a.customer, 'select', true, cust.map((c) => [c.id, c.name])], ['desc', t.a.desc, 'text', true], ['date', t.a.date, 'date'],
       ['status', t.a.status, 'select', true, Object.entries(t.a.st)]]}
     cols={['no', 'customerId', 'desc', 'status']}
     render={(c, r) => c === 'customerId' ? cmap(r.customerId).name : c === 'no' ? <b>{kl(r.kind)} {r.no}</b> : c === 'status'
-      ? <><select value={r.status} onChange={(e) => S.update('orders', r.id, { status: e.target.value })}>{Object.entries(t.a.st).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select> {upd(r)}</>
+      ? <><span className={'chip2 st-' + r.status}>{t.a.st[r.status] || r.status}</span> <select value={r.status} onChange={(e) => S.update('orders', r.id, { status: e.target.value })}>{Object.entries(t.a.st).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select> {upd(r)}</>
       : r[c]} />;
 }
 
@@ -395,7 +410,7 @@ const PRODUCT_NAMES = (en) => P[en ? 'en' : 'ar'].items.map((x) => x.n);
 
 function Docs({ t }) {
   const docs = useRows('docs'); const cust = useRows('customers'); const pays = useRows('payments');
-  const [edit, setEdit] = useState(null);
+  const [edit, setEdit] = useState(null); const [q, setQ] = useState('');
   const [view, setView] = useState(null);
   const nm = (id) => (cust.find((c) => c.id === id) || {}).name || '';
   const nextNo = (type) => (type === 'invoice' ? 'INV-' : 'Q-') + String(docs.filter((d) => d.type === type).length + 1).padStart(4, '0');
@@ -413,18 +428,18 @@ function Docs({ t }) {
   const del = async (id) => { if (window.confirm(t.a.confirmDel)) await S.remove('docs', id); };
   if (view) return <DocView t={t} d={view} customer={cust.find((c) => c.id === view.customerId)} onBack={() => setView(null)} />;
   return <section>
-    <div className="toolbar"><button className="btn gold" onClick={() => setEdit(blank())}>+ {t.a.add}</button></div>
+    <div className="toolbar"><button className="btn gold" onClick={() => setEdit(blank())}>+ {t.a.add}</button><Srch q={q} set={setQ} ar={t.a.qty !== 'Quantity'} /></div>
     {edit && <DocForm t={t} init={edit} cust={cust} onSave={save} onCancel={() => setEdit(null)} />}
-    {docs.length === 0 && !edit && <p className="empty">{t.a.none}</p>}
-    <div className="list">{docs.map((d) => <div className="item" key={d.id}>
-      <div className="cells"><span><b>{d.number}</b> · {t.a[d.type]}</span><span>{nm(d.customerId)}</span><span>{d.date}</span><span>{money(docTotals(d).total)} {t.a.egp}</span>{d.type === 'invoice' && <span className="hint">{t.a.qty === 'Quantity' ? 'Paid ' : 'مدفوع '}{money(paidOn(pays, d.id))} · {t.a.qty === 'Quantity' ? 'Remaining ' : 'متبقي '}{money(docTotals(d).total - paidOn(pays, d.id))}</span>}</div>
-      <div className="acts">
+    {docs.length === 0 && !edit && <Empty k="docs" ar={t.a.qty !== 'Quantity'} />}
+    <div className="list">{docs.filter((d) => hit({ ...d, _n: nm(d.customerId) }, q)).map((d) => { const ar = t.a.qty !== 'Quantity'; const pd = paidOn(pays, d.id); const rm = docTotals(d).total - pd; const lt = d.due && rm > 0.005 && dayDiff(d.due) < 0; const chip = d.type !== 'invoice' ? ['q', ar ? 'عرض سعر' : 'Quote'] : rm <= 0.005 ? ['paid', ar ? 'مدفوعة' : 'Paid'] : lt ? ['late', ar ? 'متأخرة' : 'Late'] : pd > 0 ? ['part', ar ? 'مدفوعة جزئياً' : 'Partly paid'] : ['unp', ar ? 'غير مدفوعة' : 'Unpaid']; return <div className="item" key={d.id}>
+      <div className="cells"><span><b>{d.number}</b> · {t.a[d.type]}</span><span>{nm(d.customerId)}</span><span>{d.date}</span><span className={'chip2 c-' + chip[0]}>{chip[1]}</span>{d.type === 'invoice' && d.due && <span>{ar ? 'الاستحقاق ' : 'Due '}{d.due}</span>}<span>{money(docTotals(d).total)} {t.a.egp}</span>{d.type === 'invoice' && <span className="hint">{t.a.qty === 'Quantity' ? 'Paid ' : 'مدفوع '}{money(paidOn(pays, d.id))} · {t.a.qty === 'Quantity' ? 'Remaining ' : 'متبقي '}{money(docTotals(d).total - paidOn(pays, d.id))}</span>}</div>
+      <More>
         <button onClick={() => setView(d)}>{t.a.print}</button>
         <SendBtns t={t} d={d} c={cust.find((c) => c.id === d.customerId)} />
         {d.type === 'quote' && <button onClick={() => toInvoice(d)}>{t.a.toInvoice}</button>}
         <button onClick={() => setEdit(d)}>{t.a.edit}</button><button onClick={() => del(d.id)}>{t.a.del}</button>
-      </div>
-    </div>)}</div>
+      </More>
+    </div>; })}</div>
   </section>;
 }
 
@@ -561,7 +576,7 @@ function CustProfile({ t, c, onBack, onEdit, onDel }) {
       {(c.pref || c.bestTime || c.interests || c.notes) && <div className="cells">{c.pref && <span>{t.a.pref}: {c.pref}</span>}{c.bestTime && <span>{t.a.bestTime}: {c.bestTime}</span>}{c.interests && <span>{t.a.interests}: {c.interests}</span>}{c.notes && <span>{t.a.notes}: {c.notes}</span>}</div>}
       <div className="cells">{c.phone && <a className="lnk" target="_blank" rel="noreferrer" href={waLink(c.phone, '')}>WhatsApp</a>}{c.email && <a className="lnk" href={`mailto:${c.email}`}>{ar ? 'إيميل' : 'Email'}</a>}</div>
     </div>
-    <div className="stats">{[[ar ? 'إجمالي الفواتير' : 'Invoiced', money(tot)], [ar ? 'إجمالي المدفوع' : 'Paid', money(paid)], [ar ? 'المتبقي' : 'Remaining', money(tot - paid)], [ar ? 'فواتير متأخرة' : 'Late invoices', late.length]].map(([k, v]) => <div className="stat" key={k}><span>{k}</span><b>{v}</b></div>)}</div>
+    <div className="stats">{[[ar ? 'إجمالي الفواتير' : 'Invoiced', money(tot)], [ar ? 'إجمالي المدفوع' : 'Paid', money(paid)], [tot - paid < -0.005 ? (ar ? 'رصيد للعميل' : 'Customer credit') : (ar ? 'المتبقي' : 'Remaining'), money(Math.abs(tot - paid))], [ar ? 'فواتير متأخرة' : 'Late invoices', late.length]].map(([k, v]) => <div className="stat" key={k}><span>{k}</span><b>{v}</b></div>)}</div>
     {late.length > 0 && <><h3>{ar ? 'فواتير متأخرة' : 'Late invoices'}</h3><div className="list">{late.map((d) => <div className="item" key={d.id}><div className="cells"><span><b>{d.number}</b></span><span>{ar ? 'الاستحقاق ' : 'Due '}{d.due}</span><span style={{ color: '#b00' }}>{ar ? 'متأخرة ' : 'Late '}{-dayDiff(d.due)} {ar ? 'يوم' : 'd'}</span><span>{ar ? 'متبقي ' : 'Remaining '}{money(docTotals(d).total - paidOn(pays, d.id))}</span></div></div>)}</div></>}
     <h3>{ar ? 'عروض الأسعار والفواتير' : 'Quotes and invoices'}</h3>
     {sorted.length === 0 && <p className="empty">{t.a.none}</p>}
@@ -590,7 +605,7 @@ function CustProfile({ t, c, onBack, onEdit, onDel }) {
 
 function Customers({ t }) {
   const rows = useRows('customers'); const apps = useRows('applications');
-  const [edit, setEdit] = useState(null); const [added, setAdded] = useState(null); const [rev, setRev] = useState(null); const [prof, setProf] = useState(null);
+  const [edit, setEdit] = useState(null); const [added, setAdded] = useState(null); const [rev, setRev] = useState(null); const [prof, setProf] = useState(null); const [q, setQ] = useState('');
   const pend = (id) => apps.filter((x) => x.customerId === id && x.status === 'pending').sort((p, q) => String(p.createdAt || '').localeCompare(String(q.createdAt || '')));
   const fields = [['name', t.a.name, 'text', true], ['phone', t.a.phone], ['email', t.a.email2, 'email'], ['address', t.a.address], ['notes', t.a.notes]];
   const nextNo = () => 'C-' + String(rows.reduce((m, r) => Math.max(m, parseInt(String(r.no || '').replace(/\D/g, ''), 10) || 0), 0) + 1).padStart(4, '0');
@@ -608,17 +623,17 @@ function Customers({ t }) {
   const pc = prof && rows.find((r) => r.id === prof);
   if (pc && !edit) return <CustProfile t={t} c={pc} onBack={() => setProf(null)} onEdit={() => setEdit(pc)} onDel={async () => { await del(pc.id); setProf(null); }} />;
   return <section>
-    <div className="toolbar"><button className="btn gold" onClick={() => setEdit({})}>+ {t.a.add}</button></div>
+    <div className="toolbar"><button className="btn gold" onClick={() => setEdit({})}>+ {t.a.add}</button><Srch q={q} set={setQ} ar={t.a.qty !== 'Quantity'} /></div>
     {edit && <Form t={t} fields={fields} init={edit} onSave={save} onCancel={() => setEdit(null)} />}
     {added && <div className="form"><p><b>{t.a.newCust}</b> {added.name} ({added.no})</p>
       {added.phone ? <div className="btns"><Send c={added} /></div> : <p className="hint">{t.a.noPhone}</p>}
       <button className="btn" onClick={() => setAdded(null)}>×</button></div>}
     {rev && pend(rev)[0] && <Review key={pend(rev)[0].id} t={t} app={pend(rev)[0]} customer={rows.find((c) => c.id === rev)} pendingCount={pend(rev).length} onDone={() => {}} onClose={() => setRev(null)} />}
-    {rows.length === 0 && !edit && <p className="empty">{t.a.none}</p>}
-    <div className="list">{rows.map((r) => <div className="item" key={r.id}>
+    {rows.length === 0 && !edit && <Empty k="customers" ar={t.a.qty !== 'Quantity'} />}
+    <div className="list">{rows.filter((r) => hit(r, q)).map((r) => <div className="item" key={r.id}>
       <div className="cells"><span><b>{r.no}</b></span><span><button className="lnk" onClick={() => setProf(r.id)}>{r.name}</button></span><span>{r.phone}</span><span>{r.email}</span>
         {pend(r.id).length > 0 && <button className="pendbtn" onClick={() => setRev(r.id)}>{t.a.pending} ({pend(r.id).length})</button>}</div>
-      <div className="acts"><button onClick={() => setProf(r.id)}>{t.a.qty === 'Quantity' ? 'Profile' : 'ملف العميل'}</button><Send c={r} /><button onClick={() => setEdit(r)}>{t.a.edit}</button><button onClick={() => del(r.id)}>{t.a.del}</button></div>
+      <div className="acts"><button onClick={() => setProf(r.id)}>{t.a.qty === 'Quantity' ? 'Profile' : 'ملف العميل'}</button><More><Send c={r} /><button onClick={() => setEdit(r)}>{t.a.edit}</button><button onClick={() => del(r.id)}>{t.a.del}</button></More></div>
     </div>)}</div>
   </section>;
 }
@@ -639,7 +654,7 @@ function Apps({ t }) {
   const reject = (a) => S.update('applications', a.id, { status: 'rejected' });
   const del = async (id) => { if (window.confirm(t.a.confirmDel)) await S.remove('applications', id); };
   return <section>
-    {apps.length === 0 && <p className="empty">{t.a.none}</p>}
+    {apps.length === 0 && <Empty k="apps" ar={t.a.qty !== 'Quantity'} />}
     {edit && <Form t={t} fields={fields} init={edit.data} onSave={(v) => approve(edit, v)} onCancel={() => setEdit(null)} />}
     {rev && apps.find((x) => x.id === rev) && <Review key={rev} t={t} app={apps.find((x) => x.id === rev)} customer={cust.find((c) => c.id === apps.find((x) => x.id === rev).customerId)} pendingCount={1} onDone={() => setRev(null)} onClose={() => setRev(null)} />}
     <div className="list">{apps.map((a) => <div className="item" key={a.id}>

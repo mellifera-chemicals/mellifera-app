@@ -2,7 +2,7 @@ import React from 'react';
 import { S } from './site';
 import { ProdArt } from './art';
 import { P } from './products';
-import { prodItems, siteText, links } from './content';
+import { prodItems, siteText, links, defPrice } from './content';
 import * as ST from './store';
 import logoLight from './logo_ar.png';
 import logoLightEn from './logo_en.png';
@@ -16,6 +16,13 @@ export const Logo = ({ lang, theme, h = 46, onClick }) => {
   return <a href={onProd ? '/mellifera-app/' : '#/'} onClick={go} style={{ display: 'inline-flex', cursor: 'pointer' }} aria-label="Mellifera"><img className="logo" src={src} alt="Mellifera" style={{ height: h }} /></a>;
 };
 
+const IC = {
+  fb: '<path d="M14 8h3V4h-3a4 4 0 00-4 4v3H7v4h3v6h4v-6h3l1-4h-4V8z"/>',
+  ig: '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="0.8"/>',
+  em: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5L12 13l8.5-6.5"/>',
+  wa: '<path d="M4 20l1.2-4.1A8 8 0 1112 20a8 8 0 01-3.9-1z"/><path d="M9 9c0 3 3 6 6 6l1-1.6-2-1-1 .8c-1-.4-2-1.4-2.4-2.4l.8-1-1-2z"/>',
+};
+const Ic = ({ n, s = 22 }) => <svg viewBox="0 0 24 24" width={s} height={s} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: IC[n] }} />;
 export function Controls({ t, theme, toggleLang, toggleTheme }) {
   return <>
     <button className="pill" onClick={toggleLang}>{t.toggle}</button>
@@ -89,16 +96,18 @@ export function Public({ lang, t, theme, toggleLang, toggleTheme }) {
         {cats.map((c, i) => <button key={c} type="button" className={'chip' + (cat === i ? ' on' : '')} onClick={() => setCat(i)}>{c}</button>)}
       </div>
       {!shown.length && <p className="nores">{lang === 'ar' ? 'مفيش منتج بالاسم ده. ابعتلنا طلبك وهنرد عليك.' : 'No match. Send us your request and we will reply.'}</p>}
+      <p className="pnote">{lang === 'ar' ? 'الأسعار حسب سعر السوق وقت الطلب. اطلب عرض سعر وهنرد عليك.' : 'Prices follow the market at the time of order. Request a quote and we will reply.'}</p>
       <div className="prods">
         {shown.map(([x, ix]) => <article className="prod mini" key={x.n}>
           <ProdArt i={ix} size={96} />
           <h3>{x.n}</h3>
           <p className="pd">{x.d}</p>
-          <p className="price">{(lang === 'ar' ? 'السعر: ' : 'Price: ') + x.price}</p>
-          <a className="btn gold" href={'/mellifera-app/product/' + ix + '/'}>{lang === 'ar' ? 'اعرف المزيد' : 'Learn more'}</a>
+          {x.price !== defPrice(lang) && <p className="price">{(lang === 'ar' ? 'السعر: ' : 'Price: ') + x.price}</p>}
+          <a className="btn gold" href={'https://wa.me/201122058481?text=' + encodeURIComponent((lang === 'ar' ? 'مرحبا، أريد عرض سعر لـ ' : 'Hello, I would like a quote for ') + x.n)} target="_blank" rel="noreferrer">{lang === 'ar' ? 'اطلب عرض سعر' : 'Request a quote'}</a>
+          <a className="btn" href={'/mellifera-app/product/' + ix + '/'}>{lang === 'ar' ? 'اعرف المزيد' : 'Learn more'}</a>
         </article>)}
       </div>
-      <ul className="terms">{(s.terms || (lang === 'ar' ? ['الأسعار تتغير حسب سعر السوق.', 'نوفر كل الكميات، من كيلو واحد إلى مئات الأطنان.', 'نوصل لأي مكان داخل مصر وخارجها.', 'نرد على طلبات الأسعار خلال أقل من يومي عمل.'] : ['Prices vary with the market price.', 'We can supply any quantity, from one kilo to hundreds of tons.', 'We deliver anywhere inside or outside Egypt.', 'We answer quote requests in under two working days.'])).map((x) => <li key={x}>{x}</li>)}</ul>
+      <ul className="terms">{(s.terms || (lang === 'ar' ? ['الأسعار تتغير حسب سعر السوق.', 'نوفر كل الكميات، من كيلو واحد إلى مئات الأطنان.', 'نوصل لأي مكان داخل مصر وخارجها.', 'نرد على طلبات الأسعار خلال أقل من يومي عمل.'] : ['Prices vary with the market price.', 'We can supply any quantity, from one kilo to hundreds of tons.', 'We deliver anywhere inside or outside Egypt.', 'We answer quote requests in under two working days.'])).filter((x) => !/سعر السوق|Prices vary|market/i.test(x)).map((x) => <li key={x}>{x}</li>)}</ul>
     </section>
     <section className="block" id="how">
       <h2>{s.howTitle}</h2>
@@ -118,12 +127,7 @@ export function Public({ lang, t, theme, toggleLang, toggleTheme }) {
           <a className="btn" href={`tel:${phone}`}>{t.call}</a></div>
       </form>
     </section>
-    <div className="fabs">
-      {links().facebook && <a className="fab fb" href={links().facebook} target="_blank" rel="noreferrer">{lang === 'ar' ? 'فيسبوك' : 'Facebook'}</a>}
-      <a className="fab ig" href={links().instagram} target="_blank" rel="noreferrer">{lang === 'ar' ? 'إنستجرام' : 'Instagram'}</a>
-      <a className="fab em" href={'mailto:' + links().email} onClick={(e) => { e.preventDefault(); setMs(''); setMail(true); }}>{lang === 'ar' ? 'إيميل' : 'Email'}</a>
-          <a className="fab wa" href={'https://wa.me/201122058481?text=' + encodeURIComponent(lang === 'ar' ? 'مرحبا، أريد الاستفسار عن منتجاتكم' : 'Hello, I would like to ask about your products')} target="_blank" rel="noreferrer">{lang === 'ar' ? 'واتساب' : 'WhatsApp'}</a>
-    </div>
+    <a className="wabtn" aria-label="WhatsApp" href={'https://wa.me/201122058481?text=' + encodeURIComponent(lang === 'ar' ? 'مرحبا، أريد الاستفسار عن منتجاتكم' : 'Hello, I would like to ask about your products')} target="_blank" rel="noreferrer"><Ic n="wa" s={26} /></a>
     {mail && <div className="modal" onClick={(e) => { if (e.target === e.currentTarget) setMail(false); }}>
       <form className="mbox" onSubmit={sendMail}>
         <button type="button" className="mx" aria-label="close" onClick={() => setMail(false)}>×</button>
@@ -140,6 +144,12 @@ export function Public({ lang, t, theme, toggleLang, toggleTheme }) {
     </div>}
     <footer className="foot">
       <span>© {new Date().getFullYear()} {t.name}. {t.foot}.</span>
+      <span className="soc">
+        {links().facebook && <a href={links().facebook} target="_blank" rel="noreferrer" aria-label="Facebook"><Ic n="fb" /></a>}
+        <a href={links().instagram} target="_blank" rel="noreferrer" aria-label="Instagram"><Ic n="ig" /></a>
+        <a href={'mailto:' + links().email} aria-label="Email" onClick={(e) => { e.preventDefault(); setMs(''); setMail(true); }}><Ic n="em" /></a>
+        <a href="https://wa.me/201122058481" target="_blank" rel="noreferrer" aria-label="WhatsApp"><Ic n="wa" /></a>
+      </span>
     </footer>
   </div>;
 }
