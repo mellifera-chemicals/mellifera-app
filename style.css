@@ -100,3 +100,21 @@ html{scroll-behavior:smooth;scroll-padding-top:70px}
 .fab{display:flex;color:#fff;text-decoration:none;font-weight:800;padding:10px 16px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
 .fab.wa{background:#25D366}.fab.fb{background:#1877F2}.fab.ig{background:linear-gradient(45deg,#F58529,#DD2A7B,#8134AF)}.fab.em{background:#0B1F2D;border:1px solid #B38B3F}
 .tabs{flex-wrap:wrap;overflow-x:visible}
+
+.tabs{display:none}
+.shell{display:flex;align-items:flex-start}
+.side{display:flex;flex-direction:column;gap:2px;width:220px;flex:none;position:sticky;top:58px;align-self:flex-start;max-height:calc(100vh - 58px);overflow-y:auto;padding:10px 8px;border-inline-end:1px solid var(--line);background:var(--bg)}
+.side button{display:flex;align-items:center;gap:10px;border:0;background:transparent;padding:10px 12px;border-radius:8px;cursor:pointer;color:var(--mut);text-align:start;font:inherit;position:relative}
+.side button i{font-style:normal;width:22px;text-align:center;flex:none}
+.side button .lb{white-space:nowrap;flex:1}
+.side button.on{background:var(--gold);color:#fff}
+.side .badge{margin:0}
+.shell.sc .side{width:56px}.shell.sc .side .lb{display:none}.shell.sc .side .badge{position:absolute;top:2px;inset-inline-end:2px;font-size:.6rem;padding:0 5px}
+.shell .content{flex:1;min-width:0;margin:0;max-width:none}
+.sback{display:none}
+@media (max-width:800px){
+.shell.sc .side{display:none}
+.shell.so .side{position:fixed;top:0;bottom:0;inset-inline-start:0;max-height:none;width:240px;z-index:30;box-shadow:0 0 24px rgba(0,0,0,.3);padding-top:64px}
+.shell.so .sback{display:block;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:29}
+.bar{z-index:40}
+}
