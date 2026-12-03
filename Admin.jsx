@@ -205,8 +205,8 @@ function Dash({ t }) {
   const paid = pays.reduce((s, p) => s + num(p.amount), 0);
   const low = inv.filter((i) => num(i.qty) <= num(i.minQty)).length;
   const open = orders.filter((o) => o.status !== 'delivered').length;
-  const cards = [[t.a.counts, cust.length], [t.a.invoiced, money(invoiced)], [t.a.paid, money(paid)], [invoiced - paid < -0.005 ? (t.a.qty === 'Quantity' ? 'Customer credit' : 'رصيد العميل') : t.a.due, money(Math.abs(invoiced - paid))], [t.a.openOrders, open], [t.a.lowStock, low]];
-  return <div className="stats">{cards.map(([k, v]) => <div className="stat" key={k}><span>{k}</span><b className={String(k).indexOf('رصيد') === 0 || k === 'Customer credit' ? 'cr' : undefined}>{v}</b></div>)}</div>;
+  const cards = [[t.a.counts, cust.length], [t.a.invoiced, money(invoiced)], [t.a.paid, money(paid)], [invoiced - paid < -0.005 ? (t.a.qty === 'Quantity' ? 'Customer credit' : 'رصيد للعملاء') : t.a.due, money(Math.abs(invoiced - paid))], [t.a.openOrders, open], [t.a.lowStock, low]];
+  return <div className="stats">{cards.map(([k, v]) => <div className="stat" key={k}><span>{k}</span><b>{v}</b></div>)}</div>;
 }
 
 function Form({ t, fields, init, onSave, onCancel }) {
