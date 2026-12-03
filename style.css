@@ -175,3 +175,6 @@ body{overflow-x:hidden}
 .foot{padding-bottom:84px}@media(max-width:700px){.foot{padding-bottom:88px}}
 /* build 3 */
 /* build 4 */
+@media (max-width:800px){header.bar>a{flex:0 1 auto;min-width:0}header.bar .logo{height:auto!important;max-height:34px;width:auto;max-width:34vw;object-fit:contain}header.bar .ctrl{flex-shrink:0}}
+@media (max-width:420px){header.bar{gap:4px;padding:8px}header.bar .logo{max-width:30vw}header.bar .pill,header.bar .btn{padding:6px 8px;font-size:.75rem}}
+/* build 5 */
