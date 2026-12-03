@@ -116,7 +116,7 @@ function Panel({ t, lang, theme, toggleLang, toggleTheme, user, onOut }) {
   return <div className="admin">
     <header className="bar">
       <Logo lang={lang} theme={theme} h={38} onClick={(e) => { e.preventDefault(); setTab('dash'); window.scrollTo({ top: 0 }); }} />
-      <button className="pill" onClick={() => flip(!open)} aria-label="menu"><Ico n="menu" /></button>
+      <button className="pill menu" onClick={() => flip(!open)} aria-label="menu"><Ico n="menu" /></button>
       <span className="who">{user}</span>
       <div className="ctrl">
         <Controls t={t} theme={theme} toggleLang={toggleLang} toggleTheme={toggleTheme} />
