@@ -64,7 +64,6 @@ export function Public({ lang, t, theme, toggleLang, toggleTheme }) {
       <div className="ctrl"><Controls t={t} theme={theme} toggleLang={toggleLang} toggleTheme={toggleTheme} /></div>
     </header>
     <section className="hero has-bg" style={{ '--hero-img': `url(${HERO})` }}>
-      <div className="hex" aria-hidden="true" />
       <h1>{t.name}</h1>
       <p className="tag">{t.tag}</p>
       <p className="intro">{s.intro}</p>
