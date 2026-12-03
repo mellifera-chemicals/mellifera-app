@@ -125,6 +125,7 @@ export function Public({ lang, t, theme, toggleLang, toggleTheme }) {
     <section className="block" id="contact">
       <h2>{t.contactTitle}</h2>
       <div className="rows">{t.rows.map(([k, v]) => <div className="row" key={k}><b>{k}</b><span>{v}</span></div>)}
+        <div className="row"><b>{lang === 'ar' ? 'الدعم' : 'Support'}</b><span>{lang === 'ar' ? 'الدعم الفني متاح طوال اليوم' : 'Technical support available all day'}</span></div>
         <div className="row"><b>{lang === 'ar' ? 'الخريطة' : 'Map'}</b><a className="lnk" target="_blank" rel="noreferrer" href="https://www.google.com/maps/search/?api=1&query=12+Laila+Al-Arawady+Qalyubia+Egypt">{lang === 'ar' ? 'افتح العنوان على الخريطة' : 'Open the address on the map'}</a></div></div>
       <form className="form req" onSubmit={go}>
         <h3>{s.formTitle}</h3>

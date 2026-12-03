@@ -430,7 +430,7 @@ function Docs({ t }) {
     setEdit(null);
   };
   const toInvoice = async (d) => {
-    const row = { ...d, type: 'invoice', number: nextNo('invoice'), date: today() }; delete row.id; delete row.createdAt;
+    const row = { ...d, type: 'invoice', number: nextNo('invoice'), date: today(), due: today() }; delete row.id; delete row.createdAt;
     await S.add('docs', row);
   };
   const del = async (id) => { if (window.confirm(t.a.confirmDel)) await S.remove('docs', id); };
@@ -466,10 +466,11 @@ function DocForm({ t, init, cust, onSave, onCancel }) {
   const setItem = (i, k, x) => set('items', d.items.map((it, j) => (j === i ? { ...it, [k]: x } : it)));
   const tot = docTotals(d);
   return <form className="form" onSubmit={(e) => { e.preventDefault(); onSave(d); }}>
-    <label>{t.a.type}<select value={d.type} onChange={(e) => set('type', e.target.value)}><option value="quote">{t.a.quote}</option><option value="invoice">{t.a.invoice}</option></select></label>
+    <label>{t.a.type}<select value={d.type} onChange={(e) => setD({ ...d, type: e.target.value, due: e.target.value === 'invoice' && !d.due ? d.date : d.due })}><option value="quote">{t.a.quote}</option><option value="invoice">{t.a.invoice}</option></select></label>
     <label>{t.a.customer}<select value={d.customerId || ''} onChange={(e) => set('customerId', e.target.value)} required><option value="" />{cust.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
     <label>{t.a.date}<input type="date" value={d.date} onChange={(e) => set('date', e.target.value)} required /></label>
     {d.type === 'invoice' && <label>{t.a.qty === 'Quantity' ? 'Due date' : 'تاريخ الاستحقاق'}<input type="date" value={d.due || ''} onChange={(e) => set('due', e.target.value)} /></label>}
+    {d.type === 'invoice' && <div className="chips noprint">{[[0, 'فوري', 'Immediate'], [7, 'أسبوع', '1 week'], [15, '15 يوم', '15 days'], [30, '30 يوم', '30 days']].map(([n, a, e]) => { const v = new Date(Date.parse(d.date + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10); return <button key={n} type="button" className={'chip' + (d.due === v ? ' on' : '')} onClick={() => set('due', v)}>{t.a.qty === 'Quantity' ? e : a}</button>; })}</div>}
     <fieldset><legend>{t.a.lines}</legend>
       <datalist id="prodlist">{PRODUCT_NAMES(t.a.qty === 'Quantity').map((n) => <option key={n} value={n} />)}</datalist>
       <div className="line lhead"><span>{t.a.material}</span><span>{t.a.qty}</span><span>{t.a.unitQ}</span><span>{t.a.price}</span><span>{t.a.total}</span><span /></div>
