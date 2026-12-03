@@ -4,7 +4,7 @@ import { P } from './products';
 import * as S from './store';
 
 const L = {
-  ar: { title: 'استكمال بيانات العميل', intro: 'من فضلك املأ البيانات التالية لنتمكن من خدمتك بشكل أفضل. ستراجعها الإدارة.', pref: 'وسيلة التواصل المفضلة', time: 'أفضل وقت للتواصل', email: 'البريد الإلكتروني', addr: 'العنوان', prods: 'المنتجات التي تهمك', notes: 'ملاحظات', send: 'إرسال', done: 'تم الإرسال، شكرا لك. سنتواصل معك قريبا.', wa: 'واتساب', ph: 'مكالمة هاتفية', em: 'بريد إلكتروني', err: 'حدث خطأ، حاول مرة أخرى' },
+  ar: { title: 'استكمال بيانات العميل', intro: 'يرجى ملء البيانات التالية لنتمكن من خدمتك على نحو أفضل. وستراجعها الإدارة.', pref: 'وسيلة التواصل المفضلة', time: 'أفضل وقت للتواصل', email: 'البريد الإلكتروني', addr: 'العنوان', prods: 'المنتجات التي تهمك', notes: 'ملاحظات', send: 'إرسال', done: 'تم الإرسال، شكرا لك. سنتواصل معك قريبا.', wa: 'واتساب', ph: 'مكالمة هاتفية', em: 'بريد إلكتروني', err: 'حدث خطأ، يرجى المحاولة مرة أخرى' },
   en: { title: 'Complete your customer details', intro: 'Please fill in the details below so we can serve you better. Our team will review them.', pref: 'Preferred contact method', time: 'Best time to contact', email: 'Email', addr: 'Address', prods: 'Products you are interested in', notes: 'Notes', send: 'Submit', done: 'Submitted, thank you. We will contact you soon.', wa: 'WhatsApp', ph: 'Phone call', em: 'Email', err: 'Something went wrong, please try again' },
 };
 
