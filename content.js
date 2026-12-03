@@ -30,7 +30,9 @@ export const prodItems = (lang) => P[lang].items.map((x, i) => {
 export const siteText = (lang) => {
   const o = (C.texts && C.texts[lang]) || {};
   const s = S[lang];
-  return { ...s, intro: o.intro || s.intro, about: [o.about1 || s.about[0], o.about2 || s.about[1]], terms: o.terms ? o.terms.split('\n').map((x) => x.trim()).filter(Boolean) : null };
+  const Y = new Date().getFullYear() - 1998;
+  const fy = (x) => String(x).replace(/\{Y\}/g, lang === 'ar' ? Y.toLocaleString('ar-EG') : String(Y));
+  return { ...s, stats: s.stats.map(([a, b]) => [fy(a), fy(b)]), intro: fy(o.intro || s.intro), about: [fy(o.about1 || s.about[0]), fy(o.about2 || s.about[1])], terms: o.terms ? o.terms.split('\n').map((x) => x.trim()).filter(Boolean) : null };
 };
 export const links = () => {
   const l = C.links || {};

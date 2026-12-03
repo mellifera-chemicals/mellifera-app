@@ -1,12 +1,12 @@
 export const S = {
   ar: {
     nav: { about: 'عن الشركة', fields: 'مجالات العمل', how: 'إزاي تطلب', contact: 'تواصل' },
-    intro: 'شركة مصرية تأسست عام ٢٠٢٥، يعمل فريقها في مجال الأسمدة منذ نحو عام ٢٠٠٠، في الكيماويات والمقاولات والتصدير.',
-    stats: [['من ١ كجم', 'لمئات الأطنان: نوفر كل الكميات'], ['يومان', 'أقصى مدة للرد على طلب السعر'], ['مصر وخارجها', 'التوصيل داخل مصر وخارجها']],
+    intro: 'شركة مصرية انطلقت رسميا عام ٢٠٢٥، وخبرة فريقها في مجال الكيماويات {Y} سنة منذ عام ١٩٩٨، وتعمل في الكيماويات والمقاولات والتصدير.',
+    stats: [['{Y} سنة', 'خبرة الفريق في مجال الكيماويات منذ ١٩٩٨'], ['من ١ كجم', 'لمئات الأطنان: نوفر كل الكميات'], ['يومان', 'أقصى مدة للرد على طلب السعر'], ['مصر وخارجها', 'التوصيل داخل مصر وخارجها']],
     aboutTitle: 'عن الشركة',
     about: [
-      'مليفيرا للكيماويات والمقاولات والتصدير شركة مصرية تأسست عام ٢٠٢٥.',
-      'خبرة فريقنا في مجال الأسمدة تمتد منذ نحو عام ٢٠٠٠، عملنا خلالها مع شركات أخرى، ومنها التصنيع لدى الغير. الشركة هي امتداد لهذه الخبرة تحت اسم واحد.',
+      'مليفيرا للكيماويات والمقاولات والتصدير شركة مصرية انطلقت رسميا عام ٢٠٢٥.',
+      'خبرة فريقنا في مجال الكيماويات تمتد {Y} سنة منذ عام ١٩٩٨، عملنا خلالها مع شركات أخرى، ومنها التصنيع لدى الغير. الشركة هي امتداد لهذه الخبرة تحت اسم واحد.',
     ],
     values: [['الأمانة', 'نلتزم بما نتفق عليه.'], ['الجودة', 'نهتم بالتفاصيل من الطلب للتسليم.'], ['الالتزام', 'مواعيد واضحة ومتابعة حتى التسليم.']],
     howTitle: 'إزاي تطلب',
@@ -17,12 +17,12 @@ export const S = {
   },
   en: {
     nav: { about: 'About', fields: 'What we do', how: 'How to order', contact: 'Contact' },
-    intro: 'An Egyptian company founded in 2025, backed by a team working in fertilizers since around 2000, in chemicals, contracting and export.',
-    stats: [['From 1 kg', 'To hundreds of tons: any quantity'], ['2 days', 'Maximum time to reply to a quote request'], ['Egypt and abroad', 'Delivery inside and outside Egypt']],
+    intro: 'An Egyptian company officially launched in 2025, backed by a team with {Y} years of experience in chemicals since 1998, working in chemicals, contracting and export.',
+    stats: [['{Y} years', 'Team experience in chemicals since 1998'], ['From 1 kg', 'To hundreds of tons: any quantity'], ['2 days', 'Maximum time to reply to a quote request'], ['Egypt and abroad', 'Delivery inside and outside Egypt']],
     aboutTitle: 'About the company',
     about: [
-      'Mellifera for Chemicals, Contracting and Export is an Egyptian company founded in 2025.',
-      'Our team has worked in the fertilizer field since around 2000, with other companies, including contract manufacturing for third parties. The company carries that experience forward under one name.',
+      'Mellifera for Chemicals, Contracting and Export is an Egyptian company officially launched in 2025.',
+      'Our team has worked in the chemicals field for {Y} years, since 1998, with other companies, including contract manufacturing for third parties. The company carries that experience forward under one name.',
     ],
     values: [['Integrity', 'We keep what we agree on.'], ['Quality', 'We care about the details from order to delivery.'], ['Commitment', 'Clear timelines and follow-up until delivery.']],
     howTitle: 'How to order',
