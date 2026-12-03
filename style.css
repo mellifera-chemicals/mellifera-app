@@ -143,3 +143,6 @@ html{scroll-behavior:smooth;scroll-padding-top:70px}
 .hero.has-bg .tag{color:#D9B565;font-weight:800;text-shadow:0 1px 8px rgba(0,0,0,.5)}
 .hero.has-bg .btn:not(.gold){color:#fff;border-color:rgba(255,255,255,.75);background:transparent}
 .cr,.stat b.cr,.stats b.cr{color:#1a5fb4!important}
+.st .st-h{margin:22px 0 8px;font-size:18px;color:#0B1F2D;border-inline-start:4px solid #B38B3F;padding-inline-start:10px}
+.st .a4-tbl{font-size:13.5px}.st .a4-tot.st-tot{width:70%}.st .a4-tot .sm{font-size:13px;color:#5b6b77}
+.st .a4-tot b.cr{color:#1a5fb4}

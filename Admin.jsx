@@ -6,6 +6,7 @@ import { ContentEditor } from './ContentEditor';
 import { P } from './products';
 import { Auth } from './Account';
 import { DocSheet, makePdfFile, useFit } from './DocSheet';
+import { StatementSheet } from './Statement';
 
 const waNum = (p) => { const d = String(p || '').replace(/\D/g, ''); if (!d) return ''; if (d.startsWith('20')) return d; if (d.startsWith('0')) return '2' + d; return d; };
 const waLink = (p, text) => `https://wa.me/${waNum(p)}?text=${encodeURIComponent(text)}`;
@@ -524,6 +525,47 @@ function SendBtns({ t, d, c }) {
 }
 
 
+function StatementView({ t, c, invs, pays, onBack }) {
+  const ar0 = t.a.qty !== 'Quantity';
+  const [dl, setDl] = useState(ar0 ? 'ar' : 'en'); const en = dl === 'en';
+  const capRef = React.useRef(null); const fit = useFit(); const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false);
+  const ml = (m) => ({ cash: en ? 'Cash' : 'نقدي', transfer: en ? 'Transfer' : 'تحويل', cheque: en ? 'Cheque' : 'شيك' }[m] || '');
+  const iv = [...invs].sort((p, q) => String(p.date || '').localeCompare(String(q.date || ''))).map((d) => { const total = docTotals(d).total; const paid = paidOn(pays, d.id); return { number: d.number, date: d.date, due: d.due, total, paid, rem: total - paid }; });
+  const pr = [...pays].sort((p, q) => String(p.date || '').localeCompare(String(q.date || ''))).map((p) => ({ date: p.date, method: ml(p.method), amount: p.amount, links: (p.alloc || []).map((a) => a.number).filter(Boolean).join(' + ') }));
+  const invoiced = iv.reduce((s, d) => s + d.total, 0); const paidAll = pays.reduce((s, p) => s + num(p.amount), 0);
+  const unalloc = pays.reduce((s, p) => s + num(p.amount) - (p.alloc || []).reduce((y, a) => y + num(a.amount), 0), 0);
+  const totals = { invoiced, paid: paidAll, unalloc };
+  const asof = today();
+  const bal = invoiced - paidAll;
+  const fname = `Mellifera-Statement-${(c.name || 'customer').replace(/\s+/g, '-')}-${asof}.pdf`;
+  const text = en ? `Hello ${c.name}, attached is your account statement from Mellifera as of ${asof}. Total invoiced ${money(invoiced)}, paid ${money(paidAll)}, ${bal < -0.005 ? 'credit' : 'balance due'} ${money(Math.abs(bal))} EGP.` : `أهلاً ${c.name}، مرفق كشف حسابكم من مليفيرا بتاريخ ${asof}. إجمالي الفواتير ${money(invoiced)}، المدفوع ${money(paidAll)}، ${bal < -0.005 ? 'رصيدكم' : 'المتبقي'} ${money(Math.abs(bal))} ج.م.`;
+  const share = async () => {
+    setBusy(true); setMsg('');
+    try {
+      const file = await makePdfFile(capRef.current, fname);
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try { await navigator.share({ files: [file], title: fname, text }); setMsg(t.a.pdfShared); } catch (e) { if (e && e.name !== 'AbortError') throw e; }
+      } else {
+        const u = URL.createObjectURL(file); const a = document.createElement('a'); a.href = u; a.download = fname; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+        setMsg(t.a.pdfSaved);
+      }
+    } catch (e) { setMsg(t.a.pdfFail); }
+    setBusy(false);
+  };
+  const sheet = (ref) => <StatementSheet ref={ref} en={en} c={c} invs={iv} pays={pr} totals={totals} asof={asof} />;
+  return <section className="docview">
+    <div className="toolbar noprint"><button className="btn" onClick={onBack}>←</button>
+      <span className="seg"><button type="button" className={'chip' + (dl === 'ar' ? ' on' : '')} onClick={() => setDl('ar')}>عربي</button><button type="button" className={'chip' + (dl === 'en' ? ' on' : '')} onClick={() => setDl('en')}>English</button></span>
+      <button className="btn gold" disabled={busy} onClick={share}>{busy ? '…' : t.a.sharePdf}</button>
+      <button className="btn" onClick={() => window.print()}>{t.a.print}</button>
+      {c.phone ? <a className="lnk" target="_blank" rel="noreferrer" href={waLink(c.phone, text)}>{t.a.sendWa}</a> : null}
+      {c.email ? <a className="lnk" href={`mailto:${c.email}?subject=${encodeURIComponent(en ? 'Account statement' : 'كشف حساب')}&body=${encodeURIComponent(text)}`}>{t.a.sendMail}</a> : null}</div>
+    {msg && <p className="hint noprint">{msg}</p>}
+    <div className="a4box" style={{ height: 1123 * fit, width: 794 * fit }}><div className="a4fit" style={{ transform: `scale(${fit})` }}>{sheet(null)}</div></div>
+    <div className="a4cap" aria-hidden="true">{sheet(capRef)}</div>
+  </section>;
+}
+
 const RF = ['name', 'pref', 'bestTime', 'email', 'address', 'interests', 'notes'];
 function Review({ t, app, customer, onDone, onClose, pendingCount }) {
   const cust = customer || {};
@@ -556,6 +598,7 @@ function Review({ t, app, customer, onDone, onClose, pendingCount }) {
 
 function CustProfile({ t, c, onBack, onEdit, onDel }) {
   const ar = t.a.qty !== 'Quantity';
+  const [stmt, setStmt] = useState(false);
   const docs = useRows('docs').filter((d) => d.customerId === c.id); const pays = useRows('payments'); const orders = useRows('orders').filter((o) => o.customerId === c.id);
   const apps = useRows('applications').filter((a) => a.customerId === c.id); const em = S.normEmail(c.email);
   const chs = useRows('changes').filter((x) => em && x.email === em); const msgs = useRows('messages').filter((m) => em && S.normEmail(m.email) === em);
@@ -568,8 +611,9 @@ function CustProfile({ t, c, onBack, onEdit, onDel }) {
   const un = mine.reduce((s, x) => s + num(x.amount) - (x.alloc || []).reduce((y, a) => y + num(a.amount), 0), 0);
   const sorted = [...docs].sort((p, q) => String(q.date || '').localeCompare(String(p.date || '')));
   const stl = (s) => ({ pending: ar ? 'قيد المراجعة' : 'Pending', approved: ar ? 'تمت الموافقة' : 'Approved', rejected: ar ? 'مرفوض' : 'Rejected' }[s] || s || '');
+  if (stmt) return <StatementView t={t} c={c} invs={invs} pays={mine} onBack={() => setStmt(false)} />;
   return <section>
-    <div className="toolbar"><button className="btn" onClick={onBack}>{ar ? '→ كل العملاء' : '← All customers'}</button><button className="btn" onClick={onEdit}>{t.a.edit}</button><button className="btn" onClick={onDel}>{t.a.del}</button></div>
+    <div className="toolbar"><button className="btn" onClick={onBack}>{ar ? '→ كل العملاء' : '← All customers'}</button><button className="btn gold" onClick={() => setStmt(true)}>{ar ? 'كشف حساب' : 'Account statement'}</button><button className="btn" onClick={onEdit}>{t.a.edit}</button><button className="btn" onClick={onDel}>{t.a.del}</button></div>
     <div className="form">
       <h3 style={{ margin: 0 }}>{c.name} <span className="hint">{c.no}</span></h3>
       <div className="cells"><span>{t.a.phone}: {c.phone || '-'}</span><span>{t.a.email2}: {c.email || '-'}</span><span>{t.a.address}: {c.address || '-'}</span></div>
