@@ -154,3 +154,4 @@ body{overflow-x:hidden}
 [data-theme=dark] #products::before{content:'';position:absolute;top:0;bottom:0;left:50%;width:100vw;margin-left:-50vw;z-index:-1;background:linear-gradient(rgba(11,31,45,.94),rgba(11,31,45,.92)),url(./sec_tank.jpg) center/cover}
 #contact::before{content:'';position:absolute;top:0;bottom:0;left:50%;width:100vw;margin-left:-50vw;z-index:-1;background:linear-gradient(rgba(255,255,255,.93),rgba(255,255,255,.90)),url(./sec_drums.jpg) center/cover}
 [data-theme=dark] #contact::before{content:'';position:absolute;top:0;bottom:0;left:50%;width:100vw;margin-left:-50vw;z-index:-1;background:linear-gradient(rgba(11,31,45,.93),rgba(11,31,45,.90)),url(./sec_drums.jpg) center/cover}
+/* build 2 */
