@@ -114,7 +114,7 @@ html{scroll-behavior:smooth;scroll-padding-top:70px}
 .sback{display:none}
 @media (max-width:800px){
 .shell.sc .side{display:none}
-.shell.so .side{position:fixed;top:0;bottom:0;inset-inline-start:0;max-height:none;width:240px;z-index:30;box-shadow:0 0 24px rgba(0,0,0,.3);padding-top:64px}
+.shell.so .side{position:fixed;top:0;bottom:0;inset-inline-start:0;max-height:none;width:240px;z-index:30;box-shadow:0 0 24px rgba(0,0,0,.3);padding-top:12px}
 .shell.so .sback{display:block;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:29}
-.bar{z-index:40}
+
 }
