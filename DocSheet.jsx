@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import logoAr from './logo_ar.png';
 import logoEn from './logo_en.png';
+import * as S from './store';
 
 const num = (v) => Number(v) || 0;
 const money = (v) => num(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -8,13 +9,15 @@ const money = (v) => num(v).toLocaleString('en-US', { minimumFractionDigits: 2, 
 const L = {
   ar: { quote: 'عرض سعر', invoice: 'فاتورة', no: (ty) => (ty === 'invoice' ? 'رقم الفاتورة' : 'رقم العرض'), date: 'التاريخ', to: 'السادة', addr: 'العنوان', tel: 'الهاتف',
     cols: ['م', 'البيان', 'الوحدة', 'الكمية', 'سعر الوحدة', 'الإجمالي'], sub: 'الإجمالي قبل الضريبة', vat: (p) => `ضريبة القيمة المضافة ${p}٪`, grand: 'الإجمالي النهائي (ج.م)',
-    note: 'السعر غير شامل التوصيل، وتُحسب تكلفة التوصيل بشكل إضافي.', foot1: 'مليفيرا للكيماويات والمقاولات والتصدير  |  س.ت: 170  |  الرقم الضريبي: 774180846', foot2: '١٢ شارع ليلى الأروادي، القليوبية، مصر  |  هاتف: 01122058481' },
+    note: 'السعر غير شامل التوصيل، وتُحسب تكلفة التوصيل بشكل إضافي.', foot1: 'مليفيرا للكيماويات والمقاولات والتصدير', foot2: '١٢ شارع ليلى الأروادي، القليوبية، مصر  |  هاتف: 01122058481' },
   en: { quote: 'QUOTATION', invoice: 'INVOICE', no: (ty) => (ty === 'invoice' ? 'Invoice No.' : 'Quotation No.'), date: 'Date', to: 'To', addr: 'Address', tel: 'Tel',
     cols: ['#', 'Description', 'Unit', 'Qty', 'Unit price', 'Total'], sub: 'Subtotal', vat: (p) => `VAT ${p}%`, grand: 'Grand total (EGP)',
-    note: 'Prices exclude delivery. Delivery cost is calculated separately.', foot1: 'Mellifera for Chemicals, Contracting and Export  |  C.R. 170  |  Tax Reg. No.: 774180846', foot2: '12 Laila Al-Arawady, Qalyubia, Egypt  |  Tel: 01122058481' },
+    note: 'Prices exclude delivery. Delivery cost is calculated separately.', foot1: 'Mellifera for Chemicals, Contracting and Export', foot2: '12 Laila Al-Arawady, Qalyubia, Egypt  |  Tel: 01122058481' },
 };
 
 export const DocSheet = React.forwardRef(function DocSheet({ en, d, customer, unitLbl, t }, ref) {
+  const [reg, setReg] = useState({});
+  useEffect(() => { let ok = true; S.list('settings').then((r) => { if (ok && r[0]) setReg(r[0]); }).catch(() => {}); return () => { ok = false; }; }, []);
   const x = en ? L.en : L.ar;
   const sub = (d.items || []).reduce((s, i) => s + num(i.qty) * num(i.price), 0);
   const vat = (sub * num(d.vat)) / 100;
@@ -44,7 +47,7 @@ export const DocSheet = React.forwardRef(function DocSheet({ en, d, customer, un
       </div>
       <p className="a4-note">{x.note}</p>
     </div>
-    <div className="a4-foot"><div className="a4-rule" /><p>{x.foot1}</p><p>{x.foot2}</p></div>
+    <div className="a4-foot"><div className="a4-rule" /><p>{x.foot1}{reg.crNo ? (en ? '  |  C.R. ' : '  |  س.ت: ') + reg.crNo : ''}{reg.taxNo ? (en ? '  |  Tax Reg. No.: ' : '  |  الرقم الضريبي: ') + reg.taxNo : ''}</p><p>{x.foot2}</p></div>
     <div className="a4-bot" />
   </div>;
 });

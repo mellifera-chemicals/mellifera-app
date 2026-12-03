@@ -192,6 +192,7 @@ function Activity({ t }) {
   const nm = (x) => (L[x] ? L[x][ar ? 0 : 1] : x);
   const f = [...rows].sort((p, r) => (r.at || 0) - (p.at || 0)).filter((r) => !q || (r.email || '').includes(q.toLowerCase())).slice(0, 300);
   return <section>
+    <div className="toolbar"><button className="btn gold" onClick={async () => { const out = { exportedAt: new Date().toISOString() }; for (const n of ['customers', 'docs', 'payments', 'orders', 'inventory', 'applications', 'messages', 'changes', 'notices', 'users', 'settings', 'activity']) { try { out[n] = await S.list(n); } catch { out[n] = 'unavailable'; } } const u = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' })); const l = document.createElement('a'); l.href = u; l.download = 'mellifera-backup-' + today() + '.json'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }}>{ar ? 'نسخة احتياطية كاملة (JSON)' : 'Full backup (JSON)'}</button></div>
     <input placeholder={ar ? 'ابحث بالبريد الإلكتروني' : 'Filter by email'} dir="ltr" value={q} onChange={(e) => setQ(e.target.value)} style={{ maxWidth: 320 }} />
     {f.length === 0 && <Empty k="activity" ar={t.a.qty !== 'Quantity'} />}
     <div className="list">{f.map((r) => <div className="item" key={r.id}><div className="cells"><span>{fdt(r.at, ar)}</span><span>{r.email}</span><span><b>{nm(r.type)}</b></span><span>{r.info}</span></div></div>)}</div>
@@ -420,6 +421,7 @@ function Docs({ t }) {
   const docs = useRows('docs'); const cust = useRows('customers'); const pays = useRows('payments');
   const [edit, setEdit] = useState(null); const [q, setQ] = useState('');
   const [view, setView] = useState(null); const [fl, setFl] = useState('all');
+  const sets = useRows('settings'); const [reg, setReg] = useState(null); const [regMsg, setRegMsg] = useState('');
   const nm = (id) => (cust.find((c) => c.id === id) || {}).name || '';
   const nextNo = (type) => (type === 'invoice' ? 'INV-' : 'Q-') + String(docs.filter((d) => d.type === type).length + 1).padStart(4, '0');
   const blank = () => ({ type: 'quote', date: today(), vat: 14, items: [{ name: '', qty: 1, unit: 'kg', price: 0 }] });
@@ -443,6 +445,11 @@ function Docs({ t }) {
   if (view) return <DocView t={t} d={view} customer={cust.find((c) => c.id === view.customerId)} onBack={() => setView(null)} />;
   return <section>
     <div className="toolbar"><button className="btn gold" onClick={() => setEdit(blank())}>+ {t.a.add}</button><Srch q={q} set={setQ} ar={t.a.qty !== 'Quantity'} /><button className="btn" onClick={() => csvDown('documents', ['Number', 'Type', 'Customer', 'Date', 'Due', 'Total', 'Paid', 'Remaining'], docs.map((d) => [d.number, d.type, nm(d.customerId), d.date, d.due || '', docTotals(d).total.toFixed(2), d.type === 'invoice' ? paidOn(pays, d.id).toFixed(2) : '', d.type === 'invoice' ? (docTotals(d).total - paidOn(pays, d.id)).toFixed(2) : '']))}>{arD ? 'تصدير Excel' : 'Export CSV'}</button></div>
+    <details className="noprint reg"><summary>{arD ? 'بيانات المستندات (السجل التجاري والرقم الضريبي)' : 'Document details (register and tax number)'}</summary>
+      <div className="arow"><label>{arD ? 'السجل التجاري' : 'Commercial register'}<input value={reg ? reg.crNo : (sets[0] || {}).crNo || ''} onChange={(e) => setReg({ crNo: e.target.value, taxNo: reg ? reg.taxNo : (sets[0] || {}).taxNo || '' })} /></label>
+        <label>{arD ? 'الرقم الضريبي' : 'Tax number'}<input value={reg ? reg.taxNo : (sets[0] || {}).taxNo || ''} onChange={(e) => setReg({ taxNo: e.target.value, crNo: reg ? reg.crNo : (sets[0] || {}).crNo || '' })} /></label>
+        <button type="button" className="btn gold" disabled={!reg} onClick={async () => { const v = { crNo: String(reg.crNo || '').trim(), taxNo: String(reg.taxNo || '').trim() }; if (sets[0]) await S.update('settings', sets[0].id, v); else await S.add('settings', v); setReg(null); setRegMsg(arD ? 'تم الحفظ.' : 'Saved.'); }}>{t.a.save}</button>{regMsg && <span className="hint">{regMsg}</span>}</div>
+      <p className="hint">{arD ? 'تظهر هذه الأرقام في عروض الأسعار والفواتير فقط، وتُحفظ في قاعدة البيانات الخاصة ولا توجد في كود الموقع.' : 'Shown on quotes and invoices only. Stored in the private database, not in the site code.'}</p></details>
     <div className="chips noprint">{FL.map(([k, l]) => <button key={k} type="button" className={'chip' + (fl === k ? ' on' : '')} onClick={() => setFl(k)}>{l}</button>)}</div>
     <p className="hint">{arD ? 'عدد: ' : 'Count: '}{shownDocs.length} · {arD ? 'إجمالي المتبقي على الفواتير: ' : 'Total remaining on invoices: '}<b>{money(remSum)} {t.a.egp}</b></p>
     {edit && <DocForm t={t} init={edit} cust={cust} onSave={save} onCancel={() => setEdit(null)} />}
