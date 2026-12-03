@@ -4,6 +4,7 @@ import { ProdArt } from './art';
 import { P } from './products';
 import { prodItems, siteText, links, defPrice } from './content';
 import * as ST from './store';
+import { HERO } from './photos';
 import logoLight from './logo_ar.png';
 import logoLightEn from './logo_en.png';
 import logoDark from './logo_ar_dark.png';
@@ -62,7 +63,7 @@ export function Public({ lang, t, theme, toggleLang, toggleTheme }) {
       </nav>
       <div className="ctrl"><Controls t={t} theme={theme} toggleLang={toggleLang} toggleTheme={toggleTheme} /></div>
     </header>
-    <section className="hero">
+    <section className="hero has-bg" style={{ '--hero-img': `url(${HERO})` }}>
       <div className="hex" aria-hidden="true" />
       <h1>{t.name}</h1>
       <p className="tag">{t.tag}</p>

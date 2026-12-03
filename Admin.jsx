@@ -95,7 +95,7 @@ const Empty = ({ k, ar }) => <p className="empty">{(HELP[k] || ['لا توجد �
 const hit = (r, q) => !q || JSON.stringify({ ...r, file: 0 }).toLowerCase().includes(q.trim().toLowerCase());
 const Srch = ({ q, set, ar }) => <input className="srch" type="search" value={q} onChange={(e) => set(e.target.value)} placeholder={ar ? 'بحث' : 'Search'} aria-label="search" />;
 const More = ({ children }) => <details className="more"><summary aria-label="more">⋯</summary><div className="acts">{children}</div></details>;
-const credit = (v, ar, egp) => (v < -0.005 ? <b className="cr">{ar ? 'رصيد للعميل ' : 'Customer credit '}{money(-v)} {egp}</b> : <b>{ar ? 'المتبقي عليه ' : 'Remaining '}{money(v)} {egp}</b>);
+const credit = (v, ar, egp) => (v < -0.005 ? <b className="cr">{ar ? 'رصيد العميل ' : 'Customer credit '}{money(-v)} {egp}</b> : <b>{ar ? 'المتبقي عليه ' : 'Remaining '}{money(v)} {egp}</b>);
 const TL = (t, k) => t.a.tabs[k] || (k === 'alerts' ? (t.a.qty === 'Quantity' ? 'Alerts' : 'التنبيهات') : k);
 const TABS = ['dash', 'customers', 'docs', 'payments', 'alerts', 'inventory', 'orders', 'apps', 'messages', 'users', 'activity', 'changes', 'content'];
 
@@ -204,11 +204,8 @@ function Dash({ t }) {
   const paid = pays.reduce((s, p) => s + num(p.amount), 0);
   const low = inv.filter((i) => num(i.qty) <= num(i.minQty)).length;
   const open = orders.filter((o) => o.status !== 'delivered').length;
-  const cards = [[t.a.counts, cust.length], [t.a.invoiced, money(invoiced)], [t.a.paid, money(paid)], [invoiced - paid < -0.005 ? (t.a.qty === 'Quantity' ? 'Customer credit' : 'رصيد للعملاء') : t.a.due, money(Math.abs(invoiced - paid))], [t.a.openOrders, open], [t.a.lowStock, low]];
-  const adv = pays.reduce((s, p) => s + num(p.amount) - (p.alloc || []).reduce((y, a) => y + num(a.amount), 0), 0);
-  const ar = t.a.qty !== 'Quantity';
-  if (adv > 0.005) cards.splice(4, 0, [ar ? 'رصيد للعملاء / سلفة غير موزعة' : 'Customer credit / unallocated advance', money(adv), true]);
-  return <div className="stats">{cards.map(([k, v, g]) => <div className="stat" key={k}><span>{k}</span><b className={g ? 'cr' : undefined}>{v}</b></div>)}</div>;
+  const cards = [[t.a.counts, cust.length], [t.a.invoiced, money(invoiced)], [t.a.paid, money(paid)], [invoiced - paid < -0.005 ? (t.a.qty === 'Quantity' ? 'Customer credit' : 'رصيد العميل') : t.a.due, money(Math.abs(invoiced - paid))], [t.a.openOrders, open], [t.a.lowStock, low]];
+  return <div className="stats">{cards.map(([k, v]) => <div className="stat" key={k}><span>{k}</span><b className={String(k).indexOf('رصيد') === 0 || k === 'Customer credit' ? 'cr' : undefined}>{v}</b></div>)}</div>;
 }
 
 function Form({ t, fields, init, onSave, onCancel }) {
@@ -319,7 +316,7 @@ function Payments({ t }) {
     {bal.length > 0 && <div className="list">{bal.map(({ c, invs, tot, paid }) => <div className="item" key={c.id}>
       <div className="cells"><span><b>{c.name}</b></span><span>{ar ? 'الفواتير ' : 'Invoiced '}{money(tot)}</span><span>{ar ? 'المدفوع ' : 'Paid '}{money(paid)}</span><span>{credit(tot - paid, ar, t.a.egp)}</span></div>
       {invs.map((d) => { const p = paidOn(pays, d.id); const r = docTotals(d).total - p; return <div className="cells sub" key={d.id}><span>{d.number} · {d.date}</span><span>{ar ? 'إجمالي ' : 'Total '}{money(docTotals(d).total)}</span><span>{ar ? 'مدفوع ' : 'Paid '}{money(p)}</span><span>{ar ? 'متبقي ' : 'Remaining '}{money(r)}{r <= 0.005 ? ' ✓' : ''}</span></div>; })}
-      {(() => { const un = pays.filter((x) => x.customerId === c.id).reduce((s, x) => s + num(x.amount) - (x.alloc || []).reduce((y, a) => y + num(a.amount), 0), 0); return un > 0.005 ? <div className="cells sub"><span className="cr adv">{ar ? 'رصيد للعميل / سلفة غير موزعة: ' : 'Customer credit / unallocated advance: '}{money(un)} {t.a.egp}</span></div> : null; })()}
+      {(() => { const un = pays.filter((x) => x.customerId === c.id).reduce((s, x) => s + num(x.amount) - (x.alloc || []).reduce((y, a) => y + num(a.amount), 0), 0); return un > 0.005 ? <div className="cells sub"><span className="hint">{ar ? 'دفعات غير موزعة على فواتير: ' : 'Not allocated to invoices: '}{money(un)}</span></div> : null; })()}
     </div>)}</div>}
     <h3>{ar ? 'سجل الدفعات' : 'Payments'}</h3>
     {pays.length === 0 && !edit && <Empty k="payments" ar={t.a.qty !== 'Quantity'} />}
@@ -579,7 +576,7 @@ function CustProfile({ t, c, onBack, onEdit, onDel }) {
       {(c.pref || c.bestTime || c.interests || c.notes) && <div className="cells">{c.pref && <span>{t.a.pref}: {c.pref}</span>}{c.bestTime && <span>{t.a.bestTime}: {c.bestTime}</span>}{c.interests && <span>{t.a.interests}: {c.interests}</span>}{c.notes && <span>{t.a.notes}: {c.notes}</span>}</div>}
       <div className="cells">{c.phone && <a className="lnk" target="_blank" rel="noreferrer" href={waLink(c.phone, '')}>WhatsApp</a>}{c.email && <a className="lnk" href={`mailto:${c.email}`}>{ar ? 'إيميل' : 'Email'}</a>}</div>
     </div>
-    <div className="stats">{[[ar ? 'إجمالي الفواتير' : 'Invoiced', money(tot)], [ar ? 'إجمالي المدفوع' : 'Paid', money(paid)], [tot - paid < -0.005 ? (ar ? 'رصيد للعميل' : 'Customer credit') : (ar ? 'المتبقي' : 'Remaining'), money(Math.abs(tot - paid))], [ar ? 'فواتير متأخرة' : 'Late invoices', late.length]].map(([k, v]) => <div className="stat" key={k}><span>{k}</span><b>{v}</b></div>)}</div>
+    <div className="stats">{[[ar ? 'إجمالي الفواتير' : 'Invoiced', money(tot)], [ar ? 'إجمالي المدفوع' : 'Paid', money(paid)], [tot - paid < -0.005 ? (ar ? 'رصيد العميل' : 'Customer credit') : (ar ? 'المتبقي' : 'Remaining'), money(Math.abs(tot - paid))], [ar ? 'فواتير متأخرة' : 'Late invoices', late.length]].map(([k, v]) => <div className="stat" key={k}><span>{k}</span><b>{v}</b></div>)}</div>
     {late.length > 0 && <><h3>{ar ? 'فواتير متأخرة' : 'Late invoices'}</h3><div className="list">{late.map((d) => <div className="item" key={d.id}><div className="cells"><span><b>{d.number}</b></span><span>{ar ? 'الاستحقاق ' : 'Due '}{d.due}</span><span style={{ color: '#b00' }}>{ar ? 'متأخرة ' : 'Late '}{-dayDiff(d.due)} {ar ? 'يوم' : 'd'}</span><span>{ar ? 'متبقي ' : 'Remaining '}{money(docTotals(d).total - paidOn(pays, d.id))}</span></div></div>)}</div></>}
     <h3>{ar ? 'عروض الأسعار والفواتير' : 'Quotes and invoices'}</h3>
     {sorted.length === 0 && <p className="empty">{t.a.none}</p>}
@@ -595,7 +592,7 @@ function CustProfile({ t, c, onBack, onEdit, onDel }) {
     <div className="list">{mine.map((p) => <div className="item" key={p.id}><div className="cells"><span>{p.date}</span><span><b>{money(p.amount)} {t.a.egp}</b></span><span>{mlab(p.method)}</span>
       {(p.alloc || []).length > 0 ? <span>{p.alloc.map((a) => `${a.number || ''}: ${money(a.amount)}`).join(' · ')}</span> : <span className="hint">{ar ? 'غير مربوطة بفاتورة' : 'not linked to an invoice'}</span>}
       {p.notes && <span>{p.notes}</span>}{p.file && <button className="lnk" onClick={() => openFile(p.file)}>📎 {ar ? 'الإيصال' : 'Receipt'}</button>}</div></div>)}
-      {un > 0.005 && <p className="cr adv">{ar ? 'رصيد للعميل / سلفة غير موزعة: ' : 'Customer credit / unallocated advance: '}{money(un)} {t.a.egp}</p>}</div>
+      {un > 0.005 && <p className="hint">{ar ? 'دفعات غير موزعة على فواتير: ' : 'Not allocated to invoices: '}{money(un)}</p>}</div>
     <h3>{ar ? 'طلبات العميل وبياناته' : 'Customer requests and data'}</h3>
     {apps.length + chs.length + msgs.length === 0 && <p className="empty">{t.a.none}</p>}
     <div className="list">
