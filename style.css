@@ -166,3 +166,10 @@ body{overflow-x:hidden}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.dr{display:inline-flex;gap:4px;align-items:center;font-size:.85rem}.dr input{padding:4px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
 @media (max-width:800px){header.bar{flex-wrap:nowrap;gap:6px;padding:8px 10px}header.bar .who{display:none}header.bar .ctrl{gap:4px}header.bar .pill,header.bar .btn{padding:6px 10px;font-size:.8rem}}
 .shell .chips .chip{cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--fg);padding:6px 12px;border-radius:999px;font:inherit;font-size:.85rem}.shell .chips .chip.on{background:var(--gold);color:#fff;border-color:var(--gold)}
+/* flow: hero fades into page, stats float as glass cards */
+.hero.has-bg{padding-bottom:128px}
+.hero.has-bg:after{content:"";position:absolute;inset-inline:0;bottom:0;height:110px;background:linear-gradient(180deg,rgba(0,0,0,0),var(--bg));pointer-events:none}
+.stats-strip{background:transparent;max-width:1080px;margin:-72px auto 28px;padding:0 16px;gap:14px;position:relative;z-index:2}
+.stats-strip div{background:rgba(11,31,45,.80);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.16);border-radius:16px;box-shadow:0 10px 30px rgba(11,31,45,.28)}
+@media(max-width:700px){.hero.has-bg{padding-bottom:104px}.stats-strip{margin-top:-60px;grid-template-columns:1fr 1fr;gap:10px}.stats-strip div{padding:16px 8px}.stats-strip b{font-size:1.5rem}.stats-strip span{font-size:.8rem}}
+.foot{padding-bottom:84px}@media(max-width:700px){.foot{padding-bottom:88px}}
