@@ -1,31 +1,23 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+  match /site/{id} { allow get: if true; }
+  match /docs/{id} { allow read: if request.auth != null && request.auth.token.email_verified == true && resource.data.customerEmail == request.auth.token.email; }
+  match /orders/{id} { allow read: if request.auth != null && request.auth.token.email_verified == true && resource.data.customerEmail == request.auth.token.email; }
+  match /changes/{id} { allow read: if request.auth != null && resource.data.uid == request.auth.uid; allow create: if request.auth != null && request.auth.token.email_verified == true && request.resource.data.uid == request.auth.uid && request.resource.data.email == request.auth.token.email && request.resource.data.keys().hasOnly(['uid','email','kind','fields','status','createdAt']) && request.resource.data.status == 'pending' && request.resource.data.fields is map && request.resource.data.fields.size() < 7; }
+  match /activity/{id} { allow create: if request.auth != null && request.resource.data.uid == request.auth.uid && request.resource.data.keys().hasOnly(['uid','email','type','info','at']) && request.resource.data.type is string && request.resource.data.type.size() < 41 && request.resource.data.info is string && request.resource.data.info.size() < 201; }
+  match /users/{uid} { allow read: if request.auth != null && request.auth.uid == uid; allow create, update: if request.auth != null && request.auth.uid == uid && request.resource.data.keys().hasOnly(['email','name','provider','createdAt','lastLoginAt','device','lang','tz']) && request.resource.data.email is string && request.resource.data.email.size() < 200; }
+  match /messages/{id} { allow create: if request.auth != null && request.resource.data.keys().hasOnly(['name','email','message','status','createdAt']) && request.resource.data.status == 'new' && request.resource.data.message is string && request.resource.data.message.size() < 2000 && request.resource.data.email is string && request.resource.data.email.size() < 200 && request.resource.data.name is string && request.resource.data.name.size() < 120; }
+  match /applications/{id} { allow create: if request.auth != null && request.resource.data.keys().hasOnly(['customerId','status','data','createdAt']) && request.resource.data.status == 'pending' && request.resource.data.customerId is string && request.resource.data.customerId.size() < 40 && request.resource.data.data is map; }
+  match /messages/{id} { allow create: if request.auth == null && request.resource.data.keys().hasOnly(['name','email','message','status','createdAt']) && request.resource.data.status == 'new' && request.resource.data.message is string && request.resource.data.message.size() < 2000 && request.resource.data.email is string && request.resource.data.email.size() < 200 && request.resource.data.name is string && request.resource.data.name.size() < 120; }
     // Public customer form: anyone may CREATE a pending submission (nothing else, nothing readable).
     match /applications/{id} {
-      allow create: if request.resource.data.keys().hasOnly(['customerId', 'status', 'data', 'createdAt'])
+      allow create: if request.auth == null
+        && request.resource.data.keys().hasOnly(['customerId', 'status', 'data', 'createdAt'])
         && request.resource.data.status == 'pending'
         && request.resource.data.customerId is string
         && request.resource.data.customerId.size() < 40
         && request.resource.data.data is map;
-    }
-    // Website content (texts, photos, price wording) is public to read; only the owner can write it.
-    match /messages/{id} {
-      allow create: if request.resource.data.keys().hasOnly(['name', 'email', 'message', 'status', 'createdAt'])
-        && request.resource.data.status == 'new'
-        && request.resource.data.email is string && request.resource.data.email.size() < 201
-        && request.resource.data.message is string && request.resource.data.message.size() < 3001
-        && request.resource.data.name is string && request.resource.data.name.size() < 101;
-    }
-    match /applications/{id} { allow create: if request.auth != null && request.resource.data.keys().hasOnly(['customerId','status','data','createdAt']) && request.resource.data.status == 'pending' && request.resource.data.customerId is string && request.resource.data.customerId.size() < 40 && request.resource.data.data is map; }
-    match /messages/{id} { allow create: if request.auth != null && request.resource.data.keys().hasOnly(['name','email','message','status','createdAt']) && request.resource.data.status == 'new' && request.resource.data.message is string && request.resource.data.message.size() < 2000 && request.resource.data.email is string && request.resource.data.email.size() < 200 && request.resource.data.name is string && request.resource.data.name.size() < 120; }
-    match /users/{uid} { allow read: if request.auth != null && request.auth.uid == uid; allow create, update: if request.auth != null && request.auth.uid == uid && request.resource.data.keys().hasOnly(['email','name','provider','createdAt','lastLoginAt','device','lang','tz']) && request.resource.data.email is string && request.resource.data.email.size() < 200; }
-    match /activity/{id} { allow create: if request.auth != null && request.resource.data.uid == request.auth.uid && request.resource.data.keys().hasOnly(['uid','email','type','info','at']) && request.resource.data.type is string && request.resource.data.type.size() < 41 && request.resource.data.info is string && request.resource.data.info.size() < 201; }
-    match /changes/{id} { allow read: if request.auth != null && resource.data.uid == request.auth.uid; allow create: if request.auth != null && request.auth.token.email_verified == true && request.resource.data.uid == request.auth.uid && request.resource.data.email == request.auth.token.email && request.resource.data.keys().hasOnly(['uid','email','kind','fields','status','createdAt']) && request.resource.data.status == 'pending' && request.resource.data.fields is map && request.resource.data.fields.size() < 7; }
-    match /orders/{id} { allow read: if request.auth != null && request.auth.token.email_verified == true && resource.data.customerEmail == request.auth.token.email; }
-    match /docs/{id} { allow read: if request.auth != null && request.auth.token.email_verified == true && resource.data.customerEmail == request.auth.token.email; }
-    match /site/{id} {
-      allow get: if true;
     }
     // Everything is private: only the owner account can read or write.
     match /notices/{id} { allow read: if request.auth != null && request.auth.token.email_verified == true && resource.data.customerEmail == request.auth.token.email; }
