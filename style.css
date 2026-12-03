@@ -136,3 +136,4 @@ html{scroll-behavior:smooth;scroll-padding-top:70px}
 .soc{display:flex;gap:14px;align-items:center}.soc a{color:var(--gold);display:flex}.soc a:hover{color:var(--fg)}
 .pnote{margin:0 0 14px;color:var(--mut);font-weight:600}
 .prod.mini .btn+.btn{margin-top:0;background:transparent}
+.adv{font-weight:800;background:#e3f4e7;border-radius:8px;padding:4px 10px;display:inline-block}
