@@ -72,9 +72,9 @@ function Messages({ t }) {
       <div className="cells"><span><b>{m.name || (ar ? 'زائر' : 'Visitor')}</b> {m.status === 'new' && <span className="badge">{ar ? 'جديد' : 'new'}</span>}</span><span>{m.email}</span><span>{m.createdAt ? new Date(m.createdAt).toLocaleString(ar ? 'ar-EG' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : ''}</span></div>
       <p style={{ whiteSpace: 'pre-wrap', margin: '6px 0' }}>{m.message}</p>
       <div className="acts">
-        {isMail(m.email) ? <a className="lnk" href={`mailto:${m.email}?subject=${encodeURIComponent(ar ? 'رد من مليفيرا' : 'Reply from Mellifera')}`}>{ar ? 'رد بالإيميل' : 'Reply by email'}</a>
-          : phoneDigits(m.email).length >= 8 ? <a className="lnk" target="_blank" rel="noreferrer" href={waLink(m.email, ar ? 'أهلا، بخصوص رسالتك لمليفيرا' : 'Hello, about your message to Mellifera')}>{ar ? 'رد على واتساب' : 'Reply on WhatsApp'}</a> : null}
-        {m.status === 'new' ? <button onClick={() => S.update('messages', m.id, { status: 'done' })}>{ar ? 'تم' : 'Done'}</button> : <button onClick={() => S.update('messages', m.id, { status: 'new' })}>{ar ? 'إرجاع كجديد' : 'Mark new'}</button>}
+        {isMail(m.email) ? <a className="lnk" href={`mailto:${m.email}?subject=${encodeURIComponent(ar ? 'رد من مليفيرا' : 'Reply from Mellifera')}`}>{ar ? 'رد عبر البريد الإلكتروني' : 'Reply by email'}</a>
+          : phoneDigits(m.email).length >= 8 ? <a className="lnk" target="_blank" rel="noreferrer" href={waLink(m.email, ar ? 'السلام عليكم، بخصوص رسالتكم إلى مليفيرا' : 'Hello, about your message to Mellifera')}>{ar ? 'رد عبر واتساب' : 'Reply on WhatsApp'}</a> : null}
+        {m.status === 'new' ? <button onClick={() => S.update('messages', m.id, { status: 'done' })}>{ar ? 'تم' : 'Done'}</button> : <button onClick={() => S.update('messages', m.id, { status: 'new' })}>{ar ? 'إعادة كجديد' : 'Mark new'}</button>}
         <button onClick={async () => { if (window.confirm(t.a.confirmDel)) await S.remove('messages', m.id); }}>{t.a.del}</button>
       </div>
     </div>)}</div>
@@ -83,15 +83,15 @@ function Messages({ t }) {
 function Pend() { const r = useRows('applications'); const n = r.filter((x) => x.status === 'pending').length; return n ? <span className="badge">{n}</span> : null; }
 const PATHS = {"dash": "<path d=\"M3 11l9-8 9 8\"/><path d=\"M5 10v10h14V10\"/><path d=\"M10 20v-6h4v6\"/>", "customers": "<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6\"/><path d=\"M16 4.6a3.5 3.5 0 010 6.8\"/><path d=\"M18 14.3c2.2.7 3.5 2.6 3.5 5.7\"/>", "docs": "<path d=\"M6 3h9l4 4v14H6z\"/><path d=\"M15 3v4h4\"/><path d=\"M9 12h7M9 16h7\"/>", "payments": "<rect x=\"2.5\" y=\"6\" width=\"19\" height=\"13\" rx=\"2\"/><path d=\"M2.5 10.5h19\"/><path d=\"M6 15h4\"/>", "inventory": "<path d=\"M21 8l-9-5-9 5 9 5z\"/><path d=\"M3 8v8l9 5 9-5V8\"/><path d=\"M12 13v8\"/>", "orders": "<path d=\"M2 6h11v10H2z\"/><path d=\"M13 9h4l4 3.5V16h-8\"/><circle cx=\"6.5\" cy=\"17.5\" r=\"1.8\"/><circle cx=\"17\" cy=\"17.5\" r=\"1.8\"/>", "apps": "<path d=\"M9 4h6v3H9z\"/><path d=\"M7 5.5H5v15h14v-15h-2\"/><path d=\"M9 13l2 2 4-4\"/>", "messages": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><path d=\"M3.5 6.5L12 13l8.5-6.5\"/>", "users": "<rect x=\"4.5\" y=\"10.5\" width=\"15\" height=\"10\" rx=\"2\"/><path d=\"M8 10.5V7.5a4 4 0 018 0v3\"/>", "activity": "<path d=\"M3 12h4l3-8 4 16 3-8h4\"/>", "changes": "<path d=\"M4 20l1-4L16.5 4.5a2 2 0 013 3L8 19z\"/><path d=\"M14.5 6.5l3 3\"/>", "content": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3 12h18\"/><path d=\"M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18\"/>", "alerts": "<path d=\"M6 16V11a6 6 0 0112 0v5l1.5 2h-15z\"/><path d=\"M10 21h4\"/>", "menu": "<path d=\"M4 7h16M4 12h16M4 17h16\"/>"};
 const Ico = ({ n }) => <svg className="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: PATHS[n] }} />;
-const HELP = { customers: ['لسه مفيش عملاء. دوس "+ إضافة" وسجل أول عميل، وبعدها ابعتله رابط الفورم من زرار ⋯.', 'No customers yet. Press "+ Add", then send the form link from the ⋯ menu.'],
-  docs: ['مفيش عروض أسعار أو فواتير. دوس "+ إضافة" واختار عميل وحط البنود، وتقدر تحوّل عرض السعر لفاتورة.', 'No quotes or invoices yet. Press "+ Add", pick a customer and add lines. A quote can become an invoice.'],
-  payments: ['مفيش دفعات. دوس "+ إضافة" واختار العميل والفاتورة وارفع الإيصال لو في.', 'No payments yet. Press "+ Add", pick the customer and invoice, and attach the receipt if any.'],
-  inventory: ['المخزون فاضي. دوس "+ إضافة" وسجل الصنف والكمية وحد التنبيه.', 'Inventory is empty. Press "+ Add" with the item, quantity and alert level.'],
-  orders: ['مفيش طلبات أو شحنات. دوس "+ إضافة" واختار العميل والحالة.', 'No orders or shipments yet. Press "+ Add" and pick the customer and status.'],
-  apps: ['مفيش استمارات جديدة. بتظهر هنا لما العميل يملأ رابط الفورم.', 'No submissions yet. They appear here when a customer fills the form link.'],
-  changes: ['مفيش طلبات تعديل. بتظهر لما عميل يعدل بياناته من حسابه وبتتطبق بعد موافقتك.', 'No edit requests. They appear when a customer edits their data and apply after you approve.'],
-  users: ['مفيش حسابات لسه. بتظهر أول ما حد يسجل في الموقع.', 'No accounts yet. They appear when someone signs up.'],
-  activity: ['السجل فاضي. بيسجل الدخول والتعديلات والموافقات.', 'The log is empty. It records sign-ins, edits and approvals.'] };
+const HELP = { customers: ['لا يوجد عملاء بعد. اضغط "+ إضافة" وسجّل أول عميل، ثم أرسل إليه رابط النموذج من زر ⋯.', 'No customers yet. Press "+ Add", then send the form link from the ⋯ menu.'],
+  docs: ['لا توجد عروض أسعار أو فواتير. اضغط "+ إضافة"، واختر العميل وأدخل البنود، ويمكنك تحويل عرض السعر إلى فاتورة.', 'No quotes or invoices yet. Press "+ Add", pick a customer and add lines. A quote can become an invoice.'],
+  payments: ['لا توجد دفعات. اضغط "+ إضافة"، واختر العميل والفاتورة، وأرفق الإيصال إن وُجد.', 'No payments yet. Press "+ Add", pick the customer and invoice, and attach the receipt if any.'],
+  inventory: ['المخزون فارغ. اضغط "+ إضافة" وسجّل الصنف والكمية وحد التنبيه.', 'Inventory is empty. Press "+ Add" with the item, quantity and alert level.'],
+  orders: ['لا توجد طلبات أو شحنات. اضغط "+ إضافة" واختر العميل والحالة.', 'No orders or shipments yet. Press "+ Add" and pick the customer and status.'],
+  apps: ['لا توجد استمارات جديدة. تظهر هنا عندما يملأ العميل رابط النموذج.', 'No submissions yet. They appear here when a customer fills the form link.'],
+  changes: ['لا توجد طلبات تعديل. تظهر عندما يعدّل العميل بياناته من حسابه، وتُطبَّق بعد موافقتك.', 'No edit requests. They appear when a customer edits their data and apply after you approve.'],
+  users: ['لا توجد حسابات بعد. تظهر فور تسجيل أي شخص في الموقع.', 'No accounts yet. They appear when someone signs up.'],
+  activity: ['السجل فارغ. يسجل عمليات الدخول والتعديلات والموافقات.', 'The log is empty. It records sign-ins, edits and approvals.'] };
 const Empty = ({ k, ar }) => <p className="empty">{(HELP[k] || ['لا توجد بيانات حتى الآن.', 'Nothing here yet.'])[ar ? 0 : 1]}</p>;
 const hit = (r, q) => !q || JSON.stringify({ ...r, file: 0 }).toLowerCase().includes(q.trim().toLowerCase());
 const Srch = ({ q, set, ar }) => <input className="srch" type="search" value={q} onChange={(e) => set(e.target.value)} placeholder={ar ? 'بحث' : 'Search'} aria-label="search" />;
@@ -157,12 +157,12 @@ function Changes({ t }) {
   const approve = async (r, c) => { if (r.kind === 'new' && !c) await S.add('customers', { ...r.fields, email: r.email, no: nextNo() }); else await S.update('customers', c.id, r.fields); await S.update('changes', r.id, { status: 'approved', decidedAt: Date.now() }); };
   const reject = (r) => S.update('changes', r.id, { status: 'rejected', decidedAt: Date.now() });
   return <section>
-    <p className="hint">{ar ? 'تعديلات العملاء على بياناتهم. بتتطبق بس لما توافق عليها.' : 'Customer edits to their own details. Applied only when you approve.'}</p>
+    <p className="hint">{ar ? 'تعديلات العملاء على بياناتهم. تُطبَّق فقط بعد موافقتك عليها.' : 'Customer edits to their own details. Applied only when you approve.'}</p>
     {sorted.length === 0 && <Empty k="changes" ar={t.a.qty !== 'Quantity'} />}
     <div className="list">{sorted.map((r) => { const c = find(r); return <div className="item" key={r.id}>
       <div className="cells"><span><b>{r.email}</b> {r.status === 'pending' && <span className="badge">{ar ? 'جديد' : 'new'}</span>}</span><span>{fdt(r.createdAt, ar)}</span><span>{r.kind === 'new' ? (ar ? 'تسجيل عميل جديد' : 'New registration') : (ar ? 'تعديل' : 'Edit')} · {r.status === 'approved' ? (ar ? 'تمت الموافقة' : 'Approved') : r.status === 'rejected' ? (ar ? 'مرفوض' : 'Rejected') : ''}</span></div>
       <div style={{ width: '100%' }}>{Object.entries(r.fields || {}).map(([k, v]) => <p key={k} style={{ margin: '4px 0' }}><b>{lab[k] || k}:</b> {r.kind === 'new' && !c ? <b>{v}</b> : <><s>{c ? (c[k] || '-') : '?'}</s> → <b>{v}</b></>}</p>)}
-        {!c && r.kind !== 'new' && <p className="err">{ar ? 'مفيش عميل مسجل بالإيميل ده في قائمة العملاء.' : 'No customer on file with this email.'}</p>}</div>
+        {!c && r.kind !== 'new' && <p className="err">{ar ? 'لا يوجد عميل مسجل بهذا البريد الإلكتروني في قائمة العملاء.' : 'No customer on file with this email.'}</p>}</div>
       {r.status === 'pending' && <div className="acts">{(c || r.kind === 'new') && <button onClick={() => approve(r, c)}>{ar ? 'موافقة' : 'Approve'}</button>}<button onClick={() => reject(r)}>{ar ? 'رفض' : 'Reject'}</button></div>}
     </div>; })}</div>
   </section>;
@@ -172,14 +172,14 @@ function Users({ t }) {
   const ar = t.a.qty !== 'Quantity';
   const [msg, setMsg] = useState('');
   const sorted = [...rows].sort((p, q) => (q.lastLoginAt || 0) - (p.lastLoginAt || 0));
-  const reset = async (e) => { try { await S.account.reset(e); setMsg((ar ? 'تم إرسال رابط تغيير كلمة المرور إلى ' : 'Password reset link sent to ') + e); S.logAct('reset_link', e); } catch { setMsg(ar ? 'حصل خطأ' : 'Error'); } };
+  const reset = async (e) => { try { await S.account.reset(e); setMsg((ar ? 'تم إرسال رابط تغيير كلمة المرور إلى ' : 'Password reset link sent to ') + e); S.logAct('reset_link', e); } catch { setMsg(ar ? 'حدث خطأ' : 'Error'); } };
   return <section>
-    <p className="hint">{ar ? 'كلمات المرور مش بتتشاف لأي حد. لو عميل نسي كلمته، ابعتله رابط تغيير على إيميله.' : 'Passwords are never visible to anyone. If a customer forgot theirs, send a reset link to their email.'}</p>
+    <p className="hint">{ar ? 'كلمات المرور لا يمكن لأحد الاطلاع عليها. إذا نسي العميل كلمة المرور، أرسل إليه رابط تغييرها على بريده الإلكتروني.' : 'Passwords are never visible to anyone. If a customer forgot theirs, send a reset link to their email.'}</p>
     {msg && <p className="hint"><b>{msg}</b></p>}
     {sorted.length === 0 && <Empty k="users" ar={t.a.qty !== 'Quantity'} />}
     <div className="list">{sorted.map((u) => <div className="item" key={u.id}>
       <div className="cells"><span><b>{u.name || '-'}</b></span><span>{u.email}</span><span>{u.provider}</span><span>{ar ? 'آخر دخول: ' : 'Last: '}{fdt(u.lastLoginAt, ar)}</span></div>
-      <div className="cells"><span>{ar ? 'تاريخ التسجيل: ' : 'Signed up: '}{u.createdAt ? fdt(u.createdAt, ar) : '-'}</span><span>{ar ? 'الجهاز: ' : 'Device: '}{u.device ? (ar ? ({ phone: 'موبايل', tablet: 'تابلت', computer: 'كمبيوتر' }[u.device] || u.device) : u.device) : '-'}</span><span>{ar ? 'اللغة: ' : 'Language: '}{u.lang || '-'}</span><span>{ar ? 'التوقيت: ' : 'Timezone: '}{u.tz || '-'}</span></div>
+      <div className="cells"><span>{ar ? 'تاريخ التسجيل: ' : 'Signed up: '}{u.createdAt ? fdt(u.createdAt, ar) : '-'}</span><span>{ar ? 'الجهاز: ' : 'Device: '}{u.device ? (ar ? ({ phone: 'هاتف محمول', tablet: 'جهاز لوحي', computer: 'كمبيوتر' }[u.device] || u.device) : u.device) : '-'}</span><span>{ar ? 'اللغة: ' : 'Language: '}{u.lang || '-'}</span><span>{ar ? 'التوقيت: ' : 'Timezone: '}{u.tz || '-'}</span></div>
       <div className="acts">{u.provider === 'email' && <button onClick={() => reset(u.email)}>{ar ? 'إرسال رابط تغيير كلمة المرور' : 'Send password reset'}</button>}</div>
     </div>)}</div>
   </section>;
@@ -192,7 +192,7 @@ function Activity({ t }) {
   const nm = (x) => (L[x] ? L[x][ar ? 0 : 1] : x);
   const f = [...rows].sort((p, r) => (r.at || 0) - (p.at || 0)).filter((r) => !q || (r.email || '').includes(q.toLowerCase())).slice(0, 300);
   return <section>
-    <input placeholder={ar ? 'ابحث بالإيميل' : 'Filter by email'} dir="ltr" value={q} onChange={(e) => setQ(e.target.value)} style={{ maxWidth: 320 }} />
+    <input placeholder={ar ? 'ابحث بالبريد الإلكتروني' : 'Filter by email'} dir="ltr" value={q} onChange={(e) => setQ(e.target.value)} style={{ maxWidth: 320 }} />
     {f.length === 0 && <Empty k="activity" ar={t.a.qty !== 'Quantity'} />}
     <div className="list">{f.map((r) => <div className="item" key={r.id}><div className="cells"><span>{fdt(r.at, ar)}</span><span>{r.email}</span><span><b>{nm(r.type)}</b></span><span>{r.info}</span></div></div>)}</div>
   </section>;
@@ -281,11 +281,11 @@ function PayForm({ t, init, cust, docs, pays, onSave, onCancel }) {
   const sum = Object.values(al).reduce((s, x) => s + num(x), 0);
   const left = num(v.amount) - sum;
   const auto = () => { let r = num(v.amount); const o = {}; [...invs].sort((p, q) => String(p.date).localeCompare(String(q.date))).forEach((d) => { const x = Math.max(0, Math.min(r, rem(d))); if (x > 0) { o[d.id] = Math.round(x * 100) / 100; r -= x; } }); setAl(o); };
-  const pick = async (e) => { const f = e.target.files[0]; if (!f) return; setErr(''); try { set('file', await fileToData(f)); } catch (x) { setErr(x.message === 'big' ? (ar ? 'ملف الـPDF كبير (الحد حوالي ٥٠٠ ك.ب). صوّر الإيصال كصورة.' : 'PDF too large (about 500 KB max). Use a photo of the receipt.') : (ar ? 'ارفع صورة أو PDF بس.' : 'Upload a photo or PDF only.')); } };
+  const pick = async (e) => { const f = e.target.files[0]; if (!f) return; setErr(''); try { set('file', await fileToData(f)); } catch (x) { setErr(x.message === 'big' ? (ar ? 'ملف PDF كبير (الحد الأقصى حوالي ٥٠٠ ك.ب). يرجى تصوير الإيصال كصورة.' : 'PDF too large (about 500 KB max). Use a photo of the receipt.') : (ar ? 'يمكن رفع صورة أو ملف PDF فقط.' : 'Upload a photo or PDF only.')); } };
   const submit = (e) => {
     e.preventDefault();
     if (left < -0.005) { setErr(ar ? 'مجموع التوزيع على الفواتير أكبر من مبلغ الدفعة.' : 'Allocated total is more than the payment amount.'); return; }
-    if (invs.length && sum <= 0 && !window.confirm(ar ? 'ما اخترتش أي فاتورة. تحفظ الدفعة كرصيد مقدم من غير ربط بفاتورة؟' : 'No invoice selected. Save as an advance payment?')) return;
+    if (invs.length && sum <= 0 && !window.confirm(ar ? 'لم تختر أي فاتورة. هل تريد حفظ الدفعة كرصيد مقدّم دون ربطها بفاتورة؟' : 'No invoice selected. Save as an advance payment?')) return;
     const alloc = Object.entries(al).filter(([, x]) => num(x) > 0).map(([docId, x]) => ({ docId, number: (docs.find((d) => d.id === docId) || {}).number || '', amount: num(x) }));
     onSave({ ...v, amount: num(v.amount), alloc });
   };
@@ -295,14 +295,14 @@ function PayForm({ t, init, cust, docs, pays, onSave, onCancel }) {
     <label>{t.a.date}<input type="date" value={v.date || ''} onChange={(e) => set('date', e.target.value)} required /></label>
     <label>{t.a.method}<select value={v.method || ''} onChange={(e) => set('method', e.target.value)}>{[['cash', t.a.cash], ['transfer', t.a.transfer], ['cheque', t.a.cheque]].map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
     {v.customerId && <div className="alloc">
-      <b>{ar ? 'الدفعة دي لأنهي فاتورة؟' : 'Apply this payment to which invoice?'}</b>
-      {invs.length === 0 && <p className="hint">{ar ? 'مفيش فواتير للعميل ده. هتتحفظ كرصيد مقدم.' : 'No invoices for this customer. It will be saved as an advance.'}</p>}
+      <b>{ar ? 'لأي فاتورة هذه الدفعة؟' : 'Apply this payment to which invoice?'}</b>
+      {invs.length === 0 && <p className="hint">{ar ? 'لا توجد فواتير لهذا العميل. ستُحفظ الدفعة كرصيد مقدّم.' : 'No invoices for this customer. It will be saved as an advance.'}</p>}
       {invs.map((d) => <div className="arow" key={d.id}><span><b>{d.number}</b> · {d.date}</span><span>{ar ? 'الإجمالي ' : 'Total '}{money(docTotals(d).total)}</span><span>{ar ? 'المتبقي ' : 'Remaining '}{money(rem(d))}</span>
-        <input type="number" step="any" min="0" placeholder={ar ? 'المبلغ على الفاتورة دي' : 'Amount on this invoice'} value={al[d.id] ?? ''} onChange={(e) => setAl({ ...al, [d.id]: e.target.value })} /></div>)}
-      {invs.length > 0 && <div className="arow"><button type="button" className="btn" onClick={auto}>{ar ? 'وزّع تلقائي (الأقدم الأول)' : 'Auto-split (oldest first)'}</button><span>{ar ? 'موزّع ' : 'Allocated '}{money(sum)}</span><span style={left < -0.005 ? { color: '#b00' } : null}>{ar ? 'غير موزّع ' : 'Unallocated '}{money(left)}</span></div>}
+        <input type="number" step="any" min="0" placeholder={ar ? 'المبلغ على هذه الفاتورة' : 'Amount on this invoice'} value={al[d.id] ?? ''} onChange={(e) => setAl({ ...al, [d.id]: e.target.value })} /></div>)}
+      {invs.length > 0 && <div className="arow"><button type="button" className="btn" onClick={auto}>{ar ? 'توزيع تلقائي (الأقدم أولا)' : 'Auto-split (oldest first)'}</button><span>{ar ? 'موزّع ' : 'Allocated '}{money(sum)}</span><span style={left < -0.005 ? { color: '#b00' } : null}>{ar ? 'غير موزّع ' : 'Unallocated '}{money(left)}</span></div>}
     </div>}
     <label>{ar ? 'إيصال / مرجع التحويل (صورة أو PDF)' : 'Receipt / transfer reference (photo or PDF)'}<input type="file" accept="image/*,application/pdf" onChange={pick} /></label>
-    {v.file && <p className="hint">{v.file.name} <button type="button" className="lnk" onClick={() => openFile(v.file)}>{ar ? 'عرض' : 'View'}</button> <button type="button" className="lnk" onClick={() => set('file', null)}>{ar ? 'شيل' : 'Remove'}</button></p>}
+    {v.file && <p className="hint">{v.file.name} <button type="button" className="lnk" onClick={() => openFile(v.file)}>{ar ? 'عرض' : 'View'}</button> <button type="button" className="lnk" onClick={() => set('file', null)}>{ar ? 'إزالة' : 'Remove'}</button></p>}
     <label>{t.a.notes}<input value={v.notes || ''} onChange={(e) => set('notes', e.target.value)} /></label>
     {err && <p className="hint"><b>{err}</b></p>}
     <div className="btns"><button className="btn gold" type="submit">{t.a.save}</button><button type="button" className="btn" onClick={onCancel}>{t.a.cancel}</button></div>
@@ -349,39 +349,39 @@ function Alerts({ t }) {
   const saveGrace = async () => { const v = Math.max(0, Math.round(num(g))); if (sets[0]) await S.update('settings', sets[0].id, { grace: v }); else await S.add('settings', { grace: v }); setG(null); };
   const items = docs.filter((d) => d.type === 'invoice' && d.due).map((d) => ({ d, rem: docTotals(d).total - paidOn(pays, d.id), n: dayDiff(d.due) })).filter((x) => x.rem > 0.005);
   const cat = (x) => (x.n < -grace ? 'late' : x.n < 0 ? 'grace' : x.n === 0 ? 'today' : x.n <= 3 ? 'soon' : null);
-  const L = { late: ar ? 'متأخرة' : 'Late', grace: ar ? 'فاتت وفي السماحية' : 'Past due, in grace', today: ar ? 'تستحق النهاردة' : 'Due today', soon: ar ? 'تستحق خلال ١-٣ أيام' : 'Due in 1-3 days' };
+  const L = { late: ar ? 'متأخرة' : 'Late', grace: ar ? 'فات موعدها وهي ضمن فترة السماح' : 'Past due, in grace', today: ar ? 'تستحق اليوم' : 'Due today', soon: ar ? 'تستحق خلال ١-٣ أيام' : 'Due in 1-3 days' };
   const order = ['late', 'grace', 'today', 'soon'];
   const rows = items.map((x) => ({ ...x, k: cat(x) })).filter((x) => x.k);
   const nodue = docs.filter((d) => d.type === 'invoice' && !d.due && docTotals(d).total - paidOn(pays, d.id) > 0.005).length;
   const byC = {}; rows.forEach((x) => { (byC[x.d.customerId] = byC[x.d.customerId] || []).push(x); });
   const ids = Object.keys(byC).sort((p, q) => Math.min(...byC[p].map((x) => order.indexOf(x.k))) - Math.min(...byC[q].map((x) => order.indexOf(x.k))));
   const line = (x) => ar
-    ? `فاتورة ${x.d.number} المتبقي ${money(x.rem)} جنيه، ${x.n < 0 ? `كان موعدها ${x.d.due} (متأخرة ${-x.n} يوم)` : x.n === 0 ? `موعدها النهاردة (${x.d.due})` : `موعدها ${x.d.due}`}`
+    ? `فاتورة ${x.d.number} المتبقي ${money(x.rem)} جنيه، ${x.n < 0 ? `كان موعدها ${x.d.due} (متأخرة ${-x.n} يوم)` : x.n === 0 ? `موعدها اليوم (${x.d.due})` : `موعدها ${x.d.due}`}`
     : `Invoice ${x.d.number}, remaining ${money(x.rem)} EGP, ${x.n < 0 ? `was due ${x.d.due} (${-x.n} days late)` : x.n === 0 ? `due today (${x.d.due})` : `due ${x.d.due}`}`;
   const compose = (c, list) => {
     const late = list.some((x) => x.k === 'late' || x.k === 'grace');
     const body = list.map(line).join('\n');
     return ar
-      ? `أهلاً ${c.name}،\n${late ? 'بنفيدكم إن الفواتير دي متأخرة السداد:' : 'تذكير ودي بمواعيد سداد الفواتير دي:'}\n${body}\nبرجاء السداد أو التواصل معنا لو في أي استفسار.\nشكراً، مليفيرا للكيماويات والمقاولات والتصدير`
+      ? `أهلاً ${c.name}،\n${late ? 'نفيدكم بأن الفواتير التالية متأخرة السداد:' : 'تذكير بمواعيد سداد الفواتير التالية:'}\n${body}\nيرجى السداد أو التواصل معنا عند وجود أي استفسار.\nشكراً لكم، مليفيرا للكيماويات والمقاولات والتصدير`
       : `Hello ${c.name},\n${late ? 'These invoices are overdue:' : 'A friendly reminder of these due dates:'}\n${body}\nPlease settle them or contact us if you have any question.\nThank you, Mellifera for Chemicals, Contracting and Export`;
   };
-  const sendIn = async () => { const c = cust.find((x) => x.id === draft.id); await S.add('notices', { customerEmail: S.normEmail(c.email), customerId: c.id, text: draft.text, ids: draft.docs }); S.logAct('reminder_in_app', c.name); setMsg(ar ? 'اتبعت الإشعار في حساب العميل.' : 'Notice sent to the customer account.'); setDraft(null); };
+  const sendIn = async () => { const c = cust.find((x) => x.id === draft.id); await S.add('notices', { customerEmail: S.normEmail(c.email), customerId: c.id, text: draft.text, ids: draft.docs }); S.logAct('reminder_in_app', c.name); setMsg(ar ? 'تم إرسال الإشعار إلى حساب العميل.' : 'Notice sent to the customer account.'); setDraft(null); };
   return <section>
-    <div className="toolbar"><span className="hint">{ar ? 'السماحية: ' : 'Grace: '}<b>{grace}</b> {ar ? 'يوم بعد تاريخ الاستحقاق قبل ما تعتبر متأخرة' : 'days after the due date before it counts as late'}</span>
-      {g === null ? <button className="btn" onClick={() => setG(String(grace))}>{ar ? 'تعديل السماحية' : 'Change'}</button> : <><input type="number" min="0" style={{ maxWidth: 90 }} value={g} onChange={(e) => setG(e.target.value)} /><button className="btn gold" onClick={saveGrace}>{t.a.save}</button><button className="btn" onClick={() => setG(null)}>{t.a.cancel}</button></>}</div>
-    {nodue > 0 && <p className="hint">{ar ? `${nodue} فاتورة عليها متبقي وملهاش تاريخ استحقاق، ما بتظهرش هنا. افتح الفاتورة وحط التاريخ.` : `${nodue} unpaid invoice(s) have no due date and are not shown. Add a due date.`}</p>}
+    <div className="toolbar"><span className="hint">{ar ? 'فترة السماح: ' : 'Grace: '}<b>{grace}</b> {ar ? 'يوم بعد تاريخ الاستحقاق قبل أن تُعدّ متأخرة' : 'days after the due date before it counts as late'}</span>
+      {g === null ? <button className="btn" onClick={() => setG(String(grace))}>{ar ? 'تعديل فترة السماح' : 'Change'}</button> : <><input type="number" min="0" style={{ maxWidth: 90 }} value={g} onChange={(e) => setG(e.target.value)} /><button className="btn gold" onClick={saveGrace}>{t.a.save}</button><button className="btn" onClick={() => setG(null)}>{t.a.cancel}</button></>}</div>
+    {nodue > 0 && <p className="hint">{ar ? `${nodue} فاتورة عليها مبلغ متبقٍ ولا تحمل تاريخ استحقاق، ولذلك لا تظهر هنا. افتح الفاتورة وأضف التاريخ.` : `${nodue} unpaid invoice(s) have no due date and are not shown. Add a due date.`}</p>}
     {msg && <p className="hint"><b>{msg}</b></p>}
-    {ids.length === 0 && <p className="empty">{ar ? 'مفيش فواتير مستحقة أو متأخرة دلوقتي.' : 'Nothing due or late right now.'}</p>}
+    {ids.length === 0 && <p className="empty">{ar ? 'لا توجد فواتير مستحقة أو متأخرة حاليا.' : 'Nothing due or late right now.'}</p>}
     <div className="list">{ids.map((id) => { const c = cust.find((x) => x.id === id) || { name: '-' }; const list = byC[id].sort((p, q) => p.n - q.n); return <div className="item" key={id}>
       <div className="cells"><span><b>{c.name}</b></span><span>{ar ? 'إجمالي المتبقي ' : 'Remaining '}<b>{money(list.reduce((s, x) => s + x.rem, 0))} {t.a.egp}</b></span></div>
       {list.map((x) => <div className="cells sub" key={x.d.id}><span>{x.d.number}</span><span>{ar ? 'الاستحقاق ' : 'Due '}{x.d.due}</span><span>{ar ? 'متبقي ' : 'Remaining '}{money(x.rem)}</span><span><b style={x.k === 'late' ? { color: '#b00' } : null}>{L[x.k]}{x.n < 0 ? ` (${-x.n} ${ar ? 'يوم' : 'd'})` : ''}</b></span></div>)}
       <div className="acts"><button onClick={() => { setMsg(''); setDraft({ id, text: compose(c, list), docs: list.map((x) => x.d.id) }); }}>{ar ? 'جهّز تذكير' : 'Prepare reminder'}</button></div>
       {draft && draft.id === id && <div className="alloc">
-        <b>{ar ? 'راجع النص وعدّله لو عايز، وبعدين اختار طريقة الإرسال. مفيش حاجة بتتبعت لوحدها.' : 'Review and edit the text, then choose how to send. Nothing is sent automatically.'}</b>
+        <b>{ar ? 'راجع النص وعدّله إن أردت، ثم اختر طريقة الإرسال. لا يُرسل أي شيء تلقائيا.' : 'Review and edit the text, then choose how to send. Nothing is sent automatically.'}</b>
         <textarea rows="7" value={draft.text} onChange={(e) => setDraft({ ...draft, text: e.target.value })} />
         <div className="acts">
-          {c.phone ? <a className="lnk" target="_blank" rel="noreferrer" onClick={() => S.logAct('reminder_wa', c.name)} href={waLink(c.phone, draft.text)}>{ar ? 'ابعت واتساب' : 'Send WhatsApp'}</a> : <span className="hint">{ar ? 'مفيش رقم للعميل' : 'No phone'}</span>}
-          {c.email ? <a className="lnk" onClick={() => S.logAct('reminder_mail', c.name)} href={`mailto:${c.email}?subject=${encodeURIComponent(ar ? 'تذكير بسداد فاتورة - مليفيرا' : 'Invoice reminder - Mellifera')}&body=${encodeURIComponent(draft.text)}`}>{ar ? 'ابعت إيميل' : 'Send email'}</a> : null}
+          {c.phone ? <a className="lnk" target="_blank" rel="noreferrer" onClick={() => S.logAct('reminder_wa', c.name)} href={waLink(c.phone, draft.text)}>{ar ? 'أرسل عبر واتساب' : 'Send WhatsApp'}</a> : <span className="hint">{ar ? 'لا يوجد رقم هاتف للعميل' : 'No phone'}</span>}
+          {c.email ? <a className="lnk" onClick={() => S.logAct('reminder_mail', c.name)} href={`mailto:${c.email}?subject=${encodeURIComponent(ar ? 'تذكير بسداد فاتورة - مليفيرا' : 'Invoice reminder - Mellifera')}&body=${encodeURIComponent(draft.text)}`}>{ar ? 'أرسل عبر البريد الإلكتروني' : 'Send email'}</a> : null}
           {c.email ? <button onClick={sendIn}>{ar ? 'إشعار في حساب العميل' : 'Notice in customer account'}</button> : null}
           <button onClick={() => setDraft(null)}>{t.a.cancel}</button>
         </div></div>}
@@ -400,7 +400,7 @@ function Orders({ t }) {
     const c = cmap(r.customerId); const st = t.a.st[r.status] || r.status;
     if (!c.phone) return null;
     if (r.sentStatus === r.status && r.sentAt) return <span className="hint">{ar ? 'تم الإرسال في ' : 'Sent on '}{new Date(r.sentAt).toLocaleString(ar ? 'ar-EG' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</span>;
-    const extra = r.status === 'notreceived' ? (ar ? ' برجاء التواصل معنا لمعرفة السبب.' : ' Please contact us to find out the reason.') : '';
+    const extra = r.status === 'notreceived' ? (ar ? ' يرجى التواصل معنا لمعرفة السبب.' : ' Please contact us to find out the reason.') : '';
     return <a className="lnk" target="_blank" rel="noreferrer" onClick={() => { S.update('orders', r.id, { sentStatus: r.status, sentAt: Date.now() }); }} href={waLink(c.phone, t.a.statusText(c.name, kl(r.kind), r.no || '', r.desc || '', st) + extra)}>{t.a.sendStatus}</a>;
   };
   return <Crud t={t} name="orders" prep={prep} hay={(r) => cmap(r.customerId).name || ''}
@@ -412,7 +412,7 @@ function Orders({ t }) {
       : r[c]} />;
 }
 
-const UNITS = [['kg', 'كجم', 'kg'], ['ton', 'طن', 'ton'], ['sack', 'شكارة', 'sack'], ['l', 'لتر', 'L'], ['m3', 'متر مكعب', 'm³'], ['jerry3', 'جركن ٣ لتر', 'jerrycan 3 L'], ['jerry5', 'جركن ٥ لتر', 'jerrycan 5 L'], ['jerry20', 'جركن ٢٠ لتر', 'jerrycan 20 L'], ['jerry25', 'جركن ٢٥ لتر', 'jerrycan 25 L'], ['bottle1', 'زجاجة ١ لتر', 'bottle 1 L']];
+const UNITS = [['kg', 'كجم', 'kg'], ['ton', 'طن', 'ton'], ['sack', 'كيس', 'sack'], ['l', 'لتر', 'L'], ['m3', 'متر مكعب', 'm³'], ['jerry3', 'عبوة ٣ لتر', 'jerrycan 3 L'], ['jerry5', 'عبوة ٥ لتر', 'jerrycan 5 L'], ['jerry20', 'عبوة ٢٠ لتر', 'jerrycan 20 L'], ['jerry25', 'عبوة ٢٥ لتر', 'jerrycan 25 L'], ['bottle1', 'زجاجة ١ لتر', 'bottle 1 L']];
 const unitLbl = (t, u) => { const r = UNITS.find((x) => x[0] === u); return r ? (t.a.qty === 'Quantity' ? r[2] : r[1]) : ''; };
 const PRODUCT_NAMES = (en) => P[en ? 'en' : 'ar'].items.map((x) => x.n);
 
@@ -452,7 +452,7 @@ function Docs({ t }) {
       <More>
         <button onClick={() => setView(d)}>{t.a.print}</button>
         <SendBtns t={t} d={d} c={cust.find((c) => c.id === d.customerId)} />
-        {lt && (cust.find((c) => c.id === d.customerId) || {}).phone ? <a className="lnk" target="_blank" rel="noreferrer" href={waLink(cust.find((c) => c.id === d.customerId).phone, ar ? `السلام عليكم ${nm(d.customerId)}، تذكير ودي بخصوص الفاتورة ${d.number} بقيمة ${money(docTotals(d).total)} ج.م. المتبقي ${money(rm)} ج.م وكان موعد السداد ${d.due}. لو تم السداد برجاء إرسال الإيصال. شكرا، مليفيرا.` : `Hello ${nm(d.customerId)}, a friendly reminder about invoice ${d.number} (${money(docTotals(d).total)} EGP). Remaining ${money(rm)} EGP, due ${d.due}. If already paid, please send the receipt. Thank you, Mellifera.`)}>{ar ? 'تذكير بالسداد' : 'Payment reminder'}</a> : null}
+        {lt && (cust.find((c) => c.id === d.customerId) || {}).phone ? <a className="lnk" target="_blank" rel="noreferrer" href={waLink(cust.find((c) => c.id === d.customerId).phone, ar ? `السلام عليكم ${nm(d.customerId)}، تذكير بخصوص الفاتورة ${d.number} بقيمة ${money(docTotals(d).total)} ج.م. المتبقي ${money(rm)} ج.م وكان موعد السداد ${d.due}. في حال تم السداد، يرجى إرسال الإيصال. شكرا، مليفيرا.` : `Hello ${nm(d.customerId)}, a friendly reminder about invoice ${d.number} (${money(docTotals(d).total)} EGP). Remaining ${money(rm)} EGP, due ${d.due}. If already paid, please send the receipt. Thank you, Mellifera.`)}>{ar ? 'تذكير بالسداد' : 'Payment reminder'}</a> : null}
         {d.type === 'quote' && <button onClick={() => toInvoice(d)}>{t.a.toInvoice}</button>}
         <button onClick={() => setEdit(d)}>{t.a.edit}</button><button onClick={() => del(d.id)}>{t.a.del}</button>
       </More>
@@ -652,7 +652,7 @@ function CustProfile({ t, c, onBack, onEdit, onDel }) {
       <h3 style={{ margin: 0 }}>{c.name} <span className="hint">{c.no}</span></h3>
       <div className="cells"><span>{t.a.phone}: {c.phone || '-'}</span><span>{t.a.email2}: {c.email || '-'}</span><span>{t.a.address}: {c.address || '-'}</span></div>
       {(c.pref || c.bestTime || c.interests || c.notes) && <div className="cells">{c.pref && <span>{t.a.pref}: {c.pref}</span>}{c.bestTime && <span>{t.a.bestTime}: {c.bestTime}</span>}{c.interests && <span>{t.a.interests}: {c.interests}</span>}{c.notes && <span>{t.a.notes}: {c.notes}</span>}</div>}
-      <div className="cells">{c.phone && <a className="lnk" target="_blank" rel="noreferrer" href={waLink(c.phone, '')}>WhatsApp</a>}{c.email && <a className="lnk" href={`mailto:${c.email}`}>{ar ? 'إيميل' : 'Email'}</a>}</div>
+      <div className="cells">{c.phone && <a className="lnk" target="_blank" rel="noreferrer" href={waLink(c.phone, '')}>WhatsApp</a>}{c.email && <a className="lnk" href={`mailto:${c.email}`}>{ar ? 'بريد إلكتروني' : 'Email'}</a>}</div>
     </div>
     <div className="stats">{[[ar ? 'إجمالي الفواتير' : 'Invoiced', money(tot)], [ar ? 'إجمالي المدفوع' : 'Paid', money(paid)], [tot - paid < -0.005 ? (ar ? 'رصيد العميل' : 'Customer credit') : (ar ? 'المتبقي' : 'Remaining'), money(Math.abs(tot - paid))], [ar ? 'فواتير متأخرة' : 'Late invoices', late.length]].map(([k, v]) => <div className="stat" key={k}><span>{k}</span><b>{v}</b></div>)}</div>
     {late.length > 0 && <><h3>{ar ? 'فواتير متأخرة' : 'Late invoices'}</h3><div className="list">{late.map((d) => <div className="item" key={d.id}><div className="cells"><span><b>{d.number}</b></span><span>{ar ? 'الاستحقاق ' : 'Due '}{d.due}</span><span style={{ color: '#b00' }}>{ar ? 'متأخرة ' : 'Late '}{-dayDiff(d.due)} {ar ? 'يوم' : 'd'}</span><span>{ar ? 'متبقي ' : 'Remaining '}{money(docTotals(d).total - paidOn(pays, d.id))}</span></div></div>)}</div></>}
@@ -696,7 +696,7 @@ function Customers({ t }) {
   const del = async (id) => { if (window.confirm(t.a.confirmDel)) await S.remove('customers', id); };
   const Send = ({ c }) => <>
     {c.phone ? <a className="lnk" target="_blank" rel="noreferrer" href={waLink(c.phone, t.a.welcomeText(c.name, c.no || ''))}>{t.a.welcome}</a> : null}
-    {c.phone ? <a className="lnk" target="_blank" rel="noreferrer" href={waLink(c.phone, TT.ar.a.formText(c.name, formUrl(c.id, 'ar')))}>رابط الفورم (عربي)</a> : null}{c.phone ? <a className="lnk" target="_blank" rel="noreferrer" href={waLink(c.phone, t.a.formText(c.name, formUrl(c.id)))}>{t.a.formLink}</a> : null}
+    {c.phone ? <a className="lnk" target="_blank" rel="noreferrer" href={waLink(c.phone, TT.ar.a.formText(c.name, formUrl(c.id, 'ar')))}>رابط النموذج (عربي)</a> : null}{c.phone ? <a className="lnk" target="_blank" rel="noreferrer" href={waLink(c.phone, t.a.formText(c.name, formUrl(c.id)))}>{t.a.formLink}</a> : null}
     {c.phone ? <a className="lnk" target="_blank" rel="noreferrer" href={waLink(c.phone, TT.en.a.formText(c.name, formUrl(c.id, 'en')))}>Form link (EN)</a> : null}
   </>;
   const arc = t.a.qty !== 'Quantity';

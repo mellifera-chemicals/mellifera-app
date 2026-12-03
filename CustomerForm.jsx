@@ -16,7 +16,7 @@ export function CustomerForm({ id, lang, t, theme, toggleLang, toggleTheme }) {
   const names = P[lang].items.map((x) => x.n);
   const toggle = (n) => setSel(sel.includes(n) ? sel.filter((x) => x !== n) : [...sel, n]);
   const summary = () => (lang === 'ar'
-    ? `تم ملء بيانات العميل: ${v.name}\nوسيلة التواصل: ${v.pref === 'whatsapp' ? 'واتساب' : v.pref === 'phone' ? 'مكالمة' : 'إيميل'}\nأفضل وقت: ${v.bestTime || '-'}\nالمنتجات: ${sel.join('، ') || '-'}\nالعنوان: ${v.address || '-'}\nملاحظات: ${v.notes || '-'}`
+    ? `تم ملء بيانات العميل: ${v.name}\nوسيلة التواصل: ${v.pref === 'whatsapp' ? 'واتساب' : v.pref === 'phone' ? 'مكالمة' : 'بريد إلكتروني'}\nأفضل وقت: ${v.bestTime || '-'}\nالمنتجات: ${sel.join('، ') || '-'}\nالعنوان: ${v.address || '-'}\nملاحظات: ${v.notes || '-'}`
     : `Customer details filled in: ${v.name}\nPreferred contact: ${v.pref}\nBest time: ${v.bestTime || '-'}\nProducts: ${sel.join(', ') || '-'}\nAddress: ${v.address || '-'}\nNotes: ${v.notes || '-'}`);
   const submit = async (e) => {
     e.preventDefault(); setState('');

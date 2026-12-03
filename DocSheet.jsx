@@ -6,7 +6,7 @@ const num = (v) => Number(v) || 0;
 const money = (v) => num(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const L = {
-  ar: { quote: 'عرض سعر', invoice: 'فاتورة', no: (ty) => (ty === 'invoice' ? 'رقم الفاتورة' : 'رقم العرض'), date: 'التاريخ', to: 'السادة', addr: 'العنوان', tel: 'التليفون',
+  ar: { quote: 'عرض سعر', invoice: 'فاتورة', no: (ty) => (ty === 'invoice' ? 'رقم الفاتورة' : 'رقم العرض'), date: 'التاريخ', to: 'السادة', addr: 'العنوان', tel: 'الهاتف',
     cols: ['م', 'البيان', 'الوحدة', 'الكمية', 'سعر الوحدة', 'الإجمالي'], sub: 'الإجمالي قبل الضريبة', vat: (p) => `ضريبة القيمة المضافة ${p}٪`, grand: 'الإجمالي النهائي (ج.م)',
     note: 'السعر غير شامل التوصيل، وتُحسب تكلفة التوصيل بشكل إضافي.', foot1: 'مليفيرا للكيماويات والمقاولات والتصدير  |  س.ت: 170  |  الرقم الضريبي: 774180846', foot2: '١٢ شارع ليلى الأروادي، القليوبية، مصر  |  هاتف: 01122058481' },
   en: { quote: 'QUOTATION', invoice: 'INVOICE', no: (ty) => (ty === 'invoice' ? 'Invoice No.' : 'Quotation No.'), date: 'Date', to: 'To', addr: 'Address', tel: 'Tel',

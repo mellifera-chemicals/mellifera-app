@@ -40,12 +40,12 @@ export function ContentEditor({ t }) {
   const save = async () => {
     setBusy(true); setMsg('');
     const json = JSON.stringify(c);
-    if (json.length > 900000) { setMsg(ar ? 'الحجم كبير، قلل عدد الصور المرفوعة' : 'Too large, remove some uploaded photos'); setBusy(false); return; }
-    try { await setDocument('site', 'content', { json, updatedAt: Date.now() }); setC(c); setMsg(ar ? 'تم الحفظ. التغيير ظاهر للعملاء خلال دقيقة.' : 'Saved. Visible to customers within a minute.'); }
-    catch { setMsg(ar ? 'فشل الحفظ. تأكد أنك مسجل دخول.' : 'Save failed. Make sure you are signed in.'); }
+    if (json.length > 900000) { setMsg(ar ? 'الحجم كبير، يرجى تقليل عدد الصور المرفوعة' : 'Too large, remove some uploaded photos'); setBusy(false); return; }
+    try { await setDocument('site', 'content', { json, updatedAt: Date.now() }); setC(c); setMsg(ar ? 'تم الحفظ. سيظهر التغيير للعملاء خلال دقيقة.' : 'Saved. Visible to customers within a minute.'); }
+    catch { setMsg(ar ? 'تعذر الحفظ. تأكد من تسجيل الدخول.' : 'Save failed. Make sure you are signed in.'); }
     setBusy(false);
   };
-  const L = ar ? { texts: 'نصوص الموقع', intro: 'مقدمة الصفحة الرئيسية', a1: 'عن الشركة: فقرة ١', a2: 'عن الشركة: فقرة ٢', terms: 'سطور الشروط (كل سطر في سطر)', prods: 'المنتجات', name: 'الاسم', desc: 'الوصف', uses: 'الاستخدامات', pack: 'العبوات', price: 'السعر (نص يظهر للعميل)', hide: 'إخفاء من الموقع', photo: 'رفع صورة', rm: 'إرجاع الصورة الأصلية', save: 'حفظ ونشر', hint: 'اترك أي خانة فاضية لتبقى القيمة الأصلية.' }
+  const L = ar ? { texts: 'نصوص الموقع', intro: 'مقدمة الصفحة الرئيسية', a1: 'عن الشركة: فقرة ١', a2: 'عن الشركة: فقرة ٢', terms: 'سطور الشروط (كل شرط في سطر)', prods: 'المنتجات', name: 'الاسم', desc: 'الوصف', uses: 'الاستخدامات', pack: 'العبوات', price: 'السعر (نص يظهر للعميل)', hide: 'إخفاء من الموقع', photo: 'رفع صورة', rm: 'إرجاع الصورة الأصلية', save: 'حفظ ونشر', hint: 'اترك أي خانة فارغة لتبقى القيمة الأصلية.' }
     : { texts: 'Site texts', intro: 'Home page intro', a1: 'About: paragraph 1', a2: 'About: paragraph 2', terms: 'Terms lines (one per line)', prods: 'Products', name: 'Name', desc: 'Description', uses: 'Uses', pack: 'Packaging', price: 'Price (text shown to customers)', hide: 'Hide from the site', photo: 'Upload photo', rm: 'Restore original photo', save: 'Save and publish', hint: 'Leave a field empty to keep the original value.' };
   const Two = ({ k, label, area }) => <div className="two">{['ar', 'en'].map((l) => <label key={l}>{label} ({l === 'ar' ? 'عربي' : 'EN'})
     {area ? <textarea rows="3" dir={l === 'ar' ? 'rtl' : 'ltr'} placeholder={l === 'ar' ? S.ar[k] : S.en[k]} value={txt(l, k)} onChange={(e) => setTxt(l, k, e.target.value)} />
@@ -58,7 +58,7 @@ export function ContentEditor({ t }) {
       <div className="two">{['ar', 'en'].map((l) => <label key={l}>{L.a2} ({l === 'ar' ? 'عربي' : 'EN'})<textarea rows="3" dir={l === 'ar' ? 'rtl' : 'ltr'} placeholder={S[l].about[1]} value={txt(l, 'about2')} onChange={(e) => setTxt(l, 'about2', e.target.value)} /></label>)}</div>
       <div className="two">{['ar', 'en'].map((l) => <label key={l}>{L.terms} ({l === 'ar' ? 'عربي' : 'EN'})<textarea rows="4" dir={l === 'ar' ? 'rtl' : 'ltr'} value={txt(l, 'terms')} onChange={(e) => setTxt(l, 'terms', e.target.value)} /></label>)}</div>
     </div>
-    <div className="box"><h3>{ar ? 'روابط التواصل (الأزرار العائمة على الموبايل)' : 'Contact links (floating buttons on phones)'}</h3>
+    <div className="box"><h3>{ar ? 'روابط التواصل (الأزرار العائمة على الهاتف المحمول)' : 'Contact links (floating buttons on phones)'}</h3>
       {[['facebook', 'Facebook'], ['instagram', 'Instagram'], ['email', 'Email']].map(([k, lab]) => <label key={k}>{lab}
         <input dir="ltr" placeholder={k === 'facebook' ? 'https://www.facebook.com/...' : k === 'instagram' ? 'https://www.instagram.com/melliferachemicals/' : 'melliferachemicals@gmail.com'} value={(c.links && c.links[k]) || ''} onChange={(ev) => setCs({ ...c, links: { ...(c.links || {}), [k]: ev.target.value } })} /></label>)}
     </div>
