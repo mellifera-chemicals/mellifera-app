@@ -1,4 +1,5 @@
 import { firebaseConfig, ownerEmail } from './firebase-config';
+import { take, LIMITS, noAccount, emailTaken } from './auth-guard';
 
 export const DEMO = !firebaseConfig;
 const listeners = new Set();
@@ -92,20 +93,52 @@ async function afterSignIn(u, isNew) {
     await logAct(isNew ? 'signup' : 'login', provName(u));
   } catch { /* ignore */ }
 }
+// Counts the attempt or throws a "slow down" error the form can show.
+const guard = (pairs) => {
+  const r = take(pairs);
+  if (r.ok) return;
+  const e = new Error('too-many-requests');
+  e.code = 'app/too-many-requests';
+  e.retryAfter = r.retryAfter;
+  throw e;
+};
+
 export const account = {
   async whenReady() { return ready(); },
   user() { const u = WHO(); return u ? { uid: u.uid, email: norm(u.email), name: u.displayName || '', verified: !!u.emailVerified, provider: provName(u) } : null; },
   isOwner() { const u = WHO(); return !!u && norm(u.email) === norm(ownerEmail); },
-  async signIn(email, pass) { const { A, auth } = await loadFb(); const c = await A.signInWithEmailAndPassword(auth, email, pass); await afterSignIn(c.user, false); notify(); return c.user; },
+  async signIn(email, pass) {
+    const e = norm(email);
+    guard([['signin:' + e, LIMITS.signin]]);
+    const { A, auth } = await loadFb(); const c = await A.signInWithEmailAndPassword(auth, e, pass); await afterSignIn(c.user, false); notify(); return c.user;
+  },
+  // Returns { existing } and never says which case it was: an email that is
+  // already registered is reported exactly like a fresh sign-up, and the browser
+  // is left signed out either way, so the two outcomes look the same.
   async signUp(email, pass, name) {
-    const { A, auth } = await loadFb(); const c = await A.createUserWithEmailAndPassword(auth, email, pass);
-    if (name) await A.updateProfile(c.user, { displayName: name });
+    const e = norm(email);
+    guard([['signup:*', LIMITS.signup]]);
+    const { A, auth } = await loadFb();
+    let c;
+    try { c = await A.createUserWithEmailAndPassword(auth, e, pass); }
+    catch (err) { if (emailTaken(err && err.code)) return { existing: true }; throw err; }
+    if (name) { try { await A.updateProfile(c.user, { displayName: name }); } catch { /* ignore */ } }
     try { await A.sendEmailVerification(c.user); } catch { /* ignore */ }
-    await afterSignIn(c.user, true); notify(); return c.user;
+    await afterSignIn(c.user, true);
+    try { await A.signOut(auth); } catch { /* ignore */ }
+    notify(); return { existing: false };
   },
   async google() { const { A, auth } = await loadFb(); const c = await A.signInWithPopup(auth, new A.GoogleAuthProvider()); await afterSignIn(c.user, !!(c.user.metadata && c.user.metadata.creationTime === c.user.metadata.lastSignInTime)); notify(); return c.user; },
   async facebook() { const { A, auth } = await loadFb(); const c = await A.signInWithPopup(auth, new A.FacebookAuthProvider()); await afterSignIn(c.user, !!(c.user.metadata && c.user.metadata.creationTime === c.user.metadata.lastSignInTime)); notify(); return c.user; },
-  async reset(email) { const { A, auth } = await loadFb(); await A.sendPasswordResetEmail(auth, email); },
+  // Swallows "no account with this email" so the form cannot be used to check
+  // which emails are registered.
+  async reset(email) {
+    const e = norm(email);
+    guard([['reset:' + e, LIMITS.reset], ['reset:*', LIMITS.resetAll]]);
+    const { A, auth } = await loadFb();
+    try { await A.sendPasswordResetEmail(auth, e); }
+    catch (err) { if (!noAccount(err && err.code)) throw err; }
+  },
   async resendVerify() { const { A, auth } = await loadFb(); if (auth.currentUser) await A.sendEmailVerification(auth.currentUser); },
   async refreshToken() { const { auth } = await loadFb(); if (auth.currentUser) await auth.currentUser.getIdToken(true); },
   async refresh() { const { auth } = await loadFb(); if (auth.currentUser) { await auth.currentUser.reload(); await auth.currentUser.getIdToken(true); } notify(); },
