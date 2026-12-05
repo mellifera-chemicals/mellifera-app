@@ -34,7 +34,7 @@ export function App() {
     localStorage.setItem('mel_lang', lang); localStorage.setItem('mel_theme', theme);
   }, [lang, theme, t.dir]);
   useEffect(() => {
-    if (pmIdx != null) { const it = P[lang].items[pmIdx]; const en = P.en.items[pmIdx]; if (it) document.title = it.n + ' | ' + en.n + ' | مليفيرا'; }
+    if (pmIdx != null) { const ar = P.ar.items[pmIdx]; const en = P.en.items[pmIdx]; if (ar) document.title = ar.n + ' | ' + en.n + ' | مليفيرا'; }
     else if (!isAdmin && !fm) document.title = 'مليفيرا للكيماويات والمقاولات والتصدير | Mellifera Chemicals, Contracting & Export';
   });
   useEffect(() => {
