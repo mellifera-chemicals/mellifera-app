@@ -1,4 +1,5 @@
 import { firebaseConfig } from './firebase-config';
+import { appCheckToken } from './appcheck';
 import { P } from './products';
 import { S } from './site';
 
@@ -10,7 +11,8 @@ export const setC = (c) => { C = c; try { localStorage.setItem('mel_content', JS
 export async function loadContent() {
   if (!firebaseConfig) return false;
   try {
-    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents/site/content?key=${firebaseConfig.apiKey}`);
+    const tok = await appCheckToken();
+    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents/site/content?key=${firebaseConfig.apiKey}`, tok ? { headers: { 'X-Firebase-AppCheck': tok } } : undefined);
     if (!r.ok) return false;
     const j = await r.json();
     const s = j.fields && j.fields.json && j.fields.json.stringValue;

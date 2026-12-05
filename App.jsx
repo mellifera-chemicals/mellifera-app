@@ -44,13 +44,13 @@ export function App() {
   }, [pmIdx]);
   const ctrl = { lang, t, theme, toggleLang: () => setLang(lang === 'ar' ? 'en' : 'ar'), toggleTheme: () => setTheme(theme === 'light' ? 'dark' : 'light') };
   const isAdmin = hash.startsWith('#/admin');
-  const fm = hash.match(/^#\/form\/([A-Za-z0-9_-]{6,40})(?:\/(ar|en))?/);
-  const formLang = fm && fm[2];
+  const fm = hash.match(/^#\/form\/([A-Za-z0-9_-]{6,40})(?:\/([A-Za-z0-9_-]{16,80}))?(?:\/(ar|en))?/);
+  const formLang = fm && fm[3];
   useEffect(() => { if (formLang && formLang !== lang) setLang(formLang); }, [formLang]);
   return <div className="app">
     {DEMO && <div className="demo">{t.demo}</div>}
     <React.Suspense fallback={<div style={{ padding: 40, textAlign: 'center' }}>…</div>}>
-      {hash.startsWith('#/login') ? <AuthPage {...ctrl} /> : hash.startsWith('#/account') ? <AccountPage {...ctrl} /> : fm ? <CustomerForm id={fm[1]} {...ctrl} /> : pmIdx != null ? <Product idx={pmIdx} {...ctrl} /> : isAdmin ? <Admin {...ctrl} /> : <Public {...ctrl} />}
+      {hash.startsWith('#/login') ? <AuthPage {...ctrl} /> : hash.startsWith('#/account') ? <AccountPage {...ctrl} /> : fm ? <CustomerForm id={fm[1]} token={fm[2] || ''} {...ctrl} /> : pmIdx != null ? <Product idx={pmIdx} {...ctrl} /> : isAdmin ? <Admin {...ctrl} /> : <Public {...ctrl} />}
     </React.Suspense>
   </div>;
 }

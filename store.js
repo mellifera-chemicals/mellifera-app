@@ -1,4 +1,5 @@
 import { firebaseConfig, ownerEmail } from './firebase-config';
+import { fbApp, appCheckToken } from './appcheck';
 import { take, LIMITS, noAccount, emailTaken } from './auth-guard';
 
 export const DEMO = !firebaseConfig;
@@ -27,10 +28,11 @@ const demo = {
 let fb = null;
 async function loadFb() {
   if (fb) return fb;
-  const { initializeApp } = await import('firebase/app');
   const A = await import('firebase/auth');
   const F = await import('firebase/firestore');
-  const app = initializeApp(firebaseConfig);
+  const app = await fbApp();
+  // App Check must be live before the first Firestore call, or every request is refused.
+  await appCheckToken();
   const auth = A.getAuth(app);
   const db = F.getFirestore(app);
   fb = { A, F, auth, db };
@@ -51,7 +53,7 @@ const cloud = {
   async list(c) {
     const { F, db } = await loadFb();
     const snap = await F.getDocs(F.query(F.collection(db, c), F.orderBy(c === 'activity' ? 'at' : 'createdAt', 'desc')));
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    return snap.docs.map((d) => ({ id: d.id, ...flat(d.data()) }));
   },
   async add(c, row) {
     const { F, db } = await loadFb();
@@ -64,12 +66,18 @@ const cloud = {
   async listWhere(c, field, value) {
     const { F, db } = await loadFb();
     const snap = await F.getDocs(F.query(F.collection(db, c), F.where(field, '==', value)));
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    return snap.docs.map((d) => ({ id: d.id, ...flat(d.data()) }));
   },
   async set(c, id, data) { const { F, db } = await loadFb(); await F.setDoc(F.doc(db, c, id), data); },
 };
 
 const be = DEMO ? demo : cloud;
+// Firestore returns server timestamps as Timestamp objects; the screens expect numbers.
+const flat = (row) => {
+  const o = {};
+  for (const k of Object.keys(row)) { const v = row[k]; o[k] = v && typeof v.toMillis === 'function' ? v.toMillis() : v; }
+  return o;
+};
 const norm = (e) => String(e || '').trim().toLowerCase();
 export const normEmail = norm;
 const SILENT = ['activity', 'users'];
@@ -78,7 +86,7 @@ export async function logAct(type, info) {
   if (DEMO) return;
   try {
     const { F, db } = await loadFb(); const u = WHO(); if (!u) return;
-    await F.addDoc(F.collection(db, 'activity'), { uid: u.uid, email: norm(u.email), type: String(type).slice(0, 40), info: String(info || '').slice(0, 200), at: Date.now() });
+    await F.addDoc(F.collection(db, 'activity'), { uid: u.uid, email: norm(u.email), type: String(type).slice(0, 40), info: String(info || '').slice(0, 200), at: F.serverTimestamp() });
   } catch { /* logging must never block the user */ }
 }
 // ---------- accounts (Firebase Authentication) ----------
@@ -161,9 +169,17 @@ export function quoteReq(rec) {
     const prods = (Array.isArray(rec.products) ? rec.products : []).slice(0, 30).map((x) => clip(x, 120));
     const row = { kind: clip(rec.kind, 20), products: prods, name: clip(rec.name, 100), phone: clip(rec.phone, 40), message: clip(rec.message, 1900), lang: clip(rec.lang, 4), status: 'new', createdAt: Date.now() };
     if (DEMO) { demo.add('quoteRequests', row); return; }
+    // Sent as a plain request with an App Check token so it stays fire-and-forget (it must
+    // never delay the WhatsApp tab) and the public pages never download the Firestore SDK.
     const str = (v) => ({ stringValue: v });
     const fields = { kind: str(row.kind), products: { arrayValue: { values: prods.map(str) } }, name: str(row.name), phone: str(row.phone), message: str(row.message), lang: str(row.lang), status: str('new'), createdAt: { integerValue: String(row.createdAt) } };
-    fetch('https://firestore.googleapis.com/v1/projects/' + firebaseConfig.projectId + '/databases/(default)/documents/quoteRequests?key=' + firebaseConfig.apiKey, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields }) }).catch(() => {});
+    const url = 'https://firestore.googleapis.com/v1/projects/' + firebaseConfig.projectId + '/databases/(default)/documents/quoteRequests?key=' + firebaseConfig.apiKey;
+    appCheckToken().then((tok) => fetch(url, { method: 'POST', keepalive: true, headers: tok ? { 'Content-Type': 'application/json', 'X-Firebase-AppCheck': tok } : { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields }) })).catch(() => {});
   } catch { /* recording must never block the visitor */ }
 }
 export const setDocument = (c, id, d) => be.set(c, id, d);
+export async function getDocData(c, id) {
+  const { F, db } = await loadFb();
+  const snap = await F.getDoc(F.doc(db, c, id));
+  return snap.exists() ? flat(snap.data()) : null;
+}

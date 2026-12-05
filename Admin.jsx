@@ -10,7 +10,25 @@ import { StatementSheet } from './Statement';
 
 const waNum = (p) => { const d = String(p || '').replace(/\D/g, ''); if (!d) return ''; if (d.startsWith('20')) return d; if (d.startsWith('0')) return '2' + d; return d; };
 const waLink = (p, text) => `https://wa.me/${waNum(p)}?text=${encodeURIComponent(text)}`;
-const formUrl = (id, l) => `${window.location.origin}${window.location.pathname}#/form/${id}${l ? '/' + l : ''}`;
+// The form link carries the customer's own random token; the database rules accept a
+// submission only when the token matches that customer.
+const formUrl = (id, token, l) => `${window.location.origin}${window.location.pathname}#/form/${id}${token ? '/' + token : ''}${l ? '/' + l : ''}`;
+const newToken = () => { const b = new Uint8Array(18); if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(b); else for (let i = 0; i < b.length; i++) b[i] = Math.floor(Math.random() * 256); return Array.from(b, (x) => ('0' + x.toString(16)).slice(-2)).join(''); };
+// A record written by someone else may hold anything. Never hand a raw value to React.
+const txt = (v) => (v == null ? '' : typeof v === 'object' ? JSON.stringify(v).slice(0, 200) : String(v));
+
+class TabBoundary extends React.Component {
+  constructor(p) { super(p); this.state = { err: false }; }
+  static getDerivedStateFromError() { return { err: true }; }
+  render() {
+    if (!this.state.err) return this.props.children;
+    const ar = this.props.ar;
+    return <div className="form">
+      <p className="err">{ar ? 'تعذر عرض هذا القسم لأن أحد السجلات غير مكتمل. البيانات محفوظة، ويمكنك حذف السجل الناقص أو إصلاحه.' : 'This section could not be shown because one record is incomplete. Nothing is lost; delete or fix the incomplete row.'}</p>
+      <div className="btns"><button className="btn gold" onClick={() => this.setState({ err: false })}>{ar ? 'إعادة المحاولة' : 'Try again'}</button><button className="btn" onClick={() => window.location.reload()}>{ar ? 'إعادة تحميل اللوحة' : 'Reload the panel'}</button></div>
+    </div>;
+  }
+}
 
 const today = () => new Date().toISOString().slice(0, 10);
 const num = (v) => Number(v) || 0;
@@ -71,16 +89,16 @@ function PendMsg() { const r = useRows('messages'); const n = r.filter((x) => x.
 function Messages({ t }) {
   const rows = useRows('messages');
   const ar = t.a.qty !== 'Quantity';
-  const isMail = (v) => /@/.test(v || '');
+  const isMail = (v) => /@/.test(String(v || ''));
   const phoneDigits = (v) => String(v || '').replace(/\D/g, '');
   return <section>
     {rows.length === 0 && <p className="empty">{ar ? 'لا توجد رسائل.' : 'No messages.'}</p>}
     <div className="list">{rows.map((m) => <div className="item" key={m.id}>
-      <div className="cells"><span><b>{m.name || (ar ? 'زائر' : 'Visitor')}</b> {m.status === 'new' && <span className="badge">{ar ? 'جديد' : 'new'}</span>}</span><span>{m.email}</span><span>{m.createdAt ? new Date(m.createdAt).toLocaleString(ar ? 'ar-EG' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : ''}</span></div>
-      <p style={{ whiteSpace: 'pre-wrap', margin: '6px 0' }}>{m.message}</p>
+      <div className="cells"><span><b>{txt(m.name) || (ar ? 'زائر' : 'Visitor')}</b> {m.status === 'new' && <span className="badge">{ar ? 'جديد' : 'new'}</span>}</span><span>{txt(m.email)}</span><span>{m.createdAt ? new Date(m.createdAt).toLocaleString(ar ? 'ar-EG' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : ''}</span></div>
+      <p style={{ whiteSpace: 'pre-wrap', margin: '6px 0' }}>{txt(m.message)}</p>
       <div className="acts">
-        {isMail(m.email) ? <a className="lnk" href={`mailto:${m.email}?subject=${encodeURIComponent(ar ? 'رد من مليفيرا' : 'Reply from Mellifera')}`}>{ar ? 'رد عبر البريد الإلكتروني' : 'Reply by email'}</a>
-          : phoneDigits(m.email).length >= 8 ? <a className="lnk" target="_blank" rel="noreferrer" href={waLink(m.email, ar ? 'السلام عليكم، بخصوص رسالتكم إلى مليفيرا' : 'Hello, about your message to Mellifera')}>{ar ? 'رد عبر واتساب' : 'Reply on WhatsApp'}</a> : null}
+        {isMail(m.email) ? <a className="lnk" href={`mailto:${txt(m.email)}?subject=${encodeURIComponent(ar ? 'رد من مليفيرا' : 'Reply from Mellifera')}`}>{ar ? 'رد عبر البريد الإلكتروني' : 'Reply by email'}</a>
+          : phoneDigits(m.email).length >= 8 ? <a className="lnk" target="_blank" rel="noreferrer" href={waLink(txt(m.email), ar ? 'السلام عليكم، بخصوص رسالتكم إلى مليفيرا' : 'Hello, about your message to Mellifera')}>{ar ? 'رد عبر واتساب' : 'Reply on WhatsApp'}</a> : null}
         {m.status === 'new' ? <button onClick={() => S.update('messages', m.id, { status: 'done' })}>{ar ? 'تم' : 'Done'}</button> : <button onClick={() => S.update('messages', m.id, { status: 'new' })}>{ar ? 'إعادة كجديد' : 'Mark new'}</button>}
         <button onClick={async () => { if (window.confirm(t.a.confirmDel)) await S.remove('messages', m.id); }}>{t.a.del}</button>
       </div>
@@ -95,8 +113,8 @@ function Quotes({ t }) {
   return <section>
     {rows.length === 0 && <p className="empty">{ar ? 'لا توجد طلبات عروض أسعار بعد. تظهر هنا كل مرة يضغط فيها زائر على طلب عرض سعر، حتى لو لم يرسل الرسالة على واتساب.' : 'No quote requests yet. They appear here whenever a visitor presses a quote button, even if they never send the WhatsApp message.'}</p>}
     <div className="list">{rows.map((m) => <div className="item" key={m.id}>
-      <div className="cells"><span><b>{(m.products || []).join('، ') || (ar ? 'بدون منتج محدد' : 'No product')}</b> {m.status === 'new' && <span className="badge">{ar ? 'جديد' : 'new'}</span>}</span><span>{kinds[m.kind] || m.kind}</span>{m.name ? <span>{m.name}</span> : null}{m.phone ? <span dir="ltr">{m.phone}</span> : null}<span>{m.createdAt ? new Date(m.createdAt).toLocaleString(ar ? 'ar-EG' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : ''}</span></div>
-      {m.message ? <p style={{ whiteSpace: 'pre-wrap', margin: '6px 0' }}>{m.message}</p> : null}
+      <div className="cells"><span><b>{(Array.isArray(m.products) ? m.products.map(txt) : []).join('، ') || (ar ? 'بدون منتج محدد' : 'No product')}</b> {m.status === 'new' && <span className="badge">{ar ? 'جديد' : 'new'}</span>}</span><span>{txt(kinds[m.kind] || m.kind)}</span>{m.name ? <span>{txt(m.name)}</span> : null}{m.phone ? <span dir="ltr">{txt(m.phone)}</span> : null}<span>{m.createdAt ? new Date(m.createdAt).toLocaleString(ar ? 'ar-EG' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : ''}</span></div>
+      {m.message ? <p style={{ whiteSpace: 'pre-wrap', margin: '6px 0' }}>{txt(m.message)}</p> : null}
       <div className="acts">
         {String(m.phone || '').replace(/\D/g, '').length >= 8 ? <a className="lnk" target="_blank" rel="noreferrer" href={waLink(m.phone, ar ? 'السلام عليكم، بخصوص طلب عرض السعر من موقع مليفيرا' : 'Hello, about your quote request on the Mellifera website')}>{ar ? 'رد عبر واتساب' : 'Reply on WhatsApp'}</a> : null}
         {m.status === 'new' ? <button onClick={() => S.update('quoteRequests', m.id, { status: 'done' })}>{ar ? 'تمت المعالجة' : 'Mark handled'}</button> : <button onClick={() => S.update('quoteRequests', m.id, { status: 'new' })}>{ar ? 'إعادة كجديد' : 'Mark new'}</button>}
@@ -152,6 +170,7 @@ function Panel({ t, lang, theme, toggleLang, toggleTheme, user, onOut }) {
     {open && <div className="sback" onClick={() => flip(false)} />}
     <nav className="side">{TABS.map((k) => <button key={k} title={TL(t, k)} className={tab === k ? 'on' : ''} onClick={() => pick(k)}><i><Ico n={k} /></i><span className="lb">{TL(t, k)}</span>{k === 'apps' && <Pend />}{k === 'quotes' && <PendQ />}{k === 'messages' && <PendMsg />}{k === 'changes' && <PendCh />}</button>)}</nav>
     <main className="content">
+      <TabBoundary key={tab} ar={t.a.qty !== 'Quantity'}>
       {tab === 'dash' && <Dash t={t} />}
       {tab === 'customers' && <Customers t={t} />}
       {tab === 'apps' && <Apps t={t} />}
@@ -166,6 +185,7 @@ function Panel({ t, lang, theme, toggleLang, toggleTheme, user, onOut }) {
       {tab === 'alerts' && <Alerts t={t} />}
       {tab === 'inventory' && <Inventory t={t} />}
       {tab === 'orders' && <Orders t={t} />}
+      </TabBoundary>
     </main>
     </div>
   </div>;
@@ -180,14 +200,14 @@ function Changes({ t }) {
   const sorted = [...rows].sort((p, q) => (q.createdAt || 0) - (p.createdAt || 0));
   const find = (r) => cust.find((c) => S.normEmail(c.email) === r.email);
   const nextNo = () => 'C-' + String(cust.reduce((m, x) => Math.max(m, parseInt(String(x.no || '').replace(/\D/g, ''), 10) || 0), 0) + 1).padStart(4, '0');
-  const approve = async (r, c) => { if (r.kind === 'new' && !c) await S.add('customers', { ...r.fields, email: r.email, no: nextNo() }); else await S.update('customers', c.id, r.fields); await S.update('changes', r.id, { status: 'approved', decidedAt: Date.now() }); };
+  const approve = async (r, c) => { const f = r.fields && typeof r.fields === 'object' ? r.fields : {}; if (r.kind === 'new' && !c) await S.add('customers', { ...f, email: r.email, no: nextNo(), formToken: newToken() }); else await S.update('customers', c.id, f); await S.update('changes', r.id, { status: 'approved', decidedAt: Date.now() }); };
   const reject = (r) => S.update('changes', r.id, { status: 'rejected', decidedAt: Date.now() });
   return <section>
     <p className="hint">{ar ? 'تعديلات العملاء على بياناتهم. تُطبَّق فقط بعد موافقتك عليها.' : 'Customer edits to their own details. Applied only when you approve.'}</p>
     {sorted.length === 0 && <Empty k="changes" ar={t.a.qty !== 'Quantity'} />}
     <div className="list">{sorted.map((r) => { const c = find(r); return <div className="item" key={r.id}>
       <div className="cells"><span><b>{r.email}</b> {r.status === 'pending' && <span className="badge">{ar ? 'جديد' : 'new'}</span>}</span><span>{fdt(r.createdAt, ar)}</span><span>{r.kind === 'new' ? (ar ? 'تسجيل عميل جديد' : 'New registration') : (ar ? 'تعديل' : 'Edit')} · {r.status === 'approved' ? (ar ? 'تمت الموافقة' : 'Approved') : r.status === 'rejected' ? (ar ? 'مرفوض' : 'Rejected') : ''}</span></div>
-      <div style={{ width: '100%' }}>{Object.entries(r.fields || {}).map(([k, v]) => <p key={k} style={{ margin: '4px 0' }}><b>{lab[k] || k}:</b> {r.kind === 'new' && !c ? <b>{v}</b> : <><s>{c ? (c[k] || '-') : '?'}</s> → <b>{v}</b></>}</p>)}
+      <div style={{ width: '100%' }}>{Object.entries(r.fields && typeof r.fields === 'object' ? r.fields : {}).map(([k, v]) => <p key={k} style={{ margin: '4px 0' }}><b>{lab[k] || txt(k)}:</b> {r.kind === 'new' && !c ? <b>{txt(v)}</b> : <><s>{c ? (txt(c[k]) || '-') : '?'}</s> → <b>{txt(v)}</b></>}</p>)}
         {!c && r.kind !== 'new' && <p className="err">{ar ? 'لا يوجد عميل مسجل بهذا البريد الإلكتروني في قائمة العملاء.' : 'No customer on file with this email.'}</p>}</div>
       {r.status === 'pending' && <div className="acts">{(c || r.kind === 'new') && <button onClick={() => approve(r, c)}>{ar ? 'موافقة' : 'Approve'}</button>}<button onClick={() => reject(r)}>{ar ? 'رفض' : 'Reject'}</button></div>}
     </div>; })}</div>
@@ -204,9 +224,9 @@ function Users({ t }) {
     {msg && <p className="hint"><b>{msg}</b></p>}
     {sorted.length === 0 && <Empty k="users" ar={t.a.qty !== 'Quantity'} />}
     <div className="list">{sorted.map((u) => <div className="item" key={u.id}>
-      <div className="cells"><span><b>{u.name || '-'}</b></span><span>{u.email}</span><span>{u.provider}</span><span>{ar ? 'آخر دخول: ' : 'Last: '}{fdt(u.lastLoginAt, ar)}</span></div>
-      <div className="cells"><span>{ar ? 'تاريخ التسجيل: ' : 'Signed up: '}{u.createdAt ? fdt(u.createdAt, ar) : '-'}</span><span>{ar ? 'الجهاز: ' : 'Device: '}{u.device ? (ar ? ({ phone: 'هاتف محمول', tablet: 'جهاز لوحي', computer: 'كمبيوتر' }[u.device] || u.device) : u.device) : '-'}</span><span>{ar ? 'اللغة: ' : 'Language: '}{u.lang || '-'}</span><span>{ar ? 'التوقيت: ' : 'Timezone: '}{u.tz || '-'}</span></div>
-      <div className="acts">{u.provider === 'email' && <button onClick={() => reset(u.email)}>{ar ? 'إرسال رابط تغيير كلمة المرور' : 'Send password reset'}</button>}</div>
+      <div className="cells"><span><b>{txt(u.name) || '-'}</b></span><span>{txt(u.email)}</span><span>{txt(u.provider)}</span><span>{ar ? 'آخر دخول: ' : 'Last: '}{fdt(u.lastLoginAt, ar)}</span></div>
+      <div className="cells"><span>{ar ? 'تاريخ التسجيل: ' : 'Signed up: '}{u.createdAt ? fdt(u.createdAt, ar) : '-'}</span><span>{ar ? 'الجهاز: ' : 'Device: '}{txt(u.device) ? (ar ? ({ phone: 'هاتف محمول', tablet: 'جهاز لوحي', computer: 'كمبيوتر' }[u.device] || txt(u.device)) : txt(u.device)) : '-'}</span><span>{ar ? 'اللغة: ' : 'Language: '}{txt(u.lang) || '-'}</span><span>{ar ? 'التوقيت: ' : 'Timezone: '}{txt(u.tz) || '-'}</span></div>
+      <div className="acts">{u.provider === 'email' && <button onClick={() => reset(txt(u.email))}>{ar ? 'إرسال رابط تغيير كلمة المرور' : 'Send password reset'}</button>}</div>
     </div>)}</div>
   </section>;
 }
@@ -216,12 +236,12 @@ function Activity({ t }) {
   const [q, setQ] = useState('');
   const L = { login: ['دخول', 'Sign in'], signup: ['تسجيل حساب جديد', 'Sign up'], logout: ['خروج', 'Sign out'], view_account: ['فتح صفحة حسابه', 'Viewed account'], add: ['إضافة', 'Added'], update: ['تعديل', 'Updated'], delete: ['حذف', 'Deleted'], reset_link: ['إرسال رابط تغيير كلمة مرور', 'Sent reset link'] };
   const nm = (x) => (L[x] ? L[x][ar ? 0 : 1] : x);
-  const f = [...rows].sort((p, r) => (r.at || 0) - (p.at || 0)).filter((r) => !q || (r.email || '').includes(q.toLowerCase())).slice(0, 300);
+  const f = [...rows].sort((p, r) => num(r.at) - num(p.at)).filter((r) => !q || String(r.email || '').includes(q.toLowerCase())).slice(0, 300);
   return <section>
     <div className="toolbar"><button className="btn gold" onClick={async () => { const out = { exportedAt: new Date().toISOString() }; for (const n of ['customers', 'docs', 'payments', 'orders', 'inventory', 'applications', 'quoteRequests', 'messages', 'changes', 'notices', 'users', 'settings', 'activity']) { try { out[n] = await S.list(n); } catch { out[n] = 'unavailable'; } } const u = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' })); const l = document.createElement('a'); l.href = u; l.download = 'mellifera-backup-' + today() + '.json'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }}>{ar ? 'نسخة احتياطية كاملة (JSON)' : 'Full backup (JSON)'}</button></div>
     <input placeholder={ar ? 'ابحث بالبريد الإلكتروني' : 'Filter by email'} dir="ltr" value={q} onChange={(e) => setQ(e.target.value)} style={{ maxWidth: 320 }} />
     {f.length === 0 && <Empty k="activity" ar={t.a.qty !== 'Quantity'} />}
-    <div className="list">{f.map((r) => <div className="item" key={r.id}><div className="cells"><span>{fdt(r.at, ar)}</span><span>{r.email}</span><span><b>{nm(r.type)}</b></span><span>{r.info}</span></div></div>)}</div>
+    <div className="list">{f.map((r) => <div className="item" key={r.id}><div className="cells"><span>{fdt(r.at, ar)}</span><span>{txt(r.email)}</span><span><b>{txt(nm(r.type))}</b></span><span>{txt(r.info)}</span></div></div>)}</div>
   </section>;
 }
 
@@ -637,7 +657,7 @@ const RF = ['name', 'pref', 'bestTime', 'email', 'address', 'interests', 'notes'
 function Review({ t, app, customer, onDone, onClose, pendingCount }) {
   const cust = customer || {};
   const lbl = { name: t.a.name, pref: t.a.pref, bestTime: t.a.bestTime, email: t.a.email2, address: t.a.address, interests: t.a.interests, notes: t.a.notes };
-  const show = (k, v) => (k === 'pref' ? ((PREF(t).find((o) => o[0] === v) || [])[1] || v || '') : (v || ''));
+  const show = (k, v) => txt(k === 'pref' ? ((PREF(t).find((o) => o[0] === v) || [])[1] || v || '') : (v || ''));
   const d = app.data || {};
   const rows = RF.filter((k) => d[k]).map((k) => ({ k, cur: cust[k] || '', nw: d[k], diff: !!cust[k] && String(cust[k]) !== String(d[k]) }));
   const saved = cust.choices || {};
@@ -718,19 +738,21 @@ function Customers({ t }) {
   const rows = useRows('customers'); const apps = useRows('applications'); const cdocs = useRows('docs'); const cpays = useRows('payments');
   const [sum, setSum] = useState(false);
   const [edit, setEdit] = useState(null); const [added, setAdded] = useState(null); const [rev, setRev] = useState(null); const [prof, setProf] = useState(null); const [q, setQ] = useState('');
+  // Give every existing customer a form token once, so their links carry it.
+  useEffect(() => { rows.filter((r) => !r.formToken).slice(0, 4).forEach((r) => { S.update('customers', r.id, { formToken: newToken() }).catch(() => {}); }); }, [rows]);
   const pend = (id) => apps.filter((x) => x.customerId === id && x.status === 'pending').sort((p, q) => String(p.createdAt || '').localeCompare(String(q.createdAt || '')));
   const fields = [['name', t.a.name, 'text', true], ['phone', t.a.phone], ['email', t.a.email2, 'email'], ['address', t.a.address], ['notes', t.a.notes]];
   const nextNo = () => 'C-' + String(rows.reduce((m, r) => Math.max(m, parseInt(String(r.no || '').replace(/\D/g, ''), 10) || 0), 0) + 1).padStart(4, '0');
   const save = async (v) => {
     if (edit.id) { await S.update('customers', edit.id, v); setAdded(null); }
-    else { const r = await S.add('customers', { ...v, no: nextNo() }); setAdded(r); }
+    else { const r = await S.add('customers', { ...v, no: nextNo(), formToken: newToken() }); setAdded(r); }
     setEdit(null);
   };
   const del = async (id) => { if (window.confirm(t.a.confirmDel)) await S.remove('customers', id); };
   const Send = ({ c }) => <>
     {c.phone ? <a className="lnk" target="_blank" rel="noreferrer" href={waLink(c.phone, t.a.welcomeText(c.name, c.no || ''))}>{t.a.welcome}</a> : null}
-    {c.phone ? <a className="lnk" target="_blank" rel="noreferrer" href={waLink(c.phone, TT.ar.a.formText(c.name, formUrl(c.id, 'ar')))}>رابط النموذج (عربي)</a> : null}{c.phone ? <a className="lnk" target="_blank" rel="noreferrer" href={waLink(c.phone, t.a.formText(c.name, formUrl(c.id)))}>{t.a.formLink}</a> : null}
-    {c.phone ? <a className="lnk" target="_blank" rel="noreferrer" href={waLink(c.phone, TT.en.a.formText(c.name, formUrl(c.id, 'en')))}>Form link (EN)</a> : null}
+    {c.phone ? <a className="lnk" target="_blank" rel="noreferrer" href={waLink(c.phone, TT.ar.a.formText(c.name, formUrl(c.id, c.formToken, 'ar')))}>رابط النموذج (عربي)</a> : null}{c.phone ? <a className="lnk" target="_blank" rel="noreferrer" href={waLink(c.phone, t.a.formText(c.name, formUrl(c.id, c.formToken)))}>{t.a.formLink}</a> : null}
+    {c.phone ? <a className="lnk" target="_blank" rel="noreferrer" href={waLink(c.phone, TT.en.a.formText(c.name, formUrl(c.id, c.formToken, 'en')))}>Form link (EN)</a> : null}
   </>;
   const arc = t.a.qty !== 'Quantity';
   const pc = prof && rows.find((r) => r.id === prof);
@@ -760,7 +782,7 @@ function Apps({ t }) {
   const nm = (id) => (cust.find((c) => c.id === id) || {}).name || '?';
   const fields = [['pref', t.a.pref, 'select', false, PREF(t)], ['bestTime', t.a.bestTime], ['email', t.a.email2, 'email'], ['address', t.a.address], ['interests', t.a.interests], ['notes', t.a.notes]];
   const approve = async (a, data) => {
-    const patch = {}; ['pref', 'bestTime', 'email', 'address', 'interests', 'notes'].forEach((k) => { if (data[k]) patch[k] = data[k]; });
+    const patch = {}; ['pref', 'bestTime', 'email', 'address', 'interests', 'notes'].forEach((k) => { if (data[k]) patch[k] = String(data[k]).slice(0, 400); });
     await S.update('customers', a.customerId, patch);
     await S.update('applications', a.id, { status: 'approved', data });
     setEdit(null);
@@ -769,10 +791,10 @@ function Apps({ t }) {
   const del = async (id) => { if (window.confirm(t.a.confirmDel)) await S.remove('applications', id); };
   return <section>
     {apps.length === 0 && <Empty k="apps" ar={t.a.qty !== 'Quantity'} />}
-    {edit && <Form t={t} fields={fields} init={edit.data} onSave={(v) => approve(edit, v)} onCancel={() => setEdit(null)} />}
+    {edit && <Form t={t} fields={fields} init={edit.data || {}} onSave={(v) => approve(edit, v)} onCancel={() => setEdit(null)} />}
     {rev && apps.find((x) => x.id === rev) && <Review key={rev} t={t} app={apps.find((x) => x.id === rev)} customer={cust.find((c) => c.id === apps.find((x) => x.id === rev).customerId)} pendingCount={1} onDone={() => setRev(null)} onClose={() => setRev(null)} />}
     <div className="list">{apps.map((a) => <div className="item" key={a.id}>
-      <div className="cells"><span><b>{nm(a.customerId)}</b></span><span>{t.a.pref}: {(PREF(t).find((o) => (o[0] ?? o.v ?? o.value) === a.data.pref) || [])[1] || a.data.pref}</span><span>{t.a.interests}: {a.data.interests}</span><span>{t.a.bestTime}: {a.data.bestTime}</span><span>{t.a[a.status]}</span></div>
+      <div className="cells"><span><b>{txt(nm(a.customerId))}</b></span><span>{t.a.pref}: {txt((PREF(t).find((o) => (o[0] ?? o.v ?? o.value) === (a.data || {}).pref) || [])[1] || (a.data || {}).pref)}</span><span>{t.a.interests}: {txt((a.data || {}).interests)}</span><span>{t.a.bestTime}: {txt((a.data || {}).bestTime)}</span><span>{txt(t.a[a.status] || a.status)}</span></div>
       <div className="acts">
         {a.status === 'pending' && <><button onClick={() => setRev(a.id)}>{t.a.review}</button><button onClick={() => setEdit(a)}>{t.a.edit}</button><button onClick={() => reject(a)}>{t.a.reject}</button></>}
         <button onClick={() => del(a.id)}>{t.a.del}</button>
