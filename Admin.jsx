@@ -87,8 +87,26 @@ function Messages({ t }) {
     </div>)}</div>
   </section>;
 }
+function PendQ() { const r = useRows('quoteRequests'); const n = r.filter((x) => x.status === 'new').length; return n ? <span className="badge">{n}</span> : null; }
+function Quotes({ t }) {
+  const rows = useRows('quoteRequests');
+  const ar = t.a.qty !== 'Quantity';
+  const kinds = ar ? { product: 'زر المنتج', cart: 'قائمة الطلب', form: 'نموذج الطلب' } : { product: 'Product button', cart: 'Quote list', form: 'Request form' };
+  return <section>
+    {rows.length === 0 && <p className="empty">{ar ? 'لا توجد طلبات عروض أسعار بعد. تظهر هنا كل مرة يضغط فيها زائر على طلب عرض سعر، حتى لو لم يرسل الرسالة على واتساب.' : 'No quote requests yet. They appear here whenever a visitor presses a quote button, even if they never send the WhatsApp message.'}</p>}
+    <div className="list">{rows.map((m) => <div className="item" key={m.id}>
+      <div className="cells"><span><b>{(m.products || []).join('، ') || (ar ? 'بدون منتج محدد' : 'No product')}</b> {m.status === 'new' && <span className="badge">{ar ? 'جديد' : 'new'}</span>}</span><span>{kinds[m.kind] || m.kind}</span>{m.name ? <span>{m.name}</span> : null}{m.phone ? <span dir="ltr">{m.phone}</span> : null}<span>{m.createdAt ? new Date(m.createdAt).toLocaleString(ar ? 'ar-EG' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : ''}</span></div>
+      {m.message ? <p style={{ whiteSpace: 'pre-wrap', margin: '6px 0' }}>{m.message}</p> : null}
+      <div className="acts">
+        {String(m.phone || '').replace(/\D/g, '').length >= 8 ? <a className="lnk" target="_blank" rel="noreferrer" href={waLink(m.phone, ar ? 'السلام عليكم، بخصوص طلب عرض السعر من موقع مليفيرا' : 'Hello, about your quote request on the Mellifera website')}>{ar ? 'رد عبر واتساب' : 'Reply on WhatsApp'}</a> : null}
+        {m.status === 'new' ? <button onClick={() => S.update('quoteRequests', m.id, { status: 'done' })}>{ar ? 'تمت المعالجة' : 'Mark handled'}</button> : <button onClick={() => S.update('quoteRequests', m.id, { status: 'new' })}>{ar ? 'إعادة كجديد' : 'Mark new'}</button>}
+        <button onClick={async () => { if (window.confirm(t.a.confirmDel)) await S.remove('quoteRequests', m.id); }}>{t.a.del}</button>
+      </div>
+    </div>)}</div>
+  </section>;
+}
 function Pend() { const r = useRows('applications'); const n = r.filter((x) => x.status === 'pending').length; return n ? <span className="badge">{n}</span> : null; }
-const PATHS = {"dash": "<path d=\"M3 11l9-8 9 8\"/><path d=\"M5 10v10h14V10\"/><path d=\"M10 20v-6h4v6\"/>", "customers": "<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6\"/><path d=\"M16 4.6a3.5 3.5 0 010 6.8\"/><path d=\"M18 14.3c2.2.7 3.5 2.6 3.5 5.7\"/>", "docs": "<path d=\"M6 3h9l4 4v14H6z\"/><path d=\"M15 3v4h4\"/><path d=\"M9 12h7M9 16h7\"/>", "payments": "<rect x=\"2.5\" y=\"6\" width=\"19\" height=\"13\" rx=\"2\"/><path d=\"M2.5 10.5h19\"/><path d=\"M6 15h4\"/>", "inventory": "<path d=\"M21 8l-9-5-9 5 9 5z\"/><path d=\"M3 8v8l9 5 9-5V8\"/><path d=\"M12 13v8\"/>", "orders": "<path d=\"M2 6h11v10H2z\"/><path d=\"M13 9h4l4 3.5V16h-8\"/><circle cx=\"6.5\" cy=\"17.5\" r=\"1.8\"/><circle cx=\"17\" cy=\"17.5\" r=\"1.8\"/>", "apps": "<path d=\"M9 4h6v3H9z\"/><path d=\"M7 5.5H5v15h14v-15h-2\"/><path d=\"M9 13l2 2 4-4\"/>", "messages": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><path d=\"M3.5 6.5L12 13l8.5-6.5\"/>", "users": "<rect x=\"4.5\" y=\"10.5\" width=\"15\" height=\"10\" rx=\"2\"/><path d=\"M8 10.5V7.5a4 4 0 018 0v3\"/>", "activity": "<path d=\"M3 12h4l3-8 4 16 3-8h4\"/>", "changes": "<path d=\"M4 20l1-4L16.5 4.5a2 2 0 013 3L8 19z\"/><path d=\"M14.5 6.5l3 3\"/>", "content": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3 12h18\"/><path d=\"M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18\"/>", "alerts": "<path d=\"M6 16V11a6 6 0 0112 0v5l1.5 2h-15z\"/><path d=\"M10 21h4\"/>", "menu": "<path d=\"M4 7h16M4 12h16M4 17h16\"/>"};
+const PATHS = {"quotes": "<path d=\"M6 3h9l4 4v14H6z\"/><path d=\"M15 3v4h4\"/><path d=\"M9 12h7M9 16h7\"/>", "dash": "<path d=\"M3 11l9-8 9 8\"/><path d=\"M5 10v10h14V10\"/><path d=\"M10 20v-6h4v6\"/>", "customers": "<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6\"/><path d=\"M16 4.6a3.5 3.5 0 010 6.8\"/><path d=\"M18 14.3c2.2.7 3.5 2.6 3.5 5.7\"/>", "docs": "<path d=\"M6 3h9l4 4v14H6z\"/><path d=\"M15 3v4h4\"/><path d=\"M9 12h7M9 16h7\"/>", "payments": "<rect x=\"2.5\" y=\"6\" width=\"19\" height=\"13\" rx=\"2\"/><path d=\"M2.5 10.5h19\"/><path d=\"M6 15h4\"/>", "inventory": "<path d=\"M21 8l-9-5-9 5 9 5z\"/><path d=\"M3 8v8l9 5 9-5V8\"/><path d=\"M12 13v8\"/>", "orders": "<path d=\"M2 6h11v10H2z\"/><path d=\"M13 9h4l4 3.5V16h-8\"/><circle cx=\"6.5\" cy=\"17.5\" r=\"1.8\"/><circle cx=\"17\" cy=\"17.5\" r=\"1.8\"/>", "apps": "<path d=\"M9 4h6v3H9z\"/><path d=\"M7 5.5H5v15h14v-15h-2\"/><path d=\"M9 13l2 2 4-4\"/>", "messages": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><path d=\"M3.5 6.5L12 13l8.5-6.5\"/>", "users": "<rect x=\"4.5\" y=\"10.5\" width=\"15\" height=\"10\" rx=\"2\"/><path d=\"M8 10.5V7.5a4 4 0 018 0v3\"/>", "activity": "<path d=\"M3 12h4l3-8 4 16 3-8h4\"/>", "changes": "<path d=\"M4 20l1-4L16.5 4.5a2 2 0 013 3L8 19z\"/><path d=\"M14.5 6.5l3 3\"/>", "content": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3 12h18\"/><path d=\"M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18\"/>", "alerts": "<path d=\"M6 16V11a6 6 0 0112 0v5l1.5 2h-15z\"/><path d=\"M10 21h4\"/>", "menu": "<path d=\"M4 7h16M4 12h16M4 17h16\"/>"};
 const Ico = ({ n }) => <svg className="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: PATHS[n] }} />;
 const HELP = { customers: ['لا يوجد عملاء بعد. اضغط "+ إضافة" وسجّل أول عميل، ثم أرسل إليه رابط النموذج من زر ⋯.', 'No customers yet. Press "+ Add", then send the form link from the ⋯ menu.'],
   docs: ['لا توجد عروض أسعار أو فواتير. اضغط "+ إضافة"، واختر العميل وأدخل البنود، ويمكنك تحويل عرض السعر إلى فاتورة.', 'No quotes or invoices yet. Press "+ Add", pick a customer and add lines. A quote can become an invoice.'],
@@ -105,7 +123,7 @@ const Srch = ({ q, set, ar }) => <input className="srch" type="search" value={q}
 const More = ({ children }) => <details className="more"><summary aria-label="more">⋯</summary><div className="acts">{children}</div></details>;
 const credit = (v, ar, egp) => (v < -0.005 ? <b className="cr">{ar ? 'رصيد العميل ' : 'Customer credit '}{money(-v)} {egp}</b> : <b>{ar ? 'المتبقي عليه ' : 'Remaining '}{money(v)} {egp}</b>);
 const TL = (t, k) => t.a.tabs[k] || (k === 'alerts' ? (t.a.qty === 'Quantity' ? 'Alerts' : 'التنبيهات') : k);
-const TABS = ['dash', 'customers', 'docs', 'payments', 'alerts', 'inventory', 'orders', 'apps', 'messages', 'users', 'activity', 'changes', 'content'];
+const TABS = ['dash', 'customers', 'docs', 'payments', 'alerts', 'inventory', 'orders', 'apps', 'quotes', 'messages', 'users', 'activity', 'changes', 'content'];
 
 async function syncEmails() {
   try {
@@ -132,11 +150,12 @@ function Panel({ t, lang, theme, toggleLang, toggleTheme, user, onOut }) {
     </header>
     <div className={'shell ' + (open ? 'so' : 'sc')}>
     {open && <div className="sback" onClick={() => flip(false)} />}
-    <nav className="side">{TABS.map((k) => <button key={k} title={TL(t, k)} className={tab === k ? 'on' : ''} onClick={() => pick(k)}><i><Ico n={k} /></i><span className="lb">{TL(t, k)}</span>{k === 'apps' && <Pend />}{k === 'messages' && <PendMsg />}{k === 'changes' && <PendCh />}</button>)}</nav>
+    <nav className="side">{TABS.map((k) => <button key={k} title={TL(t, k)} className={tab === k ? 'on' : ''} onClick={() => pick(k)}><i><Ico n={k} /></i><span className="lb">{TL(t, k)}</span>{k === 'apps' && <Pend />}{k === 'quotes' && <PendQ />}{k === 'messages' && <PendMsg />}{k === 'changes' && <PendCh />}</button>)}</nav>
     <main className="content">
       {tab === 'dash' && <Dash t={t} />}
       {tab === 'customers' && <Customers t={t} />}
       {tab === 'apps' && <Apps t={t} />}
+      {tab === 'quotes' && <Quotes t={t} />}
       {tab === 'messages' && <Messages t={t} />}
       {tab === 'users' && <Users t={t} />}
       {tab === 'activity' && <Activity t={t} />}
@@ -199,7 +218,7 @@ function Activity({ t }) {
   const nm = (x) => (L[x] ? L[x][ar ? 0 : 1] : x);
   const f = [...rows].sort((p, r) => (r.at || 0) - (p.at || 0)).filter((r) => !q || (r.email || '').includes(q.toLowerCase())).slice(0, 300);
   return <section>
-    <div className="toolbar"><button className="btn gold" onClick={async () => { const out = { exportedAt: new Date().toISOString() }; for (const n of ['customers', 'docs', 'payments', 'orders', 'inventory', 'applications', 'messages', 'changes', 'notices', 'users', 'settings', 'activity']) { try { out[n] = await S.list(n); } catch { out[n] = 'unavailable'; } } const u = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' })); const l = document.createElement('a'); l.href = u; l.download = 'mellifera-backup-' + today() + '.json'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }}>{ar ? 'نسخة احتياطية كاملة (JSON)' : 'Full backup (JSON)'}</button></div>
+    <div className="toolbar"><button className="btn gold" onClick={async () => { const out = { exportedAt: new Date().toISOString() }; for (const n of ['customers', 'docs', 'payments', 'orders', 'inventory', 'applications', 'quoteRequests', 'messages', 'changes', 'notices', 'users', 'settings', 'activity']) { try { out[n] = await S.list(n); } catch { out[n] = 'unavailable'; } } const u = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' })); const l = document.createElement('a'); l.href = u; l.download = 'mellifera-backup-' + today() + '.json'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }}>{ar ? 'نسخة احتياطية كاملة (JSON)' : 'Full backup (JSON)'}</button></div>
     <input placeholder={ar ? 'ابحث بالبريد الإلكتروني' : 'Filter by email'} dir="ltr" value={q} onChange={(e) => setQ(e.target.value)} style={{ maxWidth: 320 }} />
     {f.length === 0 && <Empty k="activity" ar={t.a.qty !== 'Quantity'} />}
     <div className="list">{f.map((r) => <div className="item" key={r.id}><div className="cells"><span>{fdt(r.at, ar)}</span><span>{r.email}</span><span><b>{nm(r.type)}</b></span><span>{r.info}</span></div></div>)}</div>

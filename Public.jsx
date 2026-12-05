@@ -69,6 +69,7 @@ export function Public({ lang, t, theme, toggleLang, toggleTheme }) {
   const shown = items.map((x, ix) => [x, ix]).filter(([x, ix]) => !x.hidden && (!cat || catOf(ix) === cat) && (!ql || (x.n + ' ' + (x.f || '') + ' ' + P.ar.items[ix].n + ' ' + P.en.items[ix].n).toLowerCase().includes(ql)));
   const go = (e) => {
     e.preventDefault();
+    ST.quoteReq({ kind: 'form', name: f.n, phone: f.p, message: f.m, lang });
     window.open('https://wa.me/201122058481?text=' + encodeURIComponent(s.waText(f.n, f.p, f.m)), '_blank');
   };
   return <div className="site">
@@ -122,7 +123,7 @@ export function Public({ lang, t, theme, toggleLang, toggleTheme }) {
           <h3>{x.n}</h3>
           <p className="pd">{x.d}</p>
           {x.price !== defPrice(lang) && <p className="price">{(lang === 'ar' ? 'السعر: ' : 'Price: ') + x.price}</p>}
-          <a className="btn gold" href={'https://wa.me/201122058481?text=' + encodeURIComponent((lang === 'ar' ? 'السلام عليكم، أرغب في الحصول على عرض سعر لـ ' : 'Hello, I would like a quote for ') + x.n)} target="_blank" rel="noreferrer">{lang === 'ar' ? 'اطلب عرض سعر' : 'Request a quote'}</a>
+          <a className="btn gold" href={'https://wa.me/201122058481?text=' + encodeURIComponent((lang === 'ar' ? 'السلام عليكم، أرغب في الحصول على عرض سعر لـ ' : 'Hello, I would like a quote for ') + x.n)} target="_blank" rel="noreferrer" onClick={() => ST.quoteReq({ kind: 'product', products: [x.n], lang })}>{lang === 'ar' ? 'اطلب عرض سعر' : 'Request a quote'}</a>
           <button type="button" className={'btn addq' + (cart[x.n] !== undefined ? ' on' : '')} onClick={() => toggleCart(x.n)}>{cart[x.n] !== undefined ? (lang === 'ar' ? '✓ في قائمة الطلب' : '✓ In quote list') : (lang === 'ar' ? '+ أضف إلى قائمة الطلب' : '+ Add to quote list')}</button>
           <a className="btn" href={'/mellifera-app/product/' + SLUGS[ix] + '/'}>{lang === 'ar' ? 'اعرف المزيد' : 'Learn more'}</a>
         </article>)}
@@ -155,7 +156,7 @@ export function Public({ lang, t, theme, toggleLang, toggleTheme }) {
         {cartNames.map((n) => <div className="qrow" key={n}><span>{n}</span>
           <input value={cart[n]} placeholder={ar0 ? 'الكمية (اختياري)' : 'Quantity (optional)'} onChange={(e) => setCart({ ...cart, [n]: e.target.value })} />
           <button type="button" className="qx" aria-label="remove" onClick={() => toggleCart(n)}>×</button></div>)}
-        <a className="btn gold" target="_blank" rel="noreferrer" href={'https://wa.me/201122058481?text=' + encodeURIComponent(cartText)}>{ar0 ? 'أرسل الطلب عبر واتساب' : 'Send on WhatsApp'}</a>
+        <a className="btn gold" target="_blank" rel="noreferrer" onClick={() => ST.quoteReq({ kind: 'cart', products: cartNames.map((n) => n + (cart[n] ? ' - ' + cart[n] : '')), message: cartText, lang })} href={'https://wa.me/201122058481?text=' + encodeURIComponent(cartText)}>{ar0 ? 'أرسل الطلب عبر واتساب' : 'Send on WhatsApp'}</a>
       </div>}
       <button type="button" className="btn gold qtoggle" onClick={() => setCartOpen(!cartOpen)}>{ar0 ? 'قائمة الطلب (' + cartNames.length + ')' : 'Quote list (' + cartNames.length + ')'}</button>
     </div>}

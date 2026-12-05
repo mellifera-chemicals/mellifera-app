@@ -153,4 +153,17 @@ export const list = (c) => be.list(c);
 export const add = async (c, r) => { const x = await be.add(c, r); notify(); if (!SILENT.includes(c)) logAct('add', c); return x; };
 export const update = async (c, id, p) => { await be.update(c, id, p); notify(); if (!SILENT.includes(c)) logAct('update', c + (p && p.status ? ' → ' + p.status : '')); };
 export const remove = async (c, id) => { await be.remove(c, id); notify(); if (!SILENT.includes(c)) logAct('delete', c); };
+// Records a quote request. Never throws and never waits: it must not delay the WhatsApp tab.
+// keepalive lets the request finish even if the browser switches to the WhatsApp app.
+export function quoteReq(rec) {
+  try {
+    const clip = (v, n) => String(v == null ? '' : v).slice(0, n);
+    const prods = (Array.isArray(rec.products) ? rec.products : []).slice(0, 30).map((x) => clip(x, 120));
+    const row = { kind: clip(rec.kind, 20), products: prods, name: clip(rec.name, 100), phone: clip(rec.phone, 40), message: clip(rec.message, 1900), lang: clip(rec.lang, 4), status: 'new', createdAt: Date.now() };
+    if (DEMO) { demo.add('quoteRequests', row); return; }
+    const str = (v) => ({ stringValue: v });
+    const fields = { kind: str(row.kind), products: { arrayValue: { values: prods.map(str) } }, name: str(row.name), phone: str(row.phone), message: str(row.message), lang: str(row.lang), status: str('new'), createdAt: { integerValue: String(row.createdAt) } };
+    fetch('https://firestore.googleapis.com/v1/projects/' + firebaseConfig.projectId + '/databases/(default)/documents/quoteRequests?key=' + firebaseConfig.apiKey, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields }) }).catch(() => {});
+  } catch { /* recording must never block the visitor */ }
+}
 export const setDocument = (c, id, d) => be.set(c, id, d);

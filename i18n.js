@@ -18,7 +18,7 @@ export const T = {
     a: {
       title: 'نظام إدارة الشركة', login: 'دخول', email: 'البريد', pass: 'كلمة المرور', logout: 'خروج', bad: 'بيانات الدخول غير صحيحة',
       demoHint: 'للتجربة: أي بريد إلكتروني، وكلمة المرور demo',
-      statusText: (n, k, no, d, st) => `أهلا ${String(n).trim()}، تحديث بشأن ${k} رقم ${no}${d ? ' (' + d + ')' : ''}: الحالة الآن «${st}». شكرا لتعاملكم مع مليفيرا.`, sendStatus: 'إرسال تحديث الحالة', email2: 'البريد الإلكتروني', custNo: 'رقم العميل', welcome: 'ترحيب واتساب', formLink: 'رابط ملف العميل', sendWa: 'واتساب', sendMail: 'بريد إلكتروني', apps: 'طلبات العملاء',
+      statusText: (n, k, no, d, st) => `أهلا ${String(n).trim()}، تحديث بشأن ${k} رقم ${no}${d ? ' (' + d + ')' : ''}: الحالة الآن «${st}». شكرا لتعاملكم مع مليفيرا.`, sendStatus: 'إرسال تحديث الحالة', email2: 'البريد الإلكتروني', custNo: 'رقم العميل', welcome: 'ترحيب واتساب', formLink: 'رابط ملف العميل', sendWa: 'واتساب', sendMail: 'بريد إلكتروني', apps: 'طلبات العملاء', quotes: 'طلبات عروض الأسعار',
       review: 'مراجعة', curVal: 'الحالي', newVal: 'الجديد', noChange: 'بدون تغيير', approve: 'موافقة', reject: 'رفض', pending: 'قيد المراجعة', approved: 'تمت الموافقة', rejected: 'مرفوض', noPhone: 'لا يوجد رقم هاتف', newCust: 'تمت إضافة العميل. أرسل له:',
       pref: 'وسيلة التواصل المفضلة', bestTime: 'أفضل وقت للتواصل', interests: 'المنتجات المهتم بها', from: 'من', applied: 'تم تحديث ملف العميل',
       welcomeText: (n, no) => `أهلا ${String(n).trim()}، تم تسجيلكم كعميل جديد لدى ${'مليفيرا للكيماويات والمقاولات والتصدير'} برقم عميل ${no}. يسعدنا التعامل معكم.`,
@@ -61,7 +61,7 @@ export const T = {
       welcomeText: (n, no) => `Hello ${n}, you have been registered as a new customer at Mellifera for Chemicals, Contracting and Export, customer no. ${no}. We look forward to working with you.`,
       formText: (n, url) => `Hello ${n}, please complete your details with us (contact preferences and products of interest) using this form: ${url}`,
       docText: (n, d, tot, egp) => `Hello ${n}, ${d.type === 'invoice' ? 'invoice' : 'quotation'} no. ${d.number} dated ${d.date}, total ${tot} ${egp}. Thank you for dealing with Mellifera.`,
-      tabs: { dash: 'Home', customers: 'Customers', docs: 'Quotes and invoices', payments: 'Payments', alerts: 'Alerts', inventory: 'Inventory', orders: 'Orders', apps: 'Submissions', messages: 'Visitor messages', users: 'Users', activity: 'Activity log', changes: 'Customer edits', content: 'Site content' },
+      tabs: { dash: 'Home', customers: 'Customers', docs: 'Quotes and invoices', payments: 'Payments', alerts: 'Alerts', inventory: 'Inventory', orders: 'Orders', apps: 'Submissions', quotes: 'Quote requests', messages: 'Visitor messages', users: 'Users', activity: 'Activity log', changes: 'Customer edits', content: 'Site content' },
       add: 'Add', save: 'Save', cancel: 'Cancel', del: 'Delete', edit: 'Edit', confirmDel: 'Confirm delete?', none: 'Nothing here yet', print: 'Print', sharePdf: 'Share PDF', pdfSaved: 'PDF downloaded. Send it to the customer from your device.', pdfShared: 'Share sheet opened.', pdfFail: 'Could not create the PDF. Try again.',
       name: 'Name', phone: 'Phone', address: 'Address', notes: 'Notes',
       item: 'Item', unit: 'Unit', qty: 'Quantity', minQty: 'Alert level', low: 'Low',
