@@ -9,8 +9,8 @@ const KIND = [
   ['bubbles', '#7CC4E8'], ['shield', '#6FCF97'], ['granules', '#D98B4A'], ['drops', '#59C2A0'],
 ];
 const hex = (cx, cy, r) => Array.from({ length: 6 }, (_, k) => { const a = Math.PI / 3 * k + Math.PI / 6; return `${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`; }).join(' ');
-export const ProdArt = ({ i, size = 72 }) => {
-  if (photoOf(i) || PHOTOS[i]) return <img className="art photo" loading="lazy" decoding="async" src={photoOf(i) || PHOTOS[i]} width={size} height={size} alt="" style={{ objectFit: 'cover', borderRadius: size > 60 ? 14 : 8 }} />;
+export const ProdArt = ({ i, size = 72, alt = '' }) => {
+  if (photoOf(i) || PHOTOS[i]) return <img className="art photo" loading="lazy" decoding="async" src={photoOf(i) || PHOTOS[i]} width={size} height={size} alt={alt} style={{ objectFit: 'cover', borderRadius: size > 60 ? 14 : 8 }} />;
   const [k, c] = KIND[i] || KIND[0];
   let m = null;
   if (k === 'crystal') m = <g fill={c} stroke="#fff" strokeOpacity=".5" strokeWidth="1"><polygon points="24,58 30,30 40,26 44,58" /><polygon points="40,60 48,22 58,30 60,60" opacity=".85" /><polygon points="14,60 20,42 30,44 32,60" opacity=".7" /></g>;

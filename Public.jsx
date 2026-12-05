@@ -5,6 +5,7 @@ import { P } from './products';
 import { prodItems, siteText, links, defPrice } from './content';
 import * as ST from './store';
 import { HERO } from './photos';
+import { SLUGS } from './slugs';
 import logoLight from './logo_ar.png';
 import logoLightEn from './logo_en.png';
 import logoDark from './logo_ar_dark.png';
@@ -14,7 +15,7 @@ export const Logo = ({ lang, theme, h = 46, onClick }) => {
   const src = theme === 'dark' ? (lang === 'ar' ? logoDark : logoDarkEn) : (lang === 'ar' ? logoLight : logoLightEn);
   const onProd = /\/product\/\d+/.test(window.location.pathname);
   const go = onClick || (onProd ? undefined : (e) => { e.preventDefault(); window.location.hash = '#/'; window.scrollTo({ top: 0, behavior: 'smooth' }); });
-  return <a href={onProd ? '/mellifera-app/' : '#/'} onClick={go} style={{ display: 'inline-flex', cursor: 'pointer' }} aria-label="Mellifera"><img className="logo" src={src} alt="Mellifera" style={{ height: h }} /></a>;
+  return <a href={onProd ? '/mellifera-app/' : '#/'} onClick={go} style={{ display: 'inline-flex', cursor: 'pointer' }} aria-label="Mellifera"><img className="logo" src={src} alt={lang === 'ar' ? 'مليفيرا للكيماويات والمقاولات والتصدير' : 'Mellifera for Chemicals, Contracting and Export'} style={{ height: h }} /></a>;
 };
 
 const IC = {
@@ -105,13 +106,13 @@ export function Public({ lang, t, theme, toggleLang, toggleTheme }) {
       <p className="pnote">{lang === 'ar' ? 'الأسعار حسب سعر السوق وقت الطلب. اطلب عرض سعر وسنرد عليك.' : 'Prices follow the market at the time of order. Request a quote and we will reply.'}</p>
       <div className="prods">
         {shown.map(([x, ix]) => <article className="prod mini" key={x.n}>
-          <ProdArt i={ix} size={96} />
+          <ProdArt i={ix} size={96} alt={x.n} />
           <h3>{x.n}</h3>
           <p className="pd">{x.d}</p>
           {x.price !== defPrice(lang) && <p className="price">{(lang === 'ar' ? 'السعر: ' : 'Price: ') + x.price}</p>}
           <a className="btn gold" href={'https://wa.me/201122058481?text=' + encodeURIComponent((lang === 'ar' ? 'السلام عليكم، أرغب في الحصول على عرض سعر لـ ' : 'Hello, I would like a quote for ') + x.n)} target="_blank" rel="noreferrer">{lang === 'ar' ? 'اطلب عرض سعر' : 'Request a quote'}</a>
           <button type="button" className={'btn addq' + (cart[x.n] !== undefined ? ' on' : '')} onClick={() => toggleCart(x.n)}>{cart[x.n] !== undefined ? (lang === 'ar' ? '✓ في قائمة الطلب' : '✓ In quote list') : (lang === 'ar' ? '+ أضف إلى قائمة الطلب' : '+ Add to quote list')}</button>
-          <a className="btn" href={'/mellifera-app/product/' + ix + '/'}>{lang === 'ar' ? 'اعرف المزيد' : 'Learn more'}</a>
+          <a className="btn" href={'/mellifera-app/product/' + SLUGS[ix] + '/'}>{lang === 'ar' ? 'اعرف المزيد' : 'Learn more'}</a>
         </article>)}
       </div>
       <ul className="terms">{(s.terms || (lang === 'ar' ? ['الأسعار تتغير حسب سعر السوق.', 'نوفر كل الكميات، من كيلو واحد إلى مئات الأطنان.', 'نوصل لأي مكان داخل مصر وخارجها.', 'نرد على طلبات الأسعار خلال أقل من يومي عمل.'] : ['Prices vary with the market price.', 'We can supply any quantity, from one kilo to hundreds of tons.', 'We deliver anywhere inside or outside Egypt.', 'We answer quote requests in under two working days.'])).filter((x) => !/سعر السوق|Prices vary|market/i.test(x)).map((x) => <li key={x}>{x}</li>)}</ul>
