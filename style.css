@@ -182,3 +182,20 @@ html[dir=ltr] header.bar .menu{order:-1}
 /* build 6 */
 
 .reg{margin:0 0 12px;border:1px dashed var(--line);border-radius:10px;padding:8px 12px}.reg summary{cursor:pointer;font-weight:700}.reg label{display:grid;gap:4px}
+
+/* build 7: mobile menu, stat cards */
+.menu-btn{display:none;align-items:center;justify-content:center;width:34px;height:34px;padding:0;border:1px solid var(--gold);border-radius:8px;background:transparent;color:var(--gold);cursor:pointer;flex:none}
+.menu-btn:hover,.menu-btn[aria-expanded=true]{background:rgba(179,139,63,.12)}
+@media (max-width:640px){
+.menu-btn{display:inline-flex}
+html[dir=ltr] header.bar .menu-btn{order:0}
+.bar nav{display:none}
+.bar nav.open{display:flex;flex-direction:column;gap:0;position:absolute;top:100%;inset-inline:0;margin:0;background:var(--bg);border-bottom:2px solid var(--gold);box-shadow:0 12px 24px rgba(11,31,45,.18)}
+.bar nav.open a{padding:13px 20px;border-top:1px solid var(--line);color:var(--fg);font-weight:600}
+.bar nav.open a:first-child{border-top:0}
+.bar nav.open a:hover,.bar nav.open a:active{color:var(--gold);background:var(--card)}
+.bar .ctrl{margin-inline-start:auto}
+}
+html[lang=en] .stats-strip div{align-content:center}
+html[lang=en] .stats-strip b{white-space:nowrap;font-size:clamp(1.15rem,2.2vw,1.7rem);line-height:1.5;min-height:1.5em}
+@media(max-width:700px){html[lang=en] .stats-strip b{font-size:clamp(1rem,5vw,1.25rem)}}

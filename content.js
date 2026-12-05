@@ -18,7 +18,7 @@ export async function loadContent() {
     return true;
   } catch { return false; }
 }
-export const defPrice = (lang) => (lang === 'ar' ? 'حسب سعر السوق' : 'Per market price');
+export const defPrice = (lang) => (lang === 'ar' ? 'حسب سعر السوق' : 'according to the market at the time of order');
 export const photoOf = (i) => (C.products && C.products[i] && C.products[i].photo) || null;
 export const prodItems = (lang) => P[lang].items.map((x, i) => {
   const o = (C.products && C.products[i]) || {};

@@ -33,7 +33,14 @@ export function Admin(props) {
   const { t } = props;
   const [user, setUser] = useState(null);
   const [ready, setReady] = useState(false);
-  useEffect(() => { S.ready().then(() => { setUser(S.account.isOwner() ? S.currentUser() : null); setReady(true); }); }, []);
+  useEffect(() => {
+    const sync = () => setUser((prev) => { const n = S.account.isOwner() ? S.currentUser() : null; return prev === n ? prev : n; });
+    let on = true;
+    S.ready().then(() => { if (!on) return; sync(); setReady(true); });
+    // A sign-in from the /#/admin form does not change the hash, so re-check when the session changes.
+    const un = S.subscribe(() => { if (on) sync(); });
+    return () => { on = false; un(); };
+  }, []);
   if (!ready) return <div className="center">…</div>;
   if (!user) return <Auth {...props} />;
   return <Panel {...props} user={user} onOut={() => S.account.out().then(() => setUser(null))} />;

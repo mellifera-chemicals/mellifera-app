@@ -33,6 +33,15 @@ export function Controls({ t, theme, toggleLang, toggleTheme }) {
 }
 
 export function Public({ lang, t, theme, toggleLang, toggleTheme }) {
+  const [menu, setMenu] = React.useState(false);
+  React.useEffect(() => {
+    if (!menu) return undefined;
+    const esc = (e) => { if (e.key === 'Escape') setMenu(false); };
+    const out = (e) => { if (!e.target.closest || !e.target.closest('.bar')) setMenu(false); };
+    const wide = () => { if (window.innerWidth > 640) setMenu(false); };
+    document.addEventListener('keydown', esc); document.addEventListener('click', out); window.addEventListener('resize', wide);
+    return () => { document.removeEventListener('keydown', esc); document.removeEventListener('click', out); window.removeEventListener('resize', wide); };
+  }, [menu]);
   const phone = t.rows[1][1];
   const s = siteText(lang);
   const items = prodItems(lang);
@@ -64,8 +73,11 @@ export function Public({ lang, t, theme, toggleLang, toggleTheme }) {
   };
   return <div className="site">
     <header className="bar">
+      <button type="button" className="menu-btn" aria-label={lang === 'ar' ? 'القائمة' : 'Menu'} aria-expanded={menu} aria-controls="mnav" onClick={() => setMenu((m) => !m)}>
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">{menu ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}</svg>
+      </button>
       <Logo lang={lang} theme={theme} />
-      <nav>
+      <nav id="mnav" className={menu ? 'open' : ''} onClick={(e) => { if (e.target.closest('a')) setMenu(false); }}>
         <a href="#about">{s.nav.about}</a><a href="#fields">{s.nav.fields}</a><a href="#products">{pr.title}</a><a href="#how">{s.nav.how}</a><a href="#contact">{s.nav.contact}</a><a href="#/login">{lang === 'ar' ? 'تسجيل الدخول' : 'Sign in'}</a>
       </nav>
       <div className="ctrl"><Controls t={t} theme={theme} toggleLang={toggleLang} toggleTheme={toggleTheme} /></div>
