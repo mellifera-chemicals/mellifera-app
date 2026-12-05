@@ -196,6 +196,6 @@ html[dir=ltr] header.bar .menu-btn{order:0}
 .bar nav.open a:hover,.bar nav.open a:active{color:var(--gold);background:var(--card)}
 .bar .ctrl{margin-inline-start:auto}
 }
-html[lang=en] .stats-strip div{align-content:center}
+html[lang=en] .stats-strip div{align-content:start}
 html[lang=en] .stats-strip b{white-space:nowrap;font-size:clamp(1.15rem,2.2vw,1.7rem);line-height:1.5;min-height:1.5em}
 @media(max-width:700px){html[lang=en] .stats-strip b{font-size:clamp(1rem,5vw,1.25rem)}}
