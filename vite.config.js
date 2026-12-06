@@ -142,10 +142,10 @@ ${prodLines}
         const url = `${SITE}product/${SLUGS[i]}/`;
         const title = `${a.n} | ${e.n} | مليفيرا`;
         const desc = `${a.n} (${e.n}) من مليفيرا للكيماويات والمقاولات والتصدير. ${a.d} كل الكميات وتوصيل داخل وخارج مصر. ${e.d}`.slice(0, 300);
-        const ld = {"@context":"https://schema.org","@graph":[
-          {"@type":"Product","@id":url+"#product","name":a.n,"alternateName":e.n,"description":e.d,"category":"Chemical","brand":{"@type":"Brand","name":"Mellifera"},"manufacturer":{"@id":"https://mellifera-chemicals.github.io/mellifera-app/#organization"},"url":url,"additionalProperty":[{"@type":"PropertyValue","name":"formula","value":a.f||''},{"@type":"PropertyValue","name":"packaging","value":a.p||''}]},
-          {"@type":"BreadcrumbList","@id":url+"#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Mellifera","item":SITE},{"@type":"ListItem","position":2,"name":P.ar.title,"item":SITE+"#products"},{"@type":"ListItem","position":3,"name":a.n,"item":url}]},
-        ]};
+        // Product rich-result markup is intentionally omitted: prices and availability
+        // are confirmed per quote, and there are no genuine reviews or ratings.
+        // Breadcrumbs remain useful and accurate without inventing offer data.
+        const ld = {"@context":"https://schema.org","@type":"BreadcrumbList","@id":url+"#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Mellifera","item":SITE},{"@type":"ListItem","position":2,"name":P.ar.title,"item":SITE+"#products"},{"@type":"ListItem","position":3,"name":a.n,"item":url}]};
         const h = base
           .replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(title)}</title>`)
           .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${esc(desc)}" />`)
