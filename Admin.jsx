@@ -34,13 +34,14 @@ const today = () => new Date().toISOString().slice(0, 10);
 const num = (v) => Number(v) || 0;
 const money = (v) => num(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-function useRows(name) {
-  const [rows, setRows] = useState([]);
+function useRowsState(name) {
+  const [st, setSt] = useState({ rows: [], ready: false });
   const seq = React.useRef(0);
-  const load = useCallback(() => { const n = ++seq.current; return S.list(name).then((r) => { if (n === seq.current) setRows(r); }); }, [name]);
+  const load = useCallback(() => { const n = ++seq.current; return S.list(name).then((r) => { if (n === seq.current) setSt({ rows: r, ready: true }); }).catch(() => { if (n === seq.current) setSt((o) => (o.ready ? o : { rows: [], ready: true })); }); }, [name]);
   useEffect(() => { load(); let tm; const un = S.subscribe(() => { load(); clearTimeout(tm); tm = setTimeout(load, 1500); }); return () => { clearTimeout(tm); un(); }; }, [load]);
-  return rows;
+  return st;
 }
+const useRows = (name) => useRowsState(name).rows;
 const docTotals = (d) => {
   const sub = (d.items || []).reduce((s, i) => s + num(i.qty) * num(i.price), 0);
   const vat = sub * num(d.vat) / 100;
@@ -171,7 +172,7 @@ function Panel({ t, lang, theme, toggleLang, toggleTheme, user, onOut }) {
     <nav className="side">{TABS.map((k) => <button key={k} title={TL(t, k)} className={tab === k ? 'on' : ''} onClick={() => pick(k)}><i><Ico n={k} /></i><span className="lb">{TL(t, k)}</span>{k === 'apps' && <Pend />}{k === 'quotes' && <PendQ />}{k === 'messages' && <PendMsg />}{k === 'changes' && <PendCh />}</button>)}</nav>
     <main className="content">
       <TabBoundary key={tab} ar={t.a.qty !== 'Quantity'}>
-      {tab === 'dash' && <Dash t={t} />}
+      {tab === 'dash' && <Dash t={t} go={pick} />}
       {tab === 'customers' && <Customers t={t} />}
       {tab === 'apps' && <Apps t={t} />}
       {tab === 'quotes' && <Quotes t={t} />}
@@ -224,7 +225,7 @@ function Users({ t }) {
     {msg && <p className="hint"><b>{msg}</b></p>}
     {sorted.length === 0 && <Empty k="users" ar={t.a.qty !== 'Quantity'} />}
     <div className="list">{sorted.map((u) => <div className="item" key={u.id}>
-      <div className="cells"><span><b>{txt(u.name) || '-'}</b></span><span>{txt(u.email)}</span><span>{txt(u.provider)}</span><span>{ar ? 'آخر دخول: ' : 'Last: '}{fdt(u.lastLoginAt, ar)}</span></div>
+      <div className="cells"><span><b>{txt(u.name) || '-'}</b> {/test|\+t\d/i.test(txt(u.name) + ' ' + txt(u.email)) && <span className="badge">{ar ? 'تجريبي' : 'test'}</span>}</span><span>{txt(u.email)}</span><span>{txt(u.provider)}</span><span>{ar ? 'آخر دخول: ' : 'Last: '}{fdt(u.lastLoginAt, ar)}</span></div>
       <div className="cells"><span>{ar ? 'تاريخ التسجيل: ' : 'Signed up: '}{u.createdAt ? fdt(u.createdAt, ar) : '-'}</span><span>{ar ? 'الجهاز: ' : 'Device: '}{txt(u.device) ? (ar ? ({ phone: 'هاتف محمول', tablet: 'جهاز لوحي', computer: 'كمبيوتر' }[u.device] || txt(u.device)) : txt(u.device)) : '-'}</span><span>{ar ? 'اللغة: ' : 'Language: '}{txt(u.lang) || '-'}</span><span>{ar ? 'التوقيت: ' : 'Timezone: '}{txt(u.tz) || '-'}</span></div>
       <div className="acts">{u.provider === 'email' && <button onClick={() => reset(txt(u.email))}>{ar ? 'إرسال رابط تغيير كلمة المرور' : 'Send password reset'}</button>}</div>
     </div>)}</div>
@@ -245,15 +246,30 @@ function Activity({ t }) {
   </section>;
 }
 
-function Dash({ t }) {
-  const docs = useRows('docs'); const pays = useRows('payments'); const cust = useRows('customers');
-  const inv = useRows('inventory'); const orders = useRows('orders');
+function Dash({ t, go }) {
+  const ar = t.a.qty !== 'Quantity';
+  const dDocs = useRowsState('docs'); const dPays = useRowsState('payments'); const dCust = useRowsState('customers');
+  const dInv = useRowsState('inventory'); const dOrd = useRowsState('orders');
+  const docs = dDocs.rows; const pays = dPays.rows; const cust = dCust.rows; const inv = dInv.rows; const orders = dOrd.rows;
+  const ready = dDocs.ready && dPays.ready && dCust.ready && dInv.ready && dOrd.ready;
   const invoiced = docs.filter((d) => d.type === 'invoice').reduce((s, d) => s + docTotals(d).total, 0);
   const paid = pays.reduce((s, p) => s + num(p.amount), 0);
+  // Money attached to an invoice and money that is not: the remaining figure is what is
+  // still owed on invoices, and the unapplied part is shown next to it instead of being
+  // quietly counted as if it had been applied.
+  const allocated = docs.filter((d) => d.type === 'invoice').reduce((s, d) => s + paidOn(pays, d.id), 0);
+  const unalloc = paid - allocated;
+  const remInvoices = invoiced - allocated;
   const low = inv.filter((i) => num(i.qty) <= num(i.minQty)).length;
   const open = orders.filter((o) => o.status !== 'delivered').length;
-  const cards = [[t.a.counts, cust.length], [t.a.invoiced, money(invoiced)], [t.a.paid, money(paid)], [invoiced - paid < -0.005 ? (t.a.qty === 'Quantity' ? 'Customer credit' : 'رصيد للعملاء') : t.a.due, money(Math.abs(invoiced - paid))], [t.a.openOrders, open], [t.a.lowStock, low]];
-  return <div className="stats">{cards.map(([k, v]) => <div className="stat" key={k}><span>{k}</span><b>{v}</b></div>)}</div>;
+  const v = (x) => (ready ? x : '…');
+  const cards = [[t.a.counts, v(cust.length)], [t.a.invoiced, v(money(invoiced))], [t.a.paid, v(money(paid))], [t.a.due, v(money(remInvoices))],
+    [ar ? 'دفعات غير موزعة على فواتير' : 'Payments not applied to invoices', v(money(unalloc))],
+    [t.a.openOrders, v(open)], [t.a.lowStock, v(low)]];
+  return <>
+    <div className="stats">{cards.map(([k, x]) => <div className="stat" key={k}><span>{k}</span><b>{x}</b></div>)}</div>
+    {go && <div className="chips">{['docs', 'payments', 'alerts', 'customers'].map((k) => <button key={k} type="button" className="chip" onClick={() => go(k)}>{t.a.tabs[k]}</button>)}</div>}
+  </>;
 }
 
 function Form({ t, fields, init, onSave, onCancel }) {
@@ -399,7 +415,9 @@ function Alerts({ t }) {
   const L = { late: ar ? 'متأخرة' : 'Late', grace: ar ? 'فات موعدها وهي ضمن فترة السماح' : 'Past due, in grace', today: ar ? 'تستحق اليوم' : 'Due today', soon: ar ? 'تستحق خلال ١-٣ أيام' : 'Due in 1-3 days' };
   const order = ['late', 'grace', 'today', 'soon'];
   const rows = items.map((x) => ({ ...x, k: cat(x) })).filter((x) => x.k);
-  const nodue = docs.filter((d) => d.type === 'invoice' && !d.due && docTotals(d).total - paidOn(pays, d.id) > 0.005).length;
+  const nodueRows = docs.filter((d) => d.type === 'invoice' && !d.due && docTotals(d).total - paidOn(pays, d.id) > 0.005);
+  const nodue = nodueRows.length;
+  const setDue = async (d, v) => { if (!v) return; await S.update('docs', d.id, { due: v }); };
   const byC = {}; rows.forEach((x) => { (byC[x.d.customerId] = byC[x.d.customerId] || []).push(x); });
   const ids = Object.keys(byC).sort((p, q) => Math.min(...byC[p].map((x) => order.indexOf(x.k))) - Math.min(...byC[q].map((x) => order.indexOf(x.k))));
   const line = (x) => ar
@@ -416,7 +434,13 @@ function Alerts({ t }) {
   return <section>
     <div className="toolbar"><span className="hint">{ar ? 'فترة السماح: ' : 'Grace: '}<b>{grace}</b> {ar ? 'يوم بعد تاريخ الاستحقاق قبل أن تُعدّ متأخرة' : 'days after the due date before it counts as late'}</span>
       {g === null ? <button className="btn" onClick={() => setG(String(grace))}>{ar ? 'تعديل فترة السماح' : 'Change'}</button> : <><input type="number" min="0" style={{ maxWidth: 90 }} value={g} onChange={(e) => setG(e.target.value)} /><button className="btn gold" onClick={saveGrace}>{t.a.save}</button><button className="btn" onClick={() => setG(null)}>{t.a.cancel}</button></>}</div>
-    {nodue > 0 && <p className="hint">{ar ? `${nodue} فاتورة عليها مبلغ متبقٍ ولا تحمل تاريخ استحقاق، ولذلك لا تظهر هنا. افتح الفاتورة وأضف التاريخ.` : `${nodue} unpaid invoice(s) have no due date and are not shown. Add a due date.`}</p>}
+    {nodue > 0 && <>
+      <p className="hint">{ar ? `${nodue} فاتورة عليها مبلغ متبقٍ ولا تحمل تاريخ استحقاق، ولذلك لا تظهر في قائمة المتأخرات. حدد تاريخ كل واحدة منها هنا.` : `${nodue} unpaid invoice(s) have no due date, so they can never show as late. Set each date here.`}</p>
+      <div className="list">{nodueRows.map((d) => { const c = cust.find((x) => x.id === d.customerId) || { name: '-' }; return <div className="item" key={d.id}>
+        <div className="cells"><span><b>{d.number}</b></span><span>{c.name}</span><span>{ar ? 'متبقي ' : 'Remaining '}{money(docTotals(d).total - paidOn(pays, d.id))} {t.a.egp}</span><span className="hint">{ar ? 'بدون تاريخ استحقاق' : 'No due date'}</span></div>
+        <div className="acts"><input type="date" aria-label={ar ? 'تاريخ الاستحقاق' : 'Due date'} onChange={(e) => setDue(d, e.target.value)} /></div>
+      </div>; })}</div>
+    </>}
     {msg && <p className="hint"><b>{msg}</b></p>}
     {ids.length === 0 && <p className="empty">{ar ? 'لا توجد فواتير مستحقة أو متأخرة حاليا.' : 'Nothing due or late right now.'}</p>}
     <div className="list">{ids.map((id) => { const c = cust.find((x) => x.id === id) || { name: '-' }; const list = byC[id].sort((p, q) => p.n - q.n); return <div className="item" key={id}>
@@ -477,9 +501,8 @@ function Docs({ t }) {
     if (d.id) await S.update('docs', d.id, row); else await S.add('docs', row);
     setEdit(null);
   };
-  const toInvoice = async (d) => {
-    const row = { ...d, type: 'invoice', number: nextNo('invoice'), date: today(), due: today() }; delete row.id; delete row.createdAt;
-    await S.add('docs', row);
+  const toInvoice = (d) => {
+    setEdit({ ...d, id: undefined, createdAt: undefined, type: 'invoice', number: nextNo('invoice'), date: today(), due: '' });
   };
   const del = async (id) => { if (window.confirm(t.a.confirmDel)) await S.remove('docs', id); };
   const arD = t.a.qty !== 'Quantity';
@@ -501,7 +524,7 @@ function Docs({ t }) {
     {edit && <DocForm t={t} init={edit} cust={cust} onSave={save} onCancel={() => setEdit(null)} />}
     {docs.length === 0 && !edit && <Empty k="docs" ar={t.a.qty !== 'Quantity'} />}
     <div className="list">{shownDocs.map((d) => { const ar = t.a.qty !== 'Quantity'; const pd = paidOn(pays, d.id); const rm = docTotals(d).total - pd; const lt = d.due && rm > 0.005 && dayDiff(d.due) < 0; const chip = d.type !== 'invoice' ? ['q', ar ? 'عرض سعر' : 'Quote'] : rm <= 0.005 ? ['paid', ar ? 'مدفوعة' : 'Paid'] : lt ? ['late', ar ? 'متأخرة' : 'Late'] : pd > 0 ? ['part', ar ? 'مدفوعة جزئياً' : 'Partly paid'] : ['unp', ar ? 'غير مدفوعة' : 'Unpaid']; return <div className="item" key={d.id}>
-      <div className="cells"><span><b>{d.number}</b> · {t.a[d.type]}</span><span>{nm(d.customerId)}</span><span>{d.date}</span><span className={'chip2 c-' + chip[0]}>{chip[1]}</span>{d.type === 'invoice' && d.due && <span>{ar ? 'الاستحقاق ' : 'Due '}{d.due}</span>}<span>{money(docTotals(d).total)} {t.a.egp}</span>{d.type === 'invoice' && <span className="hint">{t.a.qty === 'Quantity' ? 'Paid ' : 'مدفوع '}{money(paidOn(pays, d.id))} · {t.a.qty === 'Quantity' ? 'Remaining ' : 'متبقي '}{money(docTotals(d).total - paidOn(pays, d.id))}</span>}</div>
+      <div className="cells"><span><b>{d.number}</b> · {t.a[d.type]}</span><span>{nm(d.customerId)}</span><span>{d.date}</span><span className={'chip2 c-' + chip[0]}>{chip[1]}</span>{d.type === 'invoice' && <span>{ar ? 'الاستحقاق ' : 'Due '}{d.due || '—'}</span>}<span>{money(docTotals(d).total)} {t.a.egp}</span>{d.type === 'invoice' && <span className="hint">{t.a.qty === 'Quantity' ? 'Paid ' : 'مدفوع '}{money(paidOn(pays, d.id))} · {t.a.qty === 'Quantity' ? 'Remaining ' : 'متبقي '}{money(docTotals(d).total - paidOn(pays, d.id))}</span>}</div>
       <More>
         <button onClick={() => setView(d)}>{t.a.print}</button>
         <SendBtns t={t} d={d} c={cust.find((c) => c.id === d.customerId)} />
@@ -519,10 +542,10 @@ function DocForm({ t, init, cust, onSave, onCancel }) {
   const setItem = (i, k, x) => set('items', d.items.map((it, j) => (j === i ? { ...it, [k]: x } : it)));
   const tot = docTotals(d);
   return <form className="form" onSubmit={(e) => { e.preventDefault(); onSave(d); }}>
-    <label>{t.a.type}<select value={d.type} onChange={(e) => setD({ ...d, type: e.target.value, due: e.target.value === 'invoice' && !d.due ? d.date : d.due })}><option value="quote">{t.a.quote}</option><option value="invoice">{t.a.invoice}</option></select></label>
+    <label>{t.a.type}<select value={d.type} onChange={(e) => setD({ ...d, type: e.target.value })}><option value="quote">{t.a.quote}</option><option value="invoice">{t.a.invoice}</option></select></label>
     <label>{t.a.customer}<select value={d.customerId || ''} onChange={(e) => set('customerId', e.target.value)} required><option value="" />{cust.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
     <label>{t.a.date}<input type="date" value={d.date} onChange={(e) => set('date', e.target.value)} required /></label>
-    {d.type === 'invoice' && <label>{t.a.qty === 'Quantity' ? 'Due date' : 'تاريخ الاستحقاق'}<input type="date" value={d.due || ''} onChange={(e) => set('due', e.target.value)} /></label>}
+    {d.type === 'invoice' && <label>{t.a.qty === 'Quantity' ? 'Due date' : 'تاريخ الاستحقاق'}<input type="date" required={!d.id} value={d.due || ''} onChange={(e) => set('due', e.target.value)} /></label>}
     {d.type === 'invoice' && <div className="chips noprint">{[[0, 'فوري', 'Immediate'], [7, 'أسبوع', '1 week'], [15, '15 يوم', '15 days'], [30, '30 يوم', '30 days']].map(([n, a, e]) => { const v = new Date(Date.parse(d.date + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10); return <button key={n} type="button" className={'chip' + (d.due === v ? ' on' : '')} onClick={() => set('due', v)}>{t.a.qty === 'Quantity' ? e : a}</button>; })}</div>}
     <fieldset><legend>{t.a.lines}</legend>
       <datalist id="prodlist">{PRODUCT_NAMES(t.a.qty === 'Quantity').map((n) => <option key={n} value={n} />)}</datalist>

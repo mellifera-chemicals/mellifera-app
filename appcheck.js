@@ -17,8 +17,14 @@ export function fbApp() {
 }
 
 // Returns a token, or '' when App Check is not configured or could not be reached.
+// App Check is not registered yet: registration needs a Google Cloud billing account,
+// which is not approved. While it is off, every page asked for a token, got a 400 and
+// logged two console errors, and the first save on the request form waited ~3.7 s for it.
+// Flip ENABLED to true on the same day the app is registered and enforced.
+const ENABLED = false;
+
 export async function appCheckToken() {
-  if (!recaptchaSiteKey) return '';
+  if (!ENABLED || !recaptchaSiteKey) return '';
   try {
     if (!acP) {
       acP = (async () => {

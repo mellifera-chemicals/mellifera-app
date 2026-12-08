@@ -161,21 +161,28 @@ export const list = (c) => be.list(c);
 export const add = async (c, r) => { const x = await be.add(c, r); notify(); if (!SILENT.includes(c)) logAct('add', c); return x; };
 export const update = async (c, id, p) => { await be.update(c, id, p); notify(); if (!SILENT.includes(c)) logAct('update', c + (p && p.status ? ' → ' + p.status : '')); };
 export const remove = async (c, id) => { await be.remove(c, id); notify(); if (!SILENT.includes(c)) logAct('delete', c); };
-// Records a quote request. Never throws and never waits: it must not delay the WhatsApp tab.
+// Records a quote request. Never throws: it resolves true when the row is stored and
+// false when it is not, so the form can tell the visitor instead of losing the request.
 // keepalive lets the request finish even if the browser switches to the WhatsApp app.
+const quoteFailListeners = new Set();
+export const onQuoteFail = (f) => { quoteFailListeners.add(f); return () => quoteFailListeners.delete(f); };
+const notifyQuoteFail = (rec) => { quoteFailListeners.forEach((f) => { try { f(rec); } catch { /* ignore */ } }); };
 export function quoteReq(rec) {
   try {
     const clip = (v, n) => String(v == null ? '' : v).slice(0, n);
     const prods = (Array.isArray(rec.products) ? rec.products : []).slice(0, 30).map((x) => clip(x, 120));
     const row = { kind: clip(rec.kind, 20), products: prods, name: clip(rec.name, 100), phone: clip(rec.phone, 40), message: clip(rec.message, 1900), lang: clip(rec.lang, 4), status: 'new', createdAt: Date.now() };
-    if (DEMO) { demo.add('quoteRequests', row); return; }
+    if (DEMO) { return demo.add('quoteRequests', row).then(() => true).catch(() => false); }
     // Sent as a plain request with an App Check token so it stays fire-and-forget (it must
     // never delay the WhatsApp tab) and the public pages never download the Firestore SDK.
     const str = (v) => ({ stringValue: v });
     const fields = { kind: str(row.kind), products: { arrayValue: { values: prods.map(str) } }, name: str(row.name), phone: str(row.phone), message: str(row.message), lang: str(row.lang), status: str('new'), createdAt: { integerValue: String(row.createdAt) } };
     const url = 'https://firestore.googleapis.com/v1/projects/' + firebaseConfig.projectId + '/databases/(default)/documents/quoteRequests?key=' + firebaseConfig.apiKey;
-    appCheckToken().then((tok) => fetch(url, { method: 'POST', keepalive: true, headers: tok ? { 'Content-Type': 'application/json', 'X-Firebase-AppCheck': tok } : { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields }) })).catch(() => {});
-  } catch { /* recording must never block the visitor */ }
+    return appCheckToken()
+      .then((tok) => fetch(url, { method: 'POST', keepalive: true, headers: tok ? { 'Content-Type': 'application/json', 'X-Firebase-AppCheck': tok } : { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields }) }))
+      .then((r) => !!(r && r.ok))
+      .catch(() => { notifyQuoteFail(rec); return false; });
+  } catch { return Promise.resolve(false); }
 }
 export const setDocument = (c, id, d) => be.set(c, id, d);
 export async function getDocData(c, id) {

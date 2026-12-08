@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Logo, Controls } from './Public';
+import { SiteBar, SiteFoot } from './Public';
 import { P } from './products';
 import { prodItems } from './content';
 import { ProdArt, REFS } from './art';
@@ -13,8 +13,7 @@ export function Product({ idx, lang, t, theme, toggleLang, toggleTheme }) {
   const l = L[lang]; const pr = P[lang]; const items = prodItems(lang); const x = items[idx];
   useEffect(() => { window.scrollTo(0, 0); }, [idx]);
   return <div className="site">
-    <header className="bar"><Logo lang={lang} theme={theme} />
-      <div className="ctrl"><Controls t={t} theme={theme} toggleLang={toggleLang} toggleTheme={toggleTheme} /></div></header>
+    <SiteBar lang={lang} t={t} theme={theme} toggleLang={toggleLang} toggleTheme={toggleTheme} />
     <main className="block pp">
       <a className="lnk" href="/mellifera-app/#products">{lang === 'ar' ? '→ ' : '← '}{l.back}</a>
       {!x ? <p>{l.nf}</p> : <>
@@ -32,5 +31,6 @@ export function Product({ idx, lang, t, theme, toggleLang, toggleTheme }) {
         <div className="chips">{items.map((y, j) => j !== idx && !y.hidden && <a key={j} className="chip" href={'/mellifera-app/product/' + SLUGS[j] + '/'}><ProdArt i={j} size={28} alt={y.n} />{y.n}</a>)}</div>
       </>}
     </main>
+    <SiteFoot lang={lang} t={t} />
   </div>;
 }

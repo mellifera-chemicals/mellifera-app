@@ -13,7 +13,7 @@ import logoDarkEn from './logo_en_dark.png';
 
 export const Logo = ({ lang, theme, h = 46, onClick }) => {
   const src = theme === 'dark' ? (lang === 'ar' ? logoDark : logoDarkEn) : (lang === 'ar' ? logoLight : logoLightEn);
-  const onProd = /\/product\/\d+/.test(window.location.pathname);
+  const onProd = /\/product\//.test(window.location.pathname);
   const go = onClick || (onProd ? undefined : (e) => { e.preventDefault(); window.location.hash = '#/'; window.scrollTo({ top: 0, behavior: 'smooth' }); });
   return <a href={onProd ? '/mellifera-app/' : '#/'} onClick={go} style={{ display: 'inline-flex', cursor: 'pointer' }} aria-label="Mellifera"><img className="logo" src={src} alt={lang === 'ar' ? 'مليفيرا للكيماويات والمقاولات والتصدير' : 'Mellifera for Chemicals, Contracting and Export'} style={{ height: h }} /></a>;
 };
@@ -32,7 +32,7 @@ export function Controls({ t, theme, toggleLang, toggleTheme }) {
   </>;
 }
 
-export function Public({ lang, t, theme, toggleLang, toggleTheme }) {
+export function SiteBar({ lang, t, theme, toggleLang, toggleTheme, onHome }) {
   const [menu, setMenu] = React.useState(false);
   React.useEffect(() => {
     if (!menu) return undefined;
@@ -42,6 +42,58 @@ export function Public({ lang, t, theme, toggleLang, toggleTheme }) {
     document.addEventListener('keydown', esc); document.addEventListener('click', out); window.addEventListener('resize', wide);
     return () => { document.removeEventListener('keydown', esc); document.removeEventListener('click', out); window.removeEventListener('resize', wide); };
   }, [menu]);
+  const s = siteText(lang);
+  const pr = P[lang];
+  const to = (id) => (onHome ? '#' + id : '/mellifera-app/#' + id);
+  return <header className="bar">
+    <button type="button" className="menu-btn" aria-label={lang === 'ar' ? 'القائمة' : 'Menu'} aria-expanded={menu} aria-controls="mnav" onClick={() => setMenu((m) => !m)}>
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">{menu ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}</svg>
+    </button>
+    <Logo lang={lang} theme={theme} />
+    <nav id="mnav" className={menu ? 'open' : ''} onClick={(e) => { if (e.target.closest('a')) setMenu(false); }}>
+      <a href={to('about')}>{s.nav.about}</a><a href={to('fields')}>{s.nav.fields}</a><a href={to('products')}>{pr.title}</a><a href={to('how')}>{s.nav.how}</a><a href={to('contact')}>{s.nav.contact}</a><a href={onHome ? '#/login' : '/mellifera-app/#/login'}>{lang === 'ar' ? 'تسجيل الدخول' : 'Sign in'}</a>
+    </nav>
+    <div className="ctrl"><Controls t={t} theme={theme} toggleLang={toggleLang} toggleTheme={toggleTheme} /></div>
+  </header>;
+}
+
+export function SiteFoot({ lang, t }) {
+  const [mail, setMail] = React.useState(false);
+  const [mf, setMf] = React.useState({ name: '', email: '', message: '', hp: '' });
+  const [ms, setMs] = React.useState('');
+  const sendMail = async (e) => {
+    e.preventDefault(); if (mf.hp) return; setMs('busy');
+    try { await ST.add('messages', { name: mf.name.slice(0, 100), email: mf.email.slice(0, 200), message: mf.message.slice(0, 1900), status: 'new' }); setMs('ok'); setMf({ name: '', email: '', message: '', hp: '' }); }
+    catch { setMs('err'); }
+  };
+  return <>
+    {mail && <div className="modal" onClick={(e) => { if (e.target === e.currentTarget) setMail(false); }}>
+      <form className="mbox" onSubmit={sendMail}>
+        <button type="button" className="mx" aria-label="close" onClick={() => setMail(false)}>×</button>
+        <h3>{lang === 'ar' ? 'أرسل إلينا رسالة' : 'Send us a message'}</h3>
+        {ms === 'ok' ? <p className="lead">{lang === 'ar' ? 'وصلتنا رسالتك. سنرد عليك قريبا.' : 'We received your message. We will reply soon.'}</p> : <>
+          <label>{lang === 'ar' ? 'الاسم (اختياري)' : 'Name (optional)'}<input value={mf.name} maxLength="100" onChange={(e) => setMf({ ...mf, name: e.target.value })} /></label>
+          <label>{lang === 'ar' ? 'بريدك الإلكتروني أو رقم هاتفك' : 'Your email or phone'}<input required maxLength="200" value={mf.email} onChange={(e) => setMf({ ...mf, email: e.target.value })} /></label>
+          <label>{lang === 'ar' ? 'رسالتك' : 'Your message'}<textarea required rows="4" maxLength="1900" value={mf.message} onChange={(e) => setMf({ ...mf, message: e.target.value })} /></label>
+          <input className="hp" tabIndex="-1" autoComplete="off" aria-hidden="true" value={mf.hp} onChange={(e) => setMf({ ...mf, hp: e.target.value })} />
+          {ms === 'err' && <p className="err">{lang === 'ar' ? 'تعذر الإرسال. يرجى المحاولة عبر واتساب.' : 'Could not send. Try WhatsApp.'}</p>}
+          <button className="btn gold" type="submit" disabled={ms === 'busy'}>{ms === 'busy' ? '…' : (lang === 'ar' ? 'إرسال' : 'Send')}</button>
+        </>}
+      </form>
+    </div>}
+    <footer className="foot">
+      <span>© {new Date().getFullYear()} {t.name}. {t.foot}.</span>
+      <span className="soc">
+        {links().facebook && <a href={links().facebook} target="_blank" rel="noreferrer" aria-label="Facebook"><Ic n="fb" /></a>}
+        <a href={links().instagram} target="_blank" rel="noreferrer" aria-label="Instagram"><Ic n="ig" /></a>
+        <a href={'mailto:' + links().email} aria-label="Email" onClick={(e) => { e.preventDefault(); setMs(''); setMail(true); }}><Ic n="em" /></a>
+        <a href="https://wa.me/201122058481" target="_blank" rel="noreferrer" aria-label="WhatsApp"><Ic n="wa" /></a>
+      </span>
+    </footer>
+  </>;
+}
+
+export function Public({ lang, t, theme, toggleLang, toggleTheme }) {
   const phone = t.rows[1][1];
   const s = siteText(lang);
   const items = prodItems(lang);
@@ -54,35 +106,33 @@ export function Public({ lang, t, theme, toggleLang, toggleTheme }) {
   const cartNames = Object.keys(cart);
   const toggleCart = (n) => setCart((c) => { const o = { ...c }; if (o[n]) delete o[n]; else o[n] = ''; return o; });
   const cartText = (ar0 ? 'السلام عليكم، أرغب في الحصول على عرض سعر للمنتجات الآتية:\n' : 'Hello, I would like a quote for these products:\n') + cartNames.map((n, i) => (i + 1) + '. ' + n + (cart[n] ? ' - ' + (ar0 ? 'الكمية: ' : 'Qty: ') + cart[n] : '')).join('\n');
-  const [mail, setMail] = React.useState(false);
-  const [mf, setMf] = React.useState({ name: '', email: '', message: '', hp: '' });
-  const [ms, setMs] = React.useState('');
-  const sendMail = async (e) => {
-    e.preventDefault(); if (mf.hp) return; setMs('busy');
-    try { await ST.add('messages', { name: mf.name.slice(0, 100), email: mf.email.slice(0, 200), message: mf.message.slice(0, 1900), status: 'new' }); setMs('ok'); setMf({ name: '', email: '', message: '', hp: '' }); }
-    catch { setMs('err'); }
-  };
+  const [fs, setFs] = React.useState('');
   const [cat, setCat] = React.useState(0);
   const cats = lang === 'ar' ? ['الكل', 'أملاح', 'أحماض', 'خامات', 'أسمدة'] : ['All', 'Salts', 'Acids', 'Raw materials', 'Fertilizers'];
   const catOf = (i) => (i < 3 ? 1 : i < 8 ? 2 : i < 11 ? 3 : 4);
   const ql = q.trim().toLowerCase();
   const shown = items.map((x, ix) => [x, ix]).filter(([x, ix]) => !x.hidden && (!cat || catOf(ix) === cat) && (!ql || (x.n + ' ' + (x.f || '') + ' ' + P.ar.items[ix].n + ' ' + P.en.items[ix].n).toLowerCase().includes(ql)));
-  const go = (e) => {
+  const go = async (e) => {
     e.preventDefault();
-    ST.quoteReq({ kind: 'form', name: f.n, phone: f.p, message: f.m, lang });
-    window.open('https://wa.me/201122058481?text=' + encodeURIComponent(s.waText(f.n, f.p, f.m)), '_blank');
+    if (fs === 'busy') return;
+    setFs('busy');
+    const url = 'https://wa.me/201122058481?text=' + encodeURIComponent(s.waText(f.n, f.p, f.m));
+    // Opened here, inside the click, so the browser does not block it; the address is set
+    // after the save so the visitor only leaves for WhatsApp once the request is stored.
+    const win = window.open('', '_blank');
+    const ok = await ST.quoteReq({ kind: 'form', name: f.n, phone: f.p, message: f.m, lang });
+    setFs(ok ? 'ok' : 'err');
+    if (ok) setF({ n: '', p: '', m: '' });
+    if (win) win.location.href = url; else window.location.href = url;
+  };
+  const retry = async () => {
+    setFs('busy');
+    const ok = await ST.quoteReq({ kind: 'form', name: f.n, phone: f.p, message: f.m, lang });
+    setFs(ok ? 'ok' : 'err');
+    if (ok) setF({ n: '', p: '', m: '' });
   };
   return <div className="site">
-    <header className="bar">
-      <button type="button" className="menu-btn" aria-label={lang === 'ar' ? 'القائمة' : 'Menu'} aria-expanded={menu} aria-controls="mnav" onClick={() => setMenu((m) => !m)}>
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">{menu ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}</svg>
-      </button>
-      <Logo lang={lang} theme={theme} />
-      <nav id="mnav" className={menu ? 'open' : ''} onClick={(e) => { if (e.target.closest('a')) setMenu(false); }}>
-        <a href="#about">{s.nav.about}</a><a href="#fields">{s.nav.fields}</a><a href="#products">{pr.title}</a><a href="#how">{s.nav.how}</a><a href="#contact">{s.nav.contact}</a><a href="#/login">{lang === 'ar' ? 'تسجيل الدخول' : 'Sign in'}</a>
-      </nav>
-      <div className="ctrl"><Controls t={t} theme={theme} toggleLang={toggleLang} toggleTheme={toggleTheme} /></div>
-    </header>
+    <SiteBar lang={lang} t={t} theme={theme} toggleLang={toggleLang} toggleTheme={toggleTheme} onHome />
     <section className="hero has-bg" style={{ '--hero-img': `url(${HERO})` }}>
       <h1>{t.name}</h1>
       <p className="tag">{t.tag}</p>
@@ -146,8 +196,10 @@ export function Public({ lang, t, theme, toggleLang, toggleTheme }) {
         <label>{s.fName}<input required value={f.n} onChange={(e) => setF({ ...f, n: e.target.value })} /></label>
         <label>{s.fPhone}<input required value={f.p} onChange={(e) => setF({ ...f, p: e.target.value })} /></label>
         <label>{s.fMsg}<textarea required rows="4" value={f.m} onChange={(e) => setF({ ...f, m: e.target.value })} /></label>
-        <div className="btns"><button className="btn gold" type="submit">{s.send}</button>
+        <div className="btns"><button className="btn gold" type="submit" disabled={fs === 'busy'}>{fs === 'busy' ? '…' : s.send}</button>
           <a className="btn" href={`tel:${phone}`}>{t.call}</a></div>
+        {fs === 'ok' && <p className="ok">{lang === 'ar' ? 'وصلتنا رسالتك. سنرد عليك قريبا.' : 'We received your message. We will reply soon.'}</p>}
+        {fs === 'err' && <p className="err">{lang === 'ar' ? 'تعذر الإرسال. يرجى المحاولة عبر واتساب.' : 'Could not send. Try WhatsApp.'} <button type="button" className="btn" onClick={retry}>{lang === 'ar' ? 'إعادة المحاولة' : 'Try again'}</button></p>}
       </form>
     </section>
     {cartNames.length > 0 && <div className="qcart">
@@ -161,28 +213,6 @@ export function Public({ lang, t, theme, toggleLang, toggleTheme }) {
       <button type="button" className="btn gold qtoggle" onClick={() => setCartOpen(!cartOpen)}>{ar0 ? 'قائمة الطلب (' + cartNames.length + ')' : 'Quote list (' + cartNames.length + ')'}</button>
     </div>}
     <a className="wabtn" aria-label="WhatsApp" href={'https://wa.me/201122058481?text=' + encodeURIComponent(lang === 'ar' ? 'السلام عليكم، أرغب في الاستفسار عن منتجاتكم' : 'Hello, I would like to ask about your products')} target="_blank" rel="noreferrer"><Ic n="wa" s={26} /></a>
-    {mail && <div className="modal" onClick={(e) => { if (e.target === e.currentTarget) setMail(false); }}>
-      <form className="mbox" onSubmit={sendMail}>
-        <button type="button" className="mx" aria-label="close" onClick={() => setMail(false)}>×</button>
-        <h3>{lang === 'ar' ? 'أرسل إلينا رسالة' : 'Send us a message'}</h3>
-        {ms === 'ok' ? <p className="lead">{lang === 'ar' ? 'وصلتنا رسالتك. سنرد عليك قريبا.' : 'We received your message. We will reply soon.'}</p> : <>
-          <label>{lang === 'ar' ? 'الاسم (اختياري)' : 'Name (optional)'}<input value={mf.name} maxLength="100" onChange={(e) => setMf({ ...mf, name: e.target.value })} /></label>
-          <label>{lang === 'ar' ? 'بريدك الإلكتروني أو رقم هاتفك' : 'Your email or phone'}<input required maxLength="200" value={mf.email} onChange={(e) => setMf({ ...mf, email: e.target.value })} /></label>
-          <label>{lang === 'ar' ? 'رسالتك' : 'Your message'}<textarea required rows="4" maxLength="1900" value={mf.message} onChange={(e) => setMf({ ...mf, message: e.target.value })} /></label>
-          <input className="hp" tabIndex="-1" autoComplete="off" aria-hidden="true" value={mf.hp} onChange={(e) => setMf({ ...mf, hp: e.target.value })} />
-          {ms === 'err' && <p className="err">{lang === 'ar' ? 'تعذر الإرسال. يرجى المحاولة عبر واتساب.' : 'Could not send. Try WhatsApp.'}</p>}
-          <button className="btn gold" type="submit" disabled={ms === 'busy'}>{ms === 'busy' ? '…' : (lang === 'ar' ? 'إرسال' : 'Send')}</button>
-        </>}
-      </form>
-    </div>}
-    <footer className="foot">
-      <span>© {new Date().getFullYear()} {t.name}. {t.foot}.</span>
-      <span className="soc">
-        {links().facebook && <a href={links().facebook} target="_blank" rel="noreferrer" aria-label="Facebook"><Ic n="fb" /></a>}
-        <a href={links().instagram} target="_blank" rel="noreferrer" aria-label="Instagram"><Ic n="ig" /></a>
-        <a href={'mailto:' + links().email} aria-label="Email" onClick={(e) => { e.preventDefault(); setMs(''); setMail(true); }}><Ic n="em" /></a>
-        <a href="https://wa.me/201122058481" target="_blank" rel="noreferrer" aria-label="WhatsApp"><Ic n="wa" /></a>
-      </span>
-    </footer>
+    <SiteFoot lang={lang} t={t} />
   </div>;
 }

@@ -7,10 +7,10 @@ const num = (v) => Number(v) || 0;
 const money = (v) => num(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const L = {
-  ar: { quote: 'عرض سعر', invoice: 'فاتورة', no: (ty) => (ty === 'invoice' ? 'رقم الفاتورة' : 'رقم العرض'), date: 'التاريخ', to: 'السادة', addr: 'العنوان', tel: 'الهاتف',
+  ar: { quote: 'عرض سعر', invoice: 'فاتورة', no: (ty) => (ty === 'invoice' ? 'رقم الفاتورة' : 'رقم العرض'), date: 'التاريخ', due: 'الاستحقاق', to: 'السادة', addr: 'العنوان', tel: 'الهاتف',
     cols: ['م', 'البيان', 'الوحدة', 'الكمية', 'سعر الوحدة', 'الإجمالي'], sub: 'الإجمالي قبل الضريبة', vat: (p) => `ضريبة القيمة المضافة ${p}٪`, grand: 'الإجمالي النهائي (ج.م)',
     note: 'السعر غير شامل التوصيل، وتُحسب تكلفة التوصيل بشكل إضافي.', foot1: 'مليفيرا للكيماويات والمقاولات والتصدير', foot2: '١٢ شارع ليلى الأروادي، القليوبية، مصر  |  هاتف: 01122058481' },
-  en: { quote: 'QUOTATION', invoice: 'INVOICE', no: (ty) => (ty === 'invoice' ? 'Invoice No.' : 'Quotation No.'), date: 'Date', to: 'To', addr: 'Address', tel: 'Tel',
+  en: { quote: 'QUOTATION', invoice: 'INVOICE', no: (ty) => (ty === 'invoice' ? 'Invoice No.' : 'Quotation No.'), date: 'Date', due: 'Due', to: 'To', addr: 'Address', tel: 'Tel',
     cols: ['#', 'Description', 'Unit', 'Qty', 'Unit price', 'Total'], sub: 'Subtotal', vat: (p) => `VAT ${p}%`, grand: 'Grand total (EGP)',
     note: 'Prices exclude delivery. Delivery cost is calculated separately.', foot1: 'Mellifera for Chemicals, Contracting and Export', foot2: '12 Laila Al-Arawady, Qalyubia, Egypt  |  Tel: 01122058481' },
 };
@@ -35,7 +35,7 @@ export const DocSheet = React.forwardRef(function DocSheet({ en, d, customer, un
         <div><span>{x.to}</span><b>{c.name || ''}</b></div>
         <div><span>{x.date}</span><b>{d.date}</b></div>
         <div><span>{x.addr}</span><b>{c.address || ''}</b></div>
-        <div />
+        <div>{d.type === 'invoice' && d.due ? <><span>{x.due}</span><b>{d.due}</b></> : null}</div>
         <div><span>{x.tel}</span><b>{c.phone || ''}</b></div>
       </div>
       <table className="a4-tbl"><thead><tr>{x.cols.map((h, i) => <th key={i}>{h}</th>)}</tr></thead>

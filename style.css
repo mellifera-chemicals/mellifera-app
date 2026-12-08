@@ -199,3 +199,8 @@ html[dir=ltr] header.bar .menu-btn{order:0}
 html[lang=en] .stats-strip div{align-content:start}
 html[lang=en] .stats-strip b{white-space:nowrap;font-size:clamp(1.15rem,2.2vw,1.7rem);line-height:1.5;min-height:1.5em}
 @media(max-width:700px){html[lang=en] .stats-strip b{font-size:clamp(1rem,5vw,1.25rem)}}
+
+/* status line under the request form and the "not stored" notice */
+.ok { color: #1d7a3d; font-weight: 600; margin-top: 10px; }
+.qtoast { position: fixed; left: 12px; right: 12px; bottom: 16px; z-index: 60; display: flex; align-items: center; gap: 10px; justify-content: space-between; background: #fff4f2; color: #8a1c0f; border: 1px solid #e6b3aa; border-radius: 12px; padding: 10px 12px; font-size: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.12); }
+.qtoast button { background: none; border: 0; font-size: 20px; line-height: 1; cursor: pointer; color: inherit; }

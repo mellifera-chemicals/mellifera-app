@@ -6,7 +6,7 @@ const AuthPage = React.lazy(() => import('./Account').then((m) => ({ default: m.
 const AccountPage = React.lazy(() => import('./Account').then((m) => ({ default: m.Account })));
 const CustomerForm = React.lazy(() => import('./CustomerForm').then((m) => ({ default: m.CustomerForm })));
 import { Product } from './Product';
-import { DEMO } from './store';
+import { DEMO, onQuoteFail } from './store';
 import { P } from './products';
 import { SLUGS } from './slugs';
 import { loadContent } from './content';
@@ -26,6 +26,8 @@ export function App() {
   const pathIdx = pathSlug ? (/^\d+$/.test(pathSlug) ? +pathSlug : SLUGS.indexOf(pathSlug.toLowerCase())) : -1;
   const pmIdx = hashIdx != null ? +hashIdx : (pathIdx >= 0 ? pathIdx : null);
   const [, bump] = useState(0);
+  const [qf, setQf] = useState(false);
+  useEffect(() => onQuoteFail(() => setQf(true)), []);
   useEffect(() => { loadContent().then((ok) => ok && bump((n) => n + 1)); }, []);
   const t = T[lang];
   useEffect(() => {
@@ -49,6 +51,7 @@ export function App() {
   useEffect(() => { if (formLang && formLang !== lang) setLang(formLang); }, [formLang]);
   return <div className="app">
     {DEMO && <div className="demo">{t.demo}</div>}
+    {qf && <div className="qtoast" role="status"><span>{lang === 'ar' ? 'تعذر الإرسال. يرجى المحاولة عبر واتساب.' : 'Could not send. Try WhatsApp.'}</span><button type="button" aria-label="close" onClick={() => setQf(false)}>×</button></div>}
     <React.Suspense fallback={<div style={{ padding: 40, textAlign: 'center' }}>…</div>}>
       {hash.startsWith('#/login') ? <AuthPage {...ctrl} /> : hash.startsWith('#/account') ? <AccountPage {...ctrl} /> : fm ? <CustomerForm id={fm[1]} token={fm[2] || ''} {...ctrl} /> : pmIdx != null ? <Product idx={pmIdx} {...ctrl} /> : isAdmin ? <Admin {...ctrl} /> : <Public {...ctrl} />}
     </React.Suspense>
