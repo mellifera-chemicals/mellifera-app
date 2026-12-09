@@ -35,11 +35,12 @@ const num = (v) => Number(v) || 0;
 const money = (v) => num(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 function useRowsState(name) {
-  const [st, setSt] = useState({ rows: [], ready: false });
+  const [st, setSt] = useState({ rows: [], ready: false, failed: false });
   const seq = React.useRef(0);
-  const load = useCallback(() => { const n = ++seq.current; return S.list(name).then((r) => { if (n === seq.current) setSt({ rows: r, ready: true }); }).catch(() => { if (n === seq.current) setSt((o) => (o.ready ? o : { rows: [], ready: true })); }); }, [name]);
+  // A failed read keeps whatever was loaded before and sets `failed`; it never replaces the list with an empty one.
+  const load = useCallback(() => { const n = ++seq.current; return S.list(name).then((r) => { if (n === seq.current) setSt({ rows: r, ready: true, failed: false }); }).catch(() => { if (n === seq.current) setSt((o) => ({ ...o, failed: true })); }); }, [name]);
   useEffect(() => { load(); let tm; const un = S.subscribe(() => { load(); clearTimeout(tm); tm = setTimeout(load, 1500); }); return () => { clearTimeout(tm); un(); }; }, [load]);
-  return st;
+  return { ...st, reload: load };
 }
 const useRows = (name) => useRowsState(name).rows;
 const docTotals = (d) => {
@@ -249,9 +250,10 @@ function Activity({ t }) {
 function Dash({ t, go }) {
   const ar = t.a.qty !== 'Quantity';
   const dDocs = useRowsState('docs'); const dPays = useRowsState('payments'); const dCust = useRowsState('customers');
-  const dInv = useRowsState('inventory'); const dOrd = useRowsState('orders');
+  const dInv = useRowsState('inventory'); const dOrd = useRowsState('orders'); const dQr = useRowsState('quoteRequests');
   const docs = dDocs.rows; const pays = dPays.rows; const cust = dCust.rows; const inv = dInv.rows; const orders = dOrd.rows;
   const ready = dDocs.ready && dPays.ready && dCust.ready && dInv.ready && dOrd.ready;
+  const newReq = dQr.rows.filter((x) => x.status === 'new').length;
   const invoiced = docs.filter((d) => d.type === 'invoice').reduce((s, d) => s + docTotals(d).total, 0);
   const paid = pays.reduce((s, p) => s + num(p.amount), 0);
   // Money attached to an invoice and money that is not: the remaining figure is what is
@@ -262,12 +264,15 @@ function Dash({ t, go }) {
   const remInvoices = invoiced - allocated;
   const low = inv.filter((i) => num(i.qty) <= num(i.minQty)).length;
   const open = orders.filter((o) => o.status !== 'delivered').length;
-  const v = (x) => (ready ? x : '…');
-  const cards = [[t.a.counts, v(cust.length)], [t.a.invoiced, v(money(invoiced))], [t.a.paid, v(money(paid))], [t.a.due, v(money(remInvoices))],
-    [ar ? 'دفعات غير موزعة على فواتير' : 'Payments not applied to invoices', v(money(unalloc))],
-    [t.a.openOrders, v(open)], [t.a.lowStock, v(low)]];
+  const states = [dDocs, dPays, dCust, dInv, dOrd, dQr];
+  const failed = states.some((x) => x.failed);
+  const v = (x) => (ready ? x : failed ? '—' : '…');
+  const cards = [[t.a.tabs.quotes, dQr.ready ? newReq : failed ? '—' : '…', 'quotes'], [t.a.counts, v(cust.length), 'customers'], [t.a.invoiced, v(money(invoiced)), 'docs'], [t.a.paid, v(money(paid)), 'payments'], [t.a.due, v(money(remInvoices)), 'docs'],
+    [ar ? 'دفعات غير موزعة على فواتير' : 'Payments not applied to invoices', v(money(unalloc)), 'payments'],
+    [t.a.openOrders, v(open), 'orders'], [t.a.lowStock, v(low), 'inventory']];
   return <>
-    <div className="stats">{cards.map(([k, x]) => <div className="stat" key={k}><span>{k}</span><b>{x}</b></div>)}</div>
+    {failed && <p className="err" role="alert">{ar ? 'حدث خطأ، يرجى المحاولة مرة أخرى' : 'Something went wrong, please try again'} <button type="button" className="btn" onClick={() => states.forEach((x) => x.failed && x.reload())}>{ar ? 'إعادة المحاولة' : 'Try again'}</button></p>}
+    <div className="stats">{cards.map(([k, x, to]) => <button type="button" className="stat link" key={k} onClick={() => go && go(to)}><span>{k}</span><b>{x}</b></button>)}</div>
     {go && <div className="chips">{['docs', 'payments', 'alerts', 'customers'].map((k) => <button key={k} type="button" className="chip" onClick={() => go(k)}>{t.a.tabs[k]}</button>)}</div>}
   </>;
 }

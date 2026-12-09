@@ -204,3 +204,5 @@ html[lang=en] .stats-strip b{white-space:nowrap;font-size:clamp(1.15rem,2.2vw,1.
 .ok { color: #1d7a3d; font-weight: 600; margin-top: 10px; }
 .qtoast { position: fixed; left: 12px; right: 12px; bottom: 16px; z-index: 60; display: flex; align-items: center; gap: 10px; justify-content: space-between; background: #fff4f2; color: #8a1c0f; border: 1px solid #e6b3aa; border-radius: 12px; padding: 10px 12px; font-size: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.12); }
 .qtoast button { background: none; border: 0; font-size: 20px; line-height: 1; cursor: pointer; color: inherit; }
+
+.stat.link{font:inherit;color:inherit;text-align:start;cursor:pointer;width:100%}.stat.link:hover,.stat.link:focus-visible{border-color:var(--gold);transform:translateY(-1px)}
