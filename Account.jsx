@@ -31,14 +31,14 @@ function useAccount() {
 export function Auth({ lang, t, theme, toggleLang, toggleTheme }) {
   const l = L[lang];
   const [mode, setMode] = useState('in');
-  const [v, setV] = useState({ name: '', email: '', pass: '' });
+  const [v, setV] = useState({ name: '', email: '', pass: '', hp: '' });
   const [err, setErr] = useState(''); const [info, setInfo] = useState(''); const [busy, setBusy] = useState(false);
   const done = () => { window.location.hash = S.account.isOwner() ? '#/admin' : '#/account'; };
   const code = (e) => String((e && e.code) || '');
   const secs = (e) => Math.max(1, Math.round(Number(e && e.retryAfter) || 0));
   const msg = (e) => { const k = messageKey(code(e)); return k === 'slow' ? `${l.slow} ${secs(e)} ${l.sec}` : k === 'weak' ? l.weak : k === 'bad' ? l.bad : k === 'silent' ? '' : l.err; };
   const run = async (f) => { setErr(''); setInfo(''); setBusy(true); try { await f(); done(); } catch (e) { setErr(msg(e)); } setBusy(false); };
-  const submit = (e) => { e.preventDefault(); if (mode === 'up') return signUp(); run(() => S.account.signIn(v.email.trim(), v.pass)); };
+  const submit = (e) => { e.preventDefault(); if (v.hp) return; if (mode === 'up') return signUp(); run(() => S.account.signIn(v.email.trim(), v.pass)); };
   // A fresh sign-up and an email that is already registered give the same answer:
   // the same note, the same switch to the sign-in form, no signed-in session.
   const signUp = async () => { setErr(''); setInfo(''); setBusy(true); try { await S.account.signUp(v.email.trim(), v.pass, v.name.trim()); setV({ ...v, pass: '' }); setMode('in'); setInfo(l.signupSent); } catch (e) { setErr(msg(e)); } setBusy(false); };
@@ -52,10 +52,11 @@ export function Auth({ lang, t, theme, toggleLang, toggleTheme }) {
       <button type="button" className="btn" disabled={busy} onClick={() => run(S.account.google)}>{l.google}</button>
       {facebookLogin && <button type="button" className="btn" disabled={busy} onClick={() => run(S.account.facebook)}>{l.fb}</button>}
       <p className="hint" style={{ textAlign: 'center', margin: 0 }}>{l.or}</p>
+      <input className="hp" tabIndex="-1" autoComplete="off" aria-hidden="true" value={v.hp} onChange={(e) => setV({ ...v, hp: e.target.value })} />
       {mode === 'up' && <label>{l.name}<input value={v.name} maxLength="100" onChange={(e) => setV({ ...v, name: e.target.value })} /></label>}
-      <label>{l.email}<input type="email" required dir="ltr" autoComplete="username" value={v.email} onChange={(e) => setV({ ...v, email: e.target.value })} /></label>
-      <label>{l.pass}<input type="password" required dir="ltr" autoComplete={mode === 'in' ? 'current-password' : 'new-password'} value={v.pass} onChange={(e) => setV({ ...v, pass: e.target.value })} /></label>
-      {err && <p className="err">{err}</p>}{info && <p className="hint">{info}</p>}
+      <label>{l.email}<input type="email" required maxLength="200" aria-invalid={err ? true : undefined} dir="ltr" autoComplete="username" value={v.email} onChange={(e) => setV({ ...v, email: e.target.value })} /></label>
+      <label>{l.pass}<input type="password" required maxLength="200" aria-invalid={err ? true : undefined} dir="ltr" autoComplete={mode === 'in' ? 'current-password' : 'new-password'} value={v.pass} onChange={(e) => setV({ ...v, pass: e.target.value })} /></label>
+      {err && <p className="err" ref={(el) => el && el.focus()} tabIndex="-1" role="alert">{err}</p>}{info && <p className="hint" role="status">{info}</p>}
       <button className="btn gold" type="submit" disabled={busy}>{mode === 'in' ? l.login : l.signup}</button>
       {mode === 'in' && <button type="button" className="back" disabled={busy} style={{ background: 'none', border: 0, cursor: 'pointer' }} onClick={forgot}>{l.forgot}</button>}
       <button type="button" className="back" style={{ background: 'none', border: 0, cursor: 'pointer' }} onClick={() => { setMode(mode === 'in' ? 'up' : 'in'); setErr(''); setInfo(''); }}>{mode === 'in' ? l.newacc : l.have}</button>

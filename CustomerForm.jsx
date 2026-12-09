@@ -38,17 +38,17 @@ export function CustomerForm({ id, token, lang, t, theme, toggleLang, toggleThem
         <a className="btn gold" target="_blank" rel="noreferrer" href={'https://wa.me/201122058481?text=' + encodeURIComponent(lang === 'ar' ? 'السلام عليكم، أحتاج رابطا جديدا لاستكمال بياناتي لدى مليفيرا.' : 'Hello, I need a new link to complete my details with Mellifera.')}>{lang === 'ar' ? 'تواصل معنا على واتساب' : 'Contact us on WhatsApp'}</a></> : state === 'done' ? <><p className="lead">{l.done}</p>
         <a className="btn gold" target="_blank" rel="noreferrer" href={'https://wa.me/201122058481?text=' + encodeURIComponent(summary())}>{lang === 'ar' ? 'أرسل ملخص البيانات لمليفيرا على واتساب' : 'Send the summary to Mellifera on WhatsApp'}</a></> : <>
         <p className="hint">{l.intro}</p>
-        <label>{lang === 'ar' ? 'الاسم' : 'Name'}<input required value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} /></label>
+        <label>{lang === 'ar' ? 'الاسم' : 'Name'}<input required maxLength="100" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} /></label>
         <label>{l.pref}<select value={v.pref} onChange={(e) => setV({ ...v, pref: e.target.value })}>
           <option value="whatsapp">{l.wa}</option><option value="phone">{l.ph}</option><option value="email">{l.em}</option></select></label>
-        <label>{l.time}<input value={v.bestTime} onChange={(e) => setV({ ...v, bestTime: e.target.value })} /></label>
-        <label>{l.email}<input type="email" value={v.email} onChange={(e) => setV({ ...v, email: e.target.value })} /></label>
-        <label>{l.addr}<input value={v.address} onChange={(e) => setV({ ...v, address: e.target.value })} /></label>
+        <label>{l.time}<input maxLength="100" value={v.bestTime} onChange={(e) => setV({ ...v, bestTime: e.target.value })} /></label>
+        <label>{l.email}<input type="email" maxLength="200" value={v.email} onChange={(e) => setV({ ...v, email: e.target.value })} /></label>
+        <label>{l.addr}<input maxLength="300" value={v.address} onChange={(e) => setV({ ...v, address: e.target.value })} /></label>
         <fieldset className="checks"><legend>{l.prods}</legend>
           {names.map((n) => <label className="chk" key={n}><input type="checkbox" checked={sel.includes(n)} onChange={() => toggle(n)} />{n}</label>)}
         </fieldset>
-        <label>{l.notes}<textarea rows="3" value={v.notes} onChange={(e) => setV({ ...v, notes: e.target.value })} /></label>
-        {state === 'err' && <p className="err">{l.err}</p>}
+        <label>{l.notes}<textarea rows="3" maxLength="700" value={v.notes} onChange={(e) => setV({ ...v, notes: e.target.value })} /></label>
+        {state === 'err' && <p className="err" ref={(el) => el && el.focus()} tabIndex="-1" role="alert">{l.err}</p>}
         <button className="btn gold" type="submit">{l.send}</button>
       </>}
     </form>

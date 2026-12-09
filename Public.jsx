@@ -71,12 +71,12 @@ export function SiteFoot({ lang, t }) {
       <form className="mbox" onSubmit={sendMail}>
         <button type="button" className="mx" aria-label="close" onClick={() => setMail(false)}>×</button>
         <h3>{lang === 'ar' ? 'أرسل إلينا رسالة' : 'Send us a message'}</h3>
-        {ms === 'ok' ? <p className="lead">{lang === 'ar' ? 'وصلتنا رسالتك. سنرد عليك قريبا.' : 'We received your message. We will reply soon.'}</p> : <>
+        {ms === 'ok' ? <p className="lead" role="status">{lang === 'ar' ? 'وصلتنا رسالتك. سنرد عليك قريبا.' : 'We received your message. We will reply soon.'}</p> : <>
           <label>{lang === 'ar' ? 'الاسم (اختياري)' : 'Name (optional)'}<input value={mf.name} maxLength="100" onChange={(e) => setMf({ ...mf, name: e.target.value })} /></label>
           <label>{lang === 'ar' ? 'بريدك الإلكتروني أو رقم هاتفك' : 'Your email or phone'}<input required maxLength="200" value={mf.email} onChange={(e) => setMf({ ...mf, email: e.target.value })} /></label>
           <label>{lang === 'ar' ? 'رسالتك' : 'Your message'}<textarea required rows="4" maxLength="1900" value={mf.message} onChange={(e) => setMf({ ...mf, message: e.target.value })} /></label>
           <input className="hp" tabIndex="-1" autoComplete="off" aria-hidden="true" value={mf.hp} onChange={(e) => setMf({ ...mf, hp: e.target.value })} />
-          {ms === 'err' && <p className="err">{lang === 'ar' ? 'تعذر الإرسال. يرجى المحاولة عبر واتساب.' : 'Could not send. Try WhatsApp.'}</p>}
+          {ms === 'err' && <p className="err" ref={(el) => el && el.focus()} tabIndex="-1" role="alert">{lang === 'ar' ? 'تعذر الإرسال. يرجى المحاولة عبر واتساب.' : 'Could not send. Try WhatsApp.'}</p>}
           <button className="btn gold" type="submit" disabled={ms === 'busy'}>{ms === 'busy' ? '…' : (lang === 'ar' ? 'إرسال' : 'Send')}</button>
         </>}
       </form>
@@ -98,7 +98,7 @@ export function Public({ lang, t, theme, toggleLang, toggleTheme }) {
   const s = siteText(lang);
   const items = prodItems(lang);
   const pr = P[lang];
-  const [f, setF] = React.useState({ n: '', p: '', m: '' });
+  const [f, setF] = React.useState({ n: '', p: '', m: '', hp: '' });
   const [q, setQ] = React.useState('');
   const [cart, setCart] = React.useState({});
   const [cartOpen, setCartOpen] = React.useState(false);
@@ -114,6 +114,7 @@ export function Public({ lang, t, theme, toggleLang, toggleTheme }) {
   const shown = items.map((x, ix) => [x, ix]).filter(([x, ix]) => !x.hidden && (!cat || catOf(ix) === cat) && (!ql || (x.n + ' ' + (x.f || '') + ' ' + P.ar.items[ix].n + ' ' + P.en.items[ix].n).toLowerCase().includes(ql)));
   const go = async (e) => {
     e.preventDefault();
+    if (f.hp) return;
     if (fs === 'busy') return;
     setFs('busy');
     const url = 'https://wa.me/201122058481?text=' + encodeURIComponent(s.waText(f.n, f.p, f.m));
@@ -122,14 +123,14 @@ export function Public({ lang, t, theme, toggleLang, toggleTheme }) {
     const win = window.open('', '_blank');
     const ok = await ST.quoteReq({ kind: 'form', name: f.n, phone: f.p, message: f.m, lang });
     setFs(ok ? 'ok' : 'err');
-    if (ok) setF({ n: '', p: '', m: '' });
+    if (ok) setF({ n: '', p: '', m: '', hp: '' });
     if (win) win.location.href = url; else window.location.href = url;
   };
   const retry = async () => {
     setFs('busy');
     const ok = await ST.quoteReq({ kind: 'form', name: f.n, phone: f.p, message: f.m, lang });
     setFs(ok ? 'ok' : 'err');
-    if (ok) setF({ n: '', p: '', m: '' });
+    if (ok) setF({ n: '', p: '', m: '', hp: '' });
   };
   return <div className="site">
     <SiteBar lang={lang} t={t} theme={theme} toggleLang={toggleLang} toggleTheme={toggleTheme} onHome />
@@ -193,13 +194,14 @@ export function Public({ lang, t, theme, toggleLang, toggleTheme }) {
         <div className="row"><b>{lang === 'ar' ? 'الخريطة' : 'Map'}</b><a className="lnk" target="_blank" rel="noreferrer" href="https://www.google.com/maps/search/?api=1&query=12+Laila+Al-Arawady+Qalyubia+Egypt">{lang === 'ar' ? 'افتح العنوان على الخريطة' : 'Open the address on the map'}</a></div></div>
       <form className="form req" onSubmit={go}>
         <h3>{s.formTitle}</h3>
-        <label>{s.fName}<input required value={f.n} onChange={(e) => setF({ ...f, n: e.target.value })} /></label>
-        <label>{s.fPhone}<input required value={f.p} onChange={(e) => setF({ ...f, p: e.target.value })} /></label>
-        <label>{s.fMsg}<textarea required rows="4" value={f.m} onChange={(e) => setF({ ...f, m: e.target.value })} /></label>
+        <input className="hp" tabIndex="-1" autoComplete="off" aria-hidden="true" value={f.hp} onChange={(e) => setF({ ...f, hp: e.target.value })} />
+        <label>{s.fName}<input required maxLength="100" autoComplete="name" value={f.n} onChange={(e) => setF({ ...f, n: e.target.value })} /></label>
+        <label>{s.fPhone}<input required type="tel" inputMode="tel" dir="ltr" maxLength="40" autoComplete="tel" value={f.p} onChange={(e) => setF({ ...f, p: e.target.value })} /></label>
+        <label>{s.fMsg}<textarea required rows="4" maxLength="1900" value={f.m} onChange={(e) => setF({ ...f, m: e.target.value })} /></label>
         <div className="btns"><button className="btn gold" type="submit" disabled={fs === 'busy'}>{fs === 'busy' ? '…' : s.send}</button>
           <a className="btn" href={`tel:${phone}`}>{t.call}</a></div>
-        {fs === 'ok' && <p className="ok">{lang === 'ar' ? 'وصلتنا رسالتك. سنرد عليك قريبا.' : 'We received your message. We will reply soon.'}</p>}
-        {fs === 'err' && <p className="err">{lang === 'ar' ? 'تعذر الإرسال. يرجى المحاولة عبر واتساب.' : 'Could not send. Try WhatsApp.'} <button type="button" className="btn" onClick={retry}>{lang === 'ar' ? 'إعادة المحاولة' : 'Try again'}</button></p>}
+        {fs === 'ok' && <p className="ok" role="status">{lang === 'ar' ? 'وصلتنا رسالتك. سنرد عليك قريبا.' : 'We received your message. We will reply soon.'}</p>}
+        {fs === 'err' && <p className="err" ref={(el) => el && el.focus()} tabIndex="-1" role="alert">{lang === 'ar' ? 'تعذر الإرسال. يرجى المحاولة عبر واتساب.' : 'Could not send. Try WhatsApp.'} <button type="button" className="btn" onClick={retry}>{lang === 'ar' ? 'إعادة المحاولة' : 'Try again'}</button></p>}
       </form>
     </section>
     {cartNames.length > 0 && <div className="qcart">
