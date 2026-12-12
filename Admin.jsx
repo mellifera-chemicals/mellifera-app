@@ -836,4 +836,4 @@ function Apps({ t }) {
       </div>
     </div>)}</div>
   </section>;
-    }
+}
