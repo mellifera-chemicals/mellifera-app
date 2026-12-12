@@ -111,7 +111,24 @@ const guard = (pairs) => {
   throw e;
 };
 
-export const account = {
+// Demo mode has no Firebase behind it, so the documented demo password ("demo",
+// any email) signs into the browser-only data instead of calling Firebase Auth.
+const demoAccount = {
+  async whenReady() {},
+  user() { const e = sessionStorage.getItem('mel_auth'); return e ? { uid: 'demo', email: norm(e), name: 'Demo', verified: true, provider: 'password' } : null; },
+  isOwner() { return !!sessionStorage.getItem('mel_auth'); },
+  async signIn(email, pass) { if (String(pass) !== 'demo') { const e = new Error('bad'); e.code = 'auth/wrong-password'; throw e; } sessionStorage.setItem('mel_auth', norm(email)); notify(); },
+  async signUp() { const e = new Error('demo'); e.code = 'app/demo'; throw e; },
+  async google() { const e = new Error('demo'); e.code = 'app/demo'; throw e; },
+  async facebook() { const e = new Error('demo'); e.code = 'app/demo'; throw e; },
+  async reset() {},
+  async resendVerify() {},
+  async refreshToken() {},
+  async refresh() { notify(); },
+  async out() { sessionStorage.removeItem('mel_auth'); notify(); },
+};
+
+const cloudAccount = {
   async whenReady() { return ready(); },
   user() { const u = WHO(); return u ? { uid: u.uid, email: norm(u.email), name: u.displayName || '', verified: !!u.emailVerified, provider: provName(u) } : null; },
   isOwner() { const u = WHO(); return !!u && norm(u.email) === norm(ownerEmail); },
@@ -152,6 +169,7 @@ export const account = {
   async refresh() { const { auth } = await loadFb(); if (auth.currentUser) { await auth.currentUser.reload(); await auth.currentUser.getIdToken(true); } notify(); },
   async out() { await logAct('logout', ''); const { A, auth } = await loadFb(); await A.signOut(auth); notify(); },
 };
+export const account = DEMO ? demoAccount : cloudAccount;
 export const listWhere = (c, f, v) => (be.listWhere ? be.listWhere(c, f, v) : Promise.resolve([]));
 export const ready = () => (be.whenReady ? be.whenReady() : Promise.resolve());
 export const currentUser = () => be.user();
