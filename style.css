@@ -229,3 +229,49 @@ html{overflow-x:clip}
 .stat.navcard .ico{width:26px;height:26px}
 .stat.navcard .chev{font-style:normal;font-size:1.35rem;line-height:1;color:var(--mut)}
 .stat.navcard:hover .chev,.stat.navcard:focus-visible .chev{color:var(--gold)}
+/* ---------- accounting ---------- */
+.acct-nav{flex-wrap:wrap;margin-bottom:14px}
+.acct .stat b{font-size:1.35rem}
+.acct-ok{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:14px 0 0;font-weight:700;color:#17692d}
+.acct-ok.bad{color:#a11}
+.acct-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:8px 0 16px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.acct-tbl{width:100%;border-collapse:collapse;font-size:.92rem;min-width:520px}
+.acct-tbl th{background:var(--card);color:var(--mut);font-weight:700;padding:8px 10px;text-align:end;white-space:nowrap;border-bottom:1px solid var(--line)}
+.acct-tbl th:first-child,.acct-tbl td.start{text-align:start}
+.acct-tbl td{padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.acct-tbl td.num{text-align:end;font-variant-numeric:tabular-nums}
+.acct-tbl th:first-child,.acct-tbl td.start{width:1%;white-space:nowrap}
+.acct-tbl tbody tr:last-child td{border-bottom:0}
+.acct-tbl tfoot td{font-weight:800;background:var(--card);border-top:2px solid var(--gold)}
+.acct .neg{color:#a11}
+.acct-entry{align-items:flex-start}
+.acct-desc{flex:1 1 220px;min-width:150px}
+.acct-pick{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+.acct-pick label{flex:1 1 140px}
+.c-cr{background:#f3e6d0;color:#7a5416}
+.acct-entry{flex-direction:column;align-items:stretch}
+.acct-entry .cells{flex-wrap:wrap}
+.acct-entry .cells{width:100%}
+.acct-entry .acts{justify-content:flex-start;flex-wrap:wrap}
+@media(max-width:520px){
+  .acct-tbl{min-width:0;font-size:.82rem}
+  .acct-tbl th,.acct-tbl td{padding:6px 5px;white-space:normal}
+  .acct-tbl td.num,.acct-tbl th{white-space:nowrap}
+  .acct-tbl .hide-sm,.acct-tbl th.hide-sm,.acct-tbl .mov,.acct-tbl th.mov{display:none}
+  .acct .stat b{font-size:1.2rem}
+  .acct-desc{flex:1 1 100%}
+}
+/* six cards, so every row is full at every width: 3 columns, then 2, then 1 */
+.acct .stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.acct .stat{min-width:0}
+.acct-foot{display:block;clear:both;margin-top:16px}
+.acct-note{display:block;margin:0 0 12px;line-height:1.8}
+.acct-links{margin:0 0 12px}
+.acct-start{display:block;margin:0;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.acct-start summary{cursor:pointer;color:var(--mut);font-size:.9rem}
+.acct-start .arow{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}
+@media(max-width:900px){.acct .stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.acct .stats{grid-template-columns:1fr}}
+[data-theme=dark] .acct-ok{color:#8fe0ac;background:#12303f}
+[data-theme=dark] .acct-ok.bad{color:#ff9b9b}
+[data-theme=dark] .acct .neg{color:#ff9b9b}
