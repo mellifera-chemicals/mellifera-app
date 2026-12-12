@@ -7,10 +7,10 @@ const num = (v) => Number(v) || 0;
 const money = (v) => num(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const L = {
-  ar: { quote: 'عرض سعر', invoice: 'فاتورة', no: (ty) => (ty === 'invoice' ? 'رقم الفاتورة' : 'رقم العرض'), date: 'التاريخ', due: 'الاستحقاق', to: 'السادة', addr: 'العنوان', tel: 'الهاتف',
+  ar: { quote: 'عرض سعر', invoice: 'فاتورة', credit: 'إشعار دائن', no: (ty) => (ty === 'invoice' ? 'رقم الفاتورة' : ty === 'credit' ? 'رقم الإشعار' : 'رقم العرض'), date: 'التاريخ', due: 'الاستحقاق', to: 'السادة', addr: 'العنوان', tel: 'الهاتف',
     cols: ['م', 'البيان', 'الوحدة', 'الكمية', 'سعر الوحدة', 'الإجمالي'], sub: 'الإجمالي قبل الضريبة', vat: (p) => `ضريبة القيمة المضافة ${p}٪`, grand: 'الإجمالي النهائي (ج.م)',
     note: 'السعر غير شامل التوصيل، وتُحسب تكلفة التوصيل بشكل إضافي.', foot1: 'مليفيرا للكيماويات والمقاولات والتصدير', foot2: '١٢ شارع ليلى الأروادي، القليوبية، مصر  |  هاتف: 01122058481' },
-  en: { quote: 'QUOTATION', invoice: 'INVOICE', no: (ty) => (ty === 'invoice' ? 'Invoice No.' : 'Quotation No.'), date: 'Date', due: 'Due', to: 'To', addr: 'Address', tel: 'Tel',
+  en: { quote: 'QUOTATION', invoice: 'INVOICE', credit: 'CREDIT NOTE', no: (ty) => (ty === 'invoice' ? 'Invoice No.' : ty === 'credit' ? 'Credit Note No.' : 'Quotation No.'), date: 'Date', due: 'Due', to: 'To', addr: 'Address', tel: 'Tel',
     cols: ['#', 'Description', 'Unit', 'Qty', 'Unit price', 'Total'], sub: 'Subtotal', vat: (p) => `VAT ${p}%`, grand: 'Grand total (EGP)',
     note: 'Prices exclude delivery. Delivery cost is calculated separately.', foot1: 'Mellifera for Chemicals, Contracting and Export', foot2: '12 Laila Al-Arawady, Qalyubia, Egypt  |  Tel: 01122058481' },
 };
@@ -28,7 +28,7 @@ export const DocSheet = React.forwardRef(function DocSheet({ en, d, customer, un
     <div className="a4-body">
       <div className="a4-logo"><img src={en ? logoEn : logoAr} alt="Mellifera" /></div>
       <div className="a4-rule" />
-      <h1 className="a4-title">{x[d.type === 'invoice' ? 'invoice' : 'quote']}</h1>
+      <h1 className="a4-title">{x[d.type === 'credit' ? 'credit' : d.type === 'invoice' ? 'invoice' : 'quote']}</h1>
       <div className="a4-short" />
       <div className="a4-meta">
         <div><span>{x.no(d.type)}</span><b>{d.number}</b></div>
