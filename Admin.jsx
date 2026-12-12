@@ -56,12 +56,18 @@ export function Admin(props) {
   useEffect(() => {
     const sync = () => setUser((prev) => { const n = S.account.isOwner() ? S.currentUser() : null; return prev === n ? prev : n; });
     let on = true;
-    S.ready().then(() => { if (!on) return; sync(); setReady(true); });
+    // The panel used to wait for the backend with no fallback: if that promise never
+    // settled (blocked App Check, a permission error, a stalled network) a visitor who
+    // was not signed in sat on a blank page showing "…" for good. Settle either way,
+    // and settle on a timer too, so a stranger always reaches the sign-in form.
+    const settle = () => { if (!on) return; sync(); setReady(true); };
+    const tm = setTimeout(settle, 5000);
+    S.ready().then(() => { clearTimeout(tm); settle(); }, () => { clearTimeout(tm); settle(); });
     // A sign-in from the /#/admin form does not change the hash, so re-check when the session changes.
     const un = S.subscribe(() => { if (on) sync(); });
-    return () => { on = false; un(); };
+    return () => { on = false; clearTimeout(tm); un(); };
   }, []);
-  if (!ready) return <div className="center">…</div>;
+  if (!ready) return <div className="loading" role="status" aria-live="polite"><div className="spinner" aria-hidden="true" /><p>{props.lang === 'ar' ? 'جاري التحميل…' : 'Loading…'}</p></div>;
   if (!user) return <Auth {...props} />;
   return <Panel {...props} user={user} onOut={() => S.account.out().then(() => setUser(null))} />;
 }
@@ -831,4 +837,4 @@ function Apps({ t }) {
       </div>
     </div>)}</div>
   </section>;
-}
+                 }
