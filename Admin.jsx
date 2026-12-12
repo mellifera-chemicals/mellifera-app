@@ -272,8 +272,10 @@ function Dash({ t, go }) {
     [t.a.openOrders, v(open), 'orders'], [t.a.lowStock, v(low), 'inventory']];
   return <>
     {failed && <p className="err" role="alert">{ar ? 'حدث خطأ، يرجى المحاولة مرة أخرى' : 'Something went wrong, please try again'} <button type="button" className="btn" onClick={() => states.forEach((x) => x.failed && x.reload())}>{ar ? 'إعادة المحاولة' : 'Try again'}</button></p>}
-    <div className="stats">{cards.map(([k, x, to]) => <button type="button" className="stat link" key={k} onClick={() => go && go(to)}><span>{k}</span><b>{x}</b></button>)}</div>
-    {go && <div className="chips">{['docs', 'payments', 'alerts', 'customers'].map((k) => <button key={k} type="button" className="chip" onClick={() => go(k)}>{t.a.tabs[k]}</button>)}</div>}
+    <div className="stats dashgrid">
+      {cards.map(([k, x, to]) => <button type="button" className="stat link" key={k} onClick={() => go && go(to)}><span>{k}</span><b>{x}</b></button>)}
+      {go && ['docs', 'payments', 'alerts', 'customers'].map((k) => <button key={k} type="button" className="stat link navcard" onClick={() => go(k)}><span>{t.a.tabs[k]}</span><b><Ico n={k} /><i className="chev" aria-hidden="true">›</i></b></button>)}
+    </div>
   </>;
 }
 
@@ -829,4 +831,4 @@ function Apps({ t }) {
       </div>
     </div>)}</div>
   </section>;
-}
+                               }
