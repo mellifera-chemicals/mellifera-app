@@ -207,3 +207,12 @@ html[lang=en] .stats-strip b{white-space:nowrap;font-size:clamp(1.15rem,2.2vw,1.
 
 .stat.link{font:inherit;color:inherit;text-align:start;cursor:pointer;width:100%}.stat.link:hover,.stat.link:focus-visible{border-color:var(--gold);transform:translateY(-1px)}
 html{overflow-x:clip}
+
+/* Loading / failure screens for the lazily loaded pages (admin, login, account, form). */
+.loading{min-height:100vh;display:grid;place-content:center;justify-items:center;gap:12px;padding:40px 20px;text-align:center}
+.loading p{margin:0;color:var(--mut)}
+.loading .err{color:#c0392b}
+[data-theme=dark] .loading .err{color:#ffa79a}
+.spinner{width:34px;height:34px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--gold);animation:mel-spin .9s linear infinite}
+@keyframes mel-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spinner{animation:none;border-top-color:var(--gold);opacity:.7}}
