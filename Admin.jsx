@@ -7,6 +7,7 @@ import { P } from './products';
 import { Auth } from './Account';
 import { DocSheet, makePdfFile, useFit } from './DocSheet';
 import { StatementSheet } from './Statement';
+import { Accounting } from './Accounting';
 
 const waNum = (p) => { const d = String(p || '').replace(/\D/g, ''); if (!d) return ''; if (d.startsWith('20')) return d; if (d.startsWith('0')) return '2' + d; return d; };
 const waLink = (p, text) => `https://wa.me/${waNum(p)}?text=${encodeURIComponent(text)}`;
@@ -49,6 +50,8 @@ const docTotals = (d) => {
   return { sub, vat, total: sub + vat };
 };
 
+const docTypeLabel = (ty, ar) => ty === 'invoice' ? (ar ? 'فاتورة' : 'Invoice') : ty === 'credit' ? (ar ? 'إشعار دائن' : 'Credit note') : (ar ? 'عرض سعر' : 'Quote');
+
 export function Admin(props) {
   const { t } = props;
   const [user, setUser] = useState(null);
@@ -56,12 +59,18 @@ export function Admin(props) {
   useEffect(() => {
     const sync = () => setUser((prev) => { const n = S.account.isOwner() ? S.currentUser() : null; return prev === n ? prev : n; });
     let on = true;
-    S.ready().then(() => { if (!on) return; sync(); setReady(true); });
+    // The panel used to wait for the backend with no fallback: if that promise never
+    // settled (blocked App Check, a permission error, a stalled network) a visitor who
+    // was not signed in sat on a blank page showing "…" for good. Settle either way,
+    // and settle on a timer too, so a stranger always reaches the sign-in form.
+    const settle = () => { if (!on) return; sync(); setReady(true); };
+    const tm = setTimeout(settle, 5000);
+    S.ready().then(() => { clearTimeout(tm); settle(); }, () => { clearTimeout(tm); settle(); });
     // A sign-in from the /#/admin form does not change the hash, so re-check when the session changes.
     const un = S.subscribe(() => { if (on) sync(); });
-    return () => { on = false; un(); };
+    return () => { on = false; clearTimeout(tm); un(); };
   }, []);
-  if (!ready) return <div className="center">…</div>;
+  if (!ready) return <div className="loading" role="status" aria-live="polite"><div className="spinner" aria-hidden="true" /><p>{props.lang === 'ar' ? 'جاري التحميل…' : 'Loading…'}</p></div>;
   if (!user) return <Auth {...props} />;
   return <Panel {...props} user={user} onOut={() => S.account.out().then(() => setUser(null))} />;
 }
@@ -126,7 +135,7 @@ function Quotes({ t }) {
   </section>;
 }
 function Pend() { const r = useRows('applications'); const n = r.filter((x) => x.status === 'pending').length; return n ? <span className="badge">{n}</span> : null; }
-const PATHS = {"quotes": "<path d=\"M6 3h9l4 4v14H6z\"/><path d=\"M15 3v4h4\"/><path d=\"M9 12h7M9 16h7\"/>", "dash": "<path d=\"M3 11l9-8 9 8\"/><path d=\"M5 10v10h14V10\"/><path d=\"M10 20v-6h4v6\"/>", "customers": "<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6\"/><path d=\"M16 4.6a3.5 3.5 0 010 6.8\"/><path d=\"M18 14.3c2.2.7 3.5 2.6 3.5 5.7\"/>", "docs": "<path d=\"M6 3h9l4 4v14H6z\"/><path d=\"M15 3v4h4\"/><path d=\"M9 12h7M9 16h7\"/>", "payments": "<rect x=\"2.5\" y=\"6\" width=\"19\" height=\"13\" rx=\"2\"/><path d=\"M2.5 10.5h19\"/><path d=\"M6 15h4\"/>", "inventory": "<path d=\"M21 8l-9-5-9 5 9 5z\"/><path d=\"M3 8v8l9 5 9-5V8\"/><path d=\"M12 13v8\"/>", "orders": "<path d=\"M2 6h11v10H2z\"/><path d=\"M13 9h4l4 3.5V16h-8\"/><circle cx=\"6.5\" cy=\"17.5\" r=\"1.8\"/><circle cx=\"17\" cy=\"17.5\" r=\"1.8\"/>", "apps": "<path d=\"M9 4h6v3H9z\"/><path d=\"M7 5.5H5v15h14v-15h-2\"/><path d=\"M9 13l2 2 4-4\"/>", "messages": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><path d=\"M3.5 6.5L12 13l8.5-6.5\"/>", "users": "<rect x=\"4.5\" y=\"10.5\" width=\"15\" height=\"10\" rx=\"2\"/><path d=\"M8 10.5V7.5a4 4 0 018 0v3\"/>", "activity": "<path d=\"M3 12h4l3-8 4 16 3-8h4\"/>", "changes": "<path d=\"M4 20l1-4L16.5 4.5a2 2 0 013 3L8 19z\"/><path d=\"M14.5 6.5l3 3\"/>", "content": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3 12h18\"/><path d=\"M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18\"/>", "alerts": "<path d=\"M6 16V11a6 6 0 0112 0v5l1.5 2h-15z\"/><path d=\"M10 21h4\"/>", "menu": "<path d=\"M4 7h16M4 12h16M4 17h16\"/>"};
+const PATHS = {"quotes": "<path d=\"M6 3h9l4 4v14H6z\"/><path d=\"M15 3v4h4\"/><path d=\"M9 12h7M9 16h7\"/>", "dash": "<path d=\"M3 11l9-8 9 8\"/><path d=\"M5 10v10h14V10\"/><path d=\"M10 20v-6h4v6\"/>", "customers": "<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6\"/><path d=\"M16 4.6a3.5 3.5 0 010 6.8\"/><path d=\"M18 14.3c2.2.7 3.5 2.6 3.5 5.7\"/>", "docs": "<path d=\"M6 3h9l4 4v14H6z\"/><path d=\"M15 3v4h4\"/><path d=\"M9 12h7M9 16h7\"/>", "payments": "<rect x=\"2.5\" y=\"6\" width=\"19\" height=\"13\" rx=\"2\"/><path d=\"M2.5 10.5h19\"/><path d=\"M6 15h4\"/>", "inventory": "<path d=\"M21 8l-9-5-9 5 9 5z\"/><path d=\"M3 8v8l9 5 9-5V8\"/><path d=\"M12 13v8\"/>", "orders": "<path d=\"M2 6h11v10H2z\"/><path d=\"M13 9h4l4 3.5V16h-8\"/><circle cx=\"6.5\" cy=\"17.5\" r=\"1.8\"/><circle cx=\"17\" cy=\"17.5\" r=\"1.8\"/>", "apps": "<path d=\"M9 4h6v3H9z\"/><path d=\"M7 5.5H5v15h14v-15h-2\"/><path d=\"M9 13l2 2 4-4\"/>", "messages": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><path d=\"M3.5 6.5L12 13l8.5-6.5\"/>", "users": "<rect x=\"4.5\" y=\"10.5\" width=\"15\" height=\"10\" rx=\"2\"/><path d=\"M8 10.5V7.5a4 4 0 018 0v3\"/>", "activity": "<path d=\"M3 12h4l3-8 4 16 3-8h4\"/>", "changes": "<path d=\"M4 20l1-4L16.5 4.5a2 2 0 013 3L8 19z\"/><path d=\"M14.5 6.5l3 3\"/>", "content": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3 12h18\"/><path d=\"M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18\"/>", "alerts": "<path d=\"M6 16V11a6 6 0 0112 0v5l1.5 2h-15z\"/><path d=\"M10 21h4\"/>", "menu": "<path d=\"M4 7h16M4 12h16M4 17h16\"/>", "accounting": "<path d=\"M5 4h10a3 3 0 013 3v13H8a3 3 0 01-3-3z\"/><path d=\"M5 17a3 3 0 013-3h10\"/><path d=\"M9 8h6\"/>"};
 const Ico = ({ n }) => <svg className="ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: PATHS[n] }} />;
 const HELP = { customers: ['لا يوجد عملاء بعد. اضغط "+ إضافة" وسجّل أول عميل، ثم أرسل إليه رابط النموذج من زر ⋯.', 'No customers yet. Press "+ Add", then send the form link from the ⋯ menu.'],
   docs: ['لا توجد عروض أسعار أو فواتير. اضغط "+ إضافة"، واختر العميل وأدخل البنود، ويمكنك تحويل عرض السعر إلى فاتورة.', 'No quotes or invoices yet. Press "+ Add", pick a customer and add lines. A quote can become an invoice.'],
@@ -143,7 +152,7 @@ const Srch = ({ q, set, ar }) => <input className="srch" type="search" value={q}
 const More = ({ children }) => <details className="more"><summary aria-label="more">⋯</summary><div className="acts">{children}</div></details>;
 const credit = (v, ar, egp) => (v < -0.005 ? <b className="cr">{ar ? 'رصيد العميل ' : 'Customer credit '}{money(-v)} {egp}</b> : <b>{ar ? 'المتبقي عليه ' : 'Remaining '}{money(v)} {egp}</b>);
 const TL = (t, k) => t.a.tabs[k] || (k === 'alerts' ? (t.a.qty === 'Quantity' ? 'Alerts' : 'التنبيهات') : k);
-const TABS = ['dash', 'customers', 'docs', 'payments', 'alerts', 'inventory', 'orders', 'apps', 'quotes', 'messages', 'users', 'activity', 'changes', 'content'];
+const TABS = ['dash', 'customers', 'docs', 'payments', 'accounting', 'alerts', 'inventory', 'orders', 'apps', 'quotes', 'messages', 'users', 'activity', 'changes', 'content'];
 
 async function syncEmails() {
   try {
@@ -184,6 +193,7 @@ function Panel({ t, lang, theme, toggleLang, toggleTheme, user, onOut }) {
       {tab === 'content' && <ContentEditor t={t} />}
       {tab === 'docs' && <Docs t={t} />}
       {tab === 'payments' && <Payments t={t} />}
+      {tab === 'accounting' && <Accounting t={t} go={pick} />}
       {tab === 'alerts' && <Alerts t={t} />}
       {tab === 'inventory' && <Inventory t={t} />}
       {tab === 'orders' && <Orders t={t} />}
@@ -322,7 +332,8 @@ const csvDown = (name, head, rows) => {
   const u = URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' }));
   const a = document.createElement('a'); a.href = u; a.download = name + '-' + today() + '.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
 };
-const custBal = (cid, docs, pays) => docs.filter((d) => d.type === 'invoice' && d.customerId === cid).reduce((s, d) => s + docTotals(d).total, 0) - pays.filter((p) => p.customerId === cid).reduce((s, p) => s + num(p.amount), 0);
+// Customer balance: live invoices, less credit notes, less payments received.
+const custBal = (cid, docs, pays) => docs.filter((d) => d.customerId === cid && (d.type === 'invoice' || d.type === 'credit') && d.status !== 'cancelled').reduce((s, d) => s + (d.type === 'credit' ? -docTotals(d).total : docTotals(d).total), 0) - pays.filter((p) => p.customerId === cid).reduce((s, p) => s + num(p.amount), 0);
 const paidOn = (pays, docId, exceptId) => pays.reduce((s, p) => p.id === exceptId ? s : s + (p.alloc || []).filter((a) => a.docId === docId).reduce((x, a) => x + num(a.amount), 0), 0);
 const fileToData = (f) => new Promise((res, rej) => {
   const rd = new FileReader();
@@ -346,7 +357,7 @@ function PayForm({ t, init, cust, docs, pays, onSave, onCancel }) {
   const [al, setAl] = useState(() => { const o = {}; (init.alloc || []).forEach((a) => { o[a.docId] = a.amount; }); return o; });
   const [err, setErr] = useState('');
   const set = (k, x) => setV({ ...v, [k]: x });
-  const invs = docs.filter((d) => d.type === 'invoice' && d.customerId === v.customerId);
+  const invs = docs.filter((d) => d.type === 'invoice' && d.customerId === v.customerId && d.status !== 'cancelled');
   const rem = (d) => docTotals(d).total - paidOn(pays, d.id, init.id);
   const sum = Object.values(al).reduce((s, x) => s + num(x), 0);
   const left = num(v.amount) - sum;
@@ -387,7 +398,7 @@ function Payments({ t }) {
   const save = async (v) => { const row = { ...v }; const id = row.id; delete row.id; if (id) await S.update('payments', id, row); else await S.add('payments', row); setEdit(null); };
   const del = async (id) => { if (window.confirm(t.a.confirmDel)) await S.remove('payments', id); };
   const sorted = pays.filter((r) => hit({ ...r, _n: nm(r.customerId) }, q)).sort((p, q) => String(q.date || '').localeCompare(String(p.date || '')) || (q.createdAt || 0) - (p.createdAt || 0));
-  const bal = cust.map((c) => { const invs = docs.filter((d) => d.type === 'invoice' && d.customerId === c.id); const tot = invs.reduce((s, d) => s + docTotals(d).total, 0); const paid = pays.filter((p) => p.customerId === c.id).reduce((s, p) => s + num(p.amount), 0); return { c, invs, tot, paid }; }).filter((x) => x.invs.length || x.paid);
+  const bal = cust.map((c) => { const invs = docs.filter((d) => d.type === 'invoice' && d.customerId === c.id && d.status !== 'cancelled'); const tot = invs.reduce((s, d) => s + docTotals(d).total, 0) - docs.filter((d) => d.type === 'credit' && d.customerId === c.id).reduce((s, d) => s + docTotals(d).total, 0); const paid = pays.filter((p) => p.customerId === c.id).reduce((s, p) => s + num(p.amount), 0); return { c, invs, tot, paid }; }).filter((x) => x.invs.length || x.paid);
   return <section>
     <div className="toolbar"><button className="btn gold" onClick={() => setEdit({ date: today() })}>+ {t.a.add}</button><Srch q={q} set={setQ} ar={ar} /><button className="btn" onClick={() => csvDown('payments', ['Date', 'Customer', 'Method', 'Amount', 'Applied to'], pays.map((p) => [p.date, nm(p.customerId), p.method, num(p.amount).toFixed(2), (p.alloc || []).map((a) => a.number).join(' + ')]))}>{ar ? 'تصدير Excel' : 'Export CSV'}</button></div>
     {edit && <PayForm t={t} init={edit} cust={cust} docs={docs} pays={pays} onSave={save} onCancel={() => setEdit(null)} />}
@@ -417,12 +428,12 @@ function Alerts({ t }) {
   const [draft, setDraft] = useState(null);
   const [msg, setMsg] = useState('');
   const saveGrace = async () => { const v = Math.max(0, Math.round(num(g))); if (sets[0]) await S.update('settings', sets[0].id, { grace: v }); else await S.add('settings', { grace: v }); setG(null); };
-  const items = docs.filter((d) => d.type === 'invoice' && d.due).map((d) => ({ d, rem: docTotals(d).total - paidOn(pays, d.id), n: dayDiff(d.due) })).filter((x) => x.rem > 0.005);
+  const items = docs.filter((d) => d.type === 'invoice' && d.due && d.status !== 'cancelled').map((d) => ({ d, rem: docTotals(d).total - paidOn(pays, d.id), n: dayDiff(d.due) })).filter((x) => x.rem > 0.005);
   const cat = (x) => (x.n < -grace ? 'late' : x.n < 0 ? 'grace' : x.n === 0 ? 'today' : x.n <= 3 ? 'soon' : null);
   const L = { late: ar ? 'متأخرة' : 'Late', grace: ar ? 'فات موعدها وهي ضمن فترة السماح' : 'Past due, in grace', today: ar ? 'تستحق اليوم' : 'Due today', soon: ar ? 'تستحق خلال ١-٣ أيام' : 'Due in 1-3 days' };
   const order = ['late', 'grace', 'today', 'soon'];
   const rows = items.map((x) => ({ ...x, k: cat(x) })).filter((x) => x.k);
-  const nodueRows = docs.filter((d) => d.type === 'invoice' && !d.due && docTotals(d).total - paidOn(pays, d.id) > 0.005);
+  const nodueRows = docs.filter((d) => d.type === 'invoice' && !d.due && d.status !== 'cancelled' && docTotals(d).total - paidOn(pays, d.id) > 0.005);
   const nodue = nodueRows.length;
   const setDue = async (d, v) => { if (!v) return; await S.update('docs', d.id, { due: v }); };
   const byC = {}; rows.forEach((x) => { (byC[x.d.customerId] = byC[x.d.customerId] || []).push(x); });
@@ -500,7 +511,7 @@ function Docs({ t }) {
   const [view, setView] = useState(null); const [fl, setFl] = useState('all');
   const sets = useRows('settings'); const [reg, setReg] = useState(null); const [regMsg, setRegMsg] = useState('');
   const nm = (id) => (cust.find((c) => c.id === id) || {}).name || '';
-  const nextNo = (type) => (type === 'invoice' ? 'INV-' : 'Q-') + String(docs.filter((d) => d.type === type).length + 1).padStart(4, '0');
+  const nextNo = (type) => (type === 'invoice' ? 'INV-' : type === 'credit' ? 'CN-' : 'Q-') + String(docs.filter((d) => d.type === type).length + 1).padStart(4, '0');
   const blank = () => ({ type: 'quote', date: today(), vat: 14, items: [{ name: '', qty: 1, unit: 'kg', price: 0 }] });
   const save = async (d) => {
     const row = { ...d, number: d.number || nextNo(d.type), customerEmail: S.normEmail((cust.find((c) => c.id === d.customerId) || {}).email) };
@@ -509,15 +520,16 @@ function Docs({ t }) {
     setEdit(null);
   };
   const toInvoice = (d) => {
-    setEdit({ ...d, id: undefined, createdAt: undefined, type: 'invoice', number: nextNo('invoice'), date: today(), due: '' });
+    setEdit({ ...d, id: undefined, createdAt: undefined, type: 'invoice', number: nextNo('invoice'), date: today(), due: '', status: '' });
   };
   const del = async (id) => { if (window.confirm(t.a.confirmDel)) await S.remove('docs', id); };
   const arD = t.a.qty !== 'Quantity';
+  const cancelDoc = async (d) => { const on = d.status !== 'cancelled'; if (!window.confirm(arD ? (on ? 'إلغاء هذه الفاتورة؟ لن تُحتسب في الحسابات، وتبقى الدفعات المرتبطة بها كدفعات مقدمة.' : 'إرجاع الفاتورة سارية؟ ستُحتسب مرة أخرى.') : (on ? 'Cancel this invoice? It will not count in the books, and any payment on it stays as an advance.' : 'Restore this invoice? It will count again.'))) return; await S.update('docs', d.id, { status: on ? 'cancelled' : '' }); };
   const stOf = (d) => { if (d.type !== 'invoice') return 'quote'; const rm = docTotals(d).total - paidOn(pays, d.id); if (rm <= 0.005) return 'paid'; if (d.due && dayDiff(d.due) < 0) return 'late'; return paidOn(pays, d.id) > 0.005 ? 'part' : 'unpaid'; };
   const FL = [['all', arD ? 'الكل' : 'All'], ['unpaid', arD ? 'غير مدفوعة' : 'Unpaid'], ['part', arD ? 'مدفوعة جزئياً' : 'Part paid'], ['late', arD ? 'متأخرة' : 'Late'], ['paid', arD ? 'مدفوعة' : 'Paid']];
   const flOk = (d) => fl === 'all' || stOf(d) === fl;
   const shownDocs = docs.filter((d) => hit({ ...d, _n: nm(d.customerId) }, q) && flOk(d));
-  const remSum = shownDocs.filter((d) => d.type === 'invoice').reduce((s, d) => s + docTotals(d).total - paidOn(pays, d.id), 0);
+  const remSum = shownDocs.filter((d) => d.type === 'invoice' && d.status !== 'cancelled').reduce((s, d) => s + docTotals(d).total - paidOn(pays, d.id), 0);
   if (view) return <DocView t={t} d={view} customer={cust.find((c) => c.id === view.customerId)} onBack={() => setView(null)} />;
   return <section>
     <div className="toolbar"><button className="btn gold" onClick={() => setEdit(blank())}>+ {t.a.add}</button><Srch q={q} set={setQ} ar={t.a.qty !== 'Quantity'} /><button className="btn" onClick={() => csvDown('documents', ['Number', 'Type', 'Customer', 'Date', 'Due', 'Total', 'Paid', 'Remaining'], docs.map((d) => [d.number, d.type, nm(d.customerId), d.date, d.due || '', docTotals(d).total.toFixed(2), d.type === 'invoice' ? paidOn(pays, d.id).toFixed(2) : '', d.type === 'invoice' ? (docTotals(d).total - paidOn(pays, d.id)).toFixed(2) : '']))}>{arD ? 'تصدير Excel' : 'Export CSV'}</button></div>
@@ -530,13 +542,14 @@ function Docs({ t }) {
     <p className="hint">{arD ? 'عدد: ' : 'Count: '}{shownDocs.length} · {arD ? 'إجمالي المتبقي على الفواتير: ' : 'Total remaining on invoices: '}<b>{money(remSum)} {t.a.egp}</b></p>
     {edit && <DocForm t={t} init={edit} cust={cust} onSave={save} onCancel={() => setEdit(null)} />}
     {docs.length === 0 && !edit && <Empty k="docs" ar={t.a.qty !== 'Quantity'} />}
-    <div className="list">{shownDocs.map((d) => { const ar = t.a.qty !== 'Quantity'; const pd = paidOn(pays, d.id); const rm = docTotals(d).total - pd; const lt = d.due && rm > 0.005 && dayDiff(d.due) < 0; const chip = d.type !== 'invoice' ? ['q', ar ? 'عرض سعر' : 'Quote'] : rm <= 0.005 ? ['paid', ar ? 'مدفوعة' : 'Paid'] : lt ? ['late', ar ? 'متأخرة' : 'Late'] : pd > 0 ? ['part', ar ? 'مدفوعة جزئياً' : 'Partly paid'] : ['unp', ar ? 'غير مدفوعة' : 'Unpaid']; return <div className="item" key={d.id}>
-      <div className="cells"><span><b>{d.number}</b> · {t.a[d.type]}</span><span>{nm(d.customerId)}</span><span>{d.date}</span><span className={'chip2 c-' + chip[0]}>{chip[1]}</span>{d.type === 'invoice' && <span>{ar ? 'الاستحقاق ' : 'Due '}{d.due || '—'}</span>}<span>{money(docTotals(d).total)} {t.a.egp}</span>{d.type === 'invoice' && <span className="hint">{t.a.qty === 'Quantity' ? 'Paid ' : 'مدفوع '}{money(paidOn(pays, d.id))} · {t.a.qty === 'Quantity' ? 'Remaining ' : 'متبقي '}{money(docTotals(d).total - paidOn(pays, d.id))}</span>}</div>
+    <div className="list">{shownDocs.map((d) => { const ar = t.a.qty !== 'Quantity'; const pd = paidOn(pays, d.id); const rm = docTotals(d).total - pd; const lt = d.due && rm > 0.005 && dayDiff(d.due) < 0; const chip = d.status === 'cancelled' ? ['unp', ar ? 'ملغاة' : 'Cancelled'] : d.type === 'credit' ? ['cr', ar ? 'إشعار دائن' : 'Credit note'] : d.type !== 'invoice' ? ['q', ar ? 'عرض سعر' : 'Quote'] : rm <= 0.005 ? ['paid', ar ? 'مدفوعة' : 'Paid'] : lt ? ['late', ar ? 'متأخرة' : 'Late'] : pd > 0 ? ['part', ar ? 'مدفوعة جزئياً' : 'Partly paid'] : ['unp', ar ? 'غير مدفوعة' : 'Unpaid']; return <div className="item" key={d.id}>
+      <div className="cells"><span><b>{d.number}</b> · {docTypeLabel(d.type, ar)}</span><span>{nm(d.customerId)}</span><span>{d.date}</span><span className={'chip2 c-' + chip[0]}>{chip[1]}</span>{d.type === 'invoice' && <span>{ar ? 'الاستحقاق ' : 'Due '}{d.due || '—'}</span>}<span>{money(docTotals(d).total)} {t.a.egp}</span>{d.type === 'invoice' && (d.status === 'cancelled' ? <span className="hint">{ar ? 'ملغاة: غير محتسبة في الحسابات' : 'Cancelled: not counted in the books'}</span> : <span className="hint">{t.a.qty === 'Quantity' ? 'Paid ' : 'مدفوع '}{money(paidOn(pays, d.id))} · {t.a.qty === 'Quantity' ? 'Remaining ' : 'متبقي '}{money(docTotals(d).total - paidOn(pays, d.id))}</span>)}</div>
       <More>
         <button onClick={() => setView(d)}>{t.a.print}</button>
         <SendBtns t={t} d={d} c={cust.find((c) => c.id === d.customerId)} />
         {lt && (cust.find((c) => c.id === d.customerId) || {}).phone ? <a className="lnk" target="_blank" rel="noreferrer" href={waLink(cust.find((c) => c.id === d.customerId).phone, ar ? `السلام عليكم ${nm(d.customerId)}، تذكير بخصوص الفاتورة ${d.number} بقيمة ${money(docTotals(d).total)} ج.م. المتبقي ${money(rm)} ج.م وكان موعد السداد ${d.due}. في حال تم السداد، يرجى إرسال الإيصال. شكرا، مليفيرا.` : `Hello ${nm(d.customerId)}, a friendly reminder about invoice ${d.number} (${money(docTotals(d).total)} EGP). Remaining ${money(rm)} EGP, due ${d.due}. If already paid, please send the receipt. Thank you, Mellifera.`)}>{ar ? 'تذكير بالسداد' : 'Payment reminder'}</a> : null}
         {d.type === 'quote' && <button onClick={() => toInvoice(d)}>{t.a.toInvoice}</button>}
+        {d.type === 'invoice' && <button onClick={() => cancelDoc(d)}>{d.status === 'cancelled' ? (ar ? 'إرجاع الفاتورة' : 'Restore') : (ar ? 'إلغاء الفاتورة' : 'Cancel')}</button>}
         <button onClick={() => setEdit(d)}>{t.a.edit}</button><button onClick={() => del(d.id)}>{t.a.del}</button>
       </More>
     </div>; })}</div>
@@ -549,7 +562,7 @@ function DocForm({ t, init, cust, onSave, onCancel }) {
   const setItem = (i, k, x) => set('items', d.items.map((it, j) => (j === i ? { ...it, [k]: x } : it)));
   const tot = docTotals(d);
   return <form className="form" onSubmit={(e) => { e.preventDefault(); onSave(d); }}>
-    <label>{t.a.type}<select value={d.type} onChange={(e) => setD({ ...d, type: e.target.value })}><option value="quote">{t.a.quote}</option><option value="invoice">{t.a.invoice}</option></select></label>
+    <label>{t.a.type}<select value={d.type} onChange={(e) => setD({ ...d, type: e.target.value })}><option value="quote">{t.a.quote}</option><option value="invoice">{t.a.invoice}</option><option value="credit">{t.a.qty === 'Quantity' ? 'Credit note' : 'إشعار دائن'}</option></select></label>
     <label>{t.a.customer}<select value={d.customerId || ''} onChange={(e) => set('customerId', e.target.value)} required><option value="" />{cust.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
     <label>{t.a.date}<input type="date" value={d.date} onChange={(e) => set('date', e.target.value)} required /></label>
     {d.type === 'invoice' && <label>{t.a.qty === 'Quantity' ? 'Due date' : 'تاريخ الاستحقاق'}<input type="date" required={!d.id} value={d.due || ''} onChange={(e) => set('due', e.target.value)} /></label>}
@@ -583,7 +596,7 @@ function DocView({ t: t0, d, customer, onBack }) {
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const tot = money(docTotals(d).total);
-  const fname = `Mellifera-${d.type === 'invoice' ? 'Invoice' : 'Quotation'}-${d.number}.pdf`;
+  const fname = `Mellifera-${d.type === 'invoice' ? 'Invoice' : d.type === 'credit' ? 'CreditNote' : 'Quotation'}-${d.number}.pdf`;
   const text = customer ? t.a.docText(customer.name, d, tot, t.a.egp) : '';
   const share = async () => {
     setBusy(true); setMsg('');
@@ -620,7 +633,7 @@ function SendBtns({ t, d, c }) {
   const text = t.a.docText(c.name, d, tot, t.a.egp) + '\n' + lines;
   return <>
     {c.phone ? <a className="lnk" target="_blank" rel="noreferrer" href={waLink(c.phone, text)}>{t.a.sendWa}</a> : null}
-    {c.email ? <a className="lnk" href={`mailto:${c.email}?subject=${encodeURIComponent(`${t.a[d.type]} ${d.number}`)}&body=${encodeURIComponent(text)}`}>{t.a.sendMail}</a> : null}
+    {c.email ? <a className="lnk" href={`mailto:${c.email}?subject=${encodeURIComponent(`${docTypeLabel(d.type, t.a.qty !== 'Quantity')} ${d.number}`)}&body=${encodeURIComponent(text)}`}>{t.a.sendMail}</a> : null}
   </>;
 }
 
@@ -742,7 +755,7 @@ function CustProfile({ t, c, onBack, onEdit, onDel }) {
     <h3>{ar ? 'عروض الأسعار والفواتير' : 'Quotes and invoices'}</h3>
     {sorted.length === 0 && <p className="empty">{t.a.none}</p>}
     <div className="list">{sorted.map((d) => { const p = paidOn(pays, d.id); return <div className="item" key={d.id}>
-      <div className="cells"><span><b>{d.number}</b> · {t.a[d.type]}</span><span>{d.date}</span>{d.due && <span>{ar ? 'الاستحقاق ' : 'Due '}{d.due}</span>}<span>{money(docTotals(d).total)} {t.a.egp}</span>{d.type === 'invoice' && <span className="hint">{ar ? 'مدفوع ' : 'Paid '}{money(p)} · {ar ? 'متبقي ' : 'Remaining '}{money(docTotals(d).total - p)}</span>}</div>
+      <div className="cells"><span><b>{d.number}</b> · {docTypeLabel(d.type, ar)}</span><span>{d.date}</span>{d.due && <span>{ar ? 'الاستحقاق ' : 'Due '}{d.due}</span>}<span>{money(docTotals(d).total)} {t.a.egp}</span>{d.type === 'invoice' && <span className="hint">{ar ? 'مدفوع ' : 'Paid '}{money(p)} · {ar ? 'متبقي ' : 'Remaining '}{money(docTotals(d).total - p)}</span>}</div>
       {(d.items || []).map((i, k) => <div className="cells sub" key={k}><span>{i.name}</span><span>{i.qty} {unitLbl(t, i.unit)}</span><span>× {money(i.price)}</span><span>{money(num(i.qty) * num(i.price))}</span></div>)}
     </div>; })}</div>
     <h3>{ar ? 'الطلبات والشحنات' : 'Orders and shipments'}</h3>
@@ -831,4 +844,4 @@ function Apps({ t }) {
       </div>
     </div>)}</div>
   </section>;
-}
+    }
