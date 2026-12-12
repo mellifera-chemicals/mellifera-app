@@ -339,4 +339,4 @@ export function Accounting({ t, go }) {
     {view === 'vat' && vatView()}
     {view === 'exp' && expView()}
   </section>;
-    }
+}
