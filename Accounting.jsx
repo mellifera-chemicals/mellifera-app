@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import * as S from './store';
+import { ACT, ACTS, actsOfItems, yearOf, counterKey, formatCode } from './numbering';
 import { buildJournal, trialBalance, incomeStatement, balanceSheet, vatReport, ledger, chart, ACC, EXPENSE_ACCOUNTS, R2, checkManual, DEFAULT_START, VAT_CATS, MAP_LABELS, mapOf, sanitizeMap, renameInMap, sanitizeHistory, renameInHistory } from './accounting';
 
 const money = (v) => (Number(v) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -35,7 +36,7 @@ const L = {
     addCat: '+ فئة', pct: 'النسبة %', saved: 'تم الحفظ.',
     acctBadCode: 'رمز الحساب يجب أن يتكون من ثلاثة إلى ستة أرقام.',
     acctTaken: 'هذا الرمز مستخدم بالفعل لحساب آخر. اختر رمزًا غيره.',
-    acctKept: 'تم حفظ الحساب.', mapMissingCode: 'رمز غير موجود في دليل الحسابات',
+    acctKept: 'تم حفظ الحساب.', mapMissingCode: 'رمز غير موجود في دليل الحسابات', activity: 'النشاط', cancelledEntries: 'القيود الملغاة', showCancelled: 'إظهار الملغاة', hideCancelled: 'إخفاء الملغاة',
     mapFrozenNote: 'يُحفظ الربط السابق مع وقت تغييره، فلا تُعاد تصنيف قيود الفترات السابقة. التغيير يسري على القيود التي تُنشأ بعد حفظه فقط.',
     acctRenamed: (from, to, n) => `تم تغيير رمز الحساب من ${from} إلى ${to}، وتحديث ${n} مرجعًا يشير إليه (ربط الحسابات والقيود والمصروفات) حتى لا يختفي أي رصيد.`,
     mapBroken: (names) => `تنبيه: يشير ربط الحسابات إلى حساب غير موجود في دليل الحسابات (${names}). استُخدم الحساب الافتراضي لهذه البنود حتى لا يختفي أي رصيد من الميزانية العمومية. يرجى مراجعة «إعدادات المحاسبة» واختيار الحساب الصحيح.`,
@@ -73,7 +74,7 @@ const L = {
     addCat: '+ Category', pct: 'Rate %', saved: 'Saved.',
     acctBadCode: 'The account code must be 3 to 6 digits.',
     acctTaken: 'This code is already used by another account. Choose a different one.',
-    acctKept: 'Account saved.', mapMissingCode: 'code not in the chart of accounts',
+    acctKept: 'Account saved.', mapMissingCode: 'code not in the chart of accounts', activity: 'Activity', cancelledEntries: 'Cancelled entries', showCancelled: 'Show cancelled', hideCancelled: 'Hide cancelled',
     mapFrozenNote: 'The previous mapping is kept with the moment it changed, so entries of earlier periods are never reclassified. A change applies only to entries created after it is saved.',
     acctRenamed: (from, to, n) => `Account code changed from ${from} to ${to}; ${n} reference(s) were updated with it (account mapping, journal entries, expenses) so no balance disappears.`,
     mapBroken: (names) => `Notice: the account mapping points at an account that is not in the chart of accounts (${names}). The default account is used for these items so no balance disappears from the balance sheet. Please review Accounting settings and choose the right account.`,
@@ -173,6 +174,7 @@ export function Accounting({ t, go }) {
   const [vatDraft, setVatDraft] = useState(null);
   const [mapDraft, setMapDraft] = useState(null);
   const [setMsg, setSetMsg] = useState('');
+  const [showCancelled, setShowCancelled] = useState(false);
   const [acctMsg, setAcctMsg] = useState('');
 
   const ready = docs.ready && pays.ready && exps.ready && jrn.ready && accts.ready;
@@ -293,8 +295,25 @@ export function Accounting({ t, go }) {
     const rows = entries.filter((e) => jfl === 'all' || e.source === jfl);
     return <section>
       <div className="toolbar"><button className="btn gold" onClick={() => setEditJ({ date: today(), desc: '', lines: [{ account: ACC.CASH, debit: '', credit: '' }, { account: ACC.CAPITAL, debit: '', credit: '' }] })}>+ {x.addManual}</button></div>
-      {editJ && <ManualForm x={x} ar={ar} coa={coa} draft={editJ} onCancel={() => setEditJ(null)} onSave={async (v) => { const row = { ...v }; delete row.id; if (editJ.id) await S.update('journal', editJ.id, row); else await S.add('journal', row); setEditJ(null); }} />}
+      {editJ && <ManualForm x={x} ar={ar} coa={coa} draft={editJ} onCancel={() => setEditJ(null)} onSave={async (v) => {
+        const row = { ...v };
+        if (!editJ.id) {
+          const act = row.activity || 'T';
+          const year = yearOf(row.date);
+          const n = await S.allocCounter(counterKey('manual', act, year));
+          row.number = formatCode('manual', act, year, n);
+          row.activity = act;
+        }
+        delete row.id;
+        if (editJ.id) await S.update('journal', editJ.id, row); else await S.add('journal', row);
+        setEditJ(null);
+      }} />}
       <div className="chips"><Chip on={jfl === 'all'} onClick={() => setJfl('all')}>{x.all}</Chip>{Object.keys(x.src).map((k) => <Chip key={k} on={jfl === k} onClick={() => setJfl(k)}>{x.src[k]}</Chip>)}</div>
+      {jrn.rows.filter((r) => r.status === 'cancelled').length > 0 ? <div className="chips"><Chip on={showCancelled} onClick={() => setShowCancelled(!showCancelled)}>{showCancelled ? x.hideCancelled : x.showCancelled}</Chip></div> : null}
+      {showCancelled ? <div className="list">{jrn.rows.filter((r) => r.status === 'cancelled').map((r) => <div className="item acct-entry" key={r.id}>
+        <div className="cells"><span><b>{r.number || '—'}</b></span><span>{r.date}</span><span className="acct-desc">{r.desc || ''}</span><span className="chip2 c-unp">ملغي</span><span>{money(r.lines ? R2(r.lines.reduce((t2, l) => t2 + (Number(l.debit) || 0), 0)) : 0)}</span></div>
+        <div className="acts"><button onClick={async () => { await S.update('journal', r.id, { status: '' }); }}>إرجاع</button></div>
+      </div>)}</div> : null}
       {rows.length === 0 && <p className="empty">{x.noEntries}</p>}
       <div className="list">{rows.map((e) => <div className="item acct-entry" key={e.key}>
         <div className="cells">
@@ -307,7 +326,7 @@ export function Accounting({ t, go }) {
         <div className="acts">
           <button type="button" onClick={() => setOpenE(openE === e.key ? '' : e.key)}>{openE === e.key ? x.collapse : x.expand}</button>
           {e.manual ? <><button onClick={() => setEditJ({ ...e, desc: e.ar, lines: e.lines.map((l) => ({ account: l.account, debit: l.debit || '', credit: l.credit || '' })) })}>{x.edit}</button>
-            <button onClick={async () => { if (window.confirm(x.confirmDel)) await S.remove('journal', e.sourceId); }}>{x.del}</button></> : null}
+            <button onClick={async () => { const src = jrn.rows.find((r) => r.id === e.sourceId) || {}; const on = src.status !== 'cancelled'; if (!window.confirm(on ? 'إلغاء هذا القيد؟ يبقى رمزه محفوظًا ولا يُحتسب في الحسابات.' : 'إرجاع القيد ساريًا؟')) return; await S.update('journal', e.sourceId, { status: on ? 'cancelled' : '' }); }}>{e.status === 'cancelled' ? 'إرجاع' : 'إلغاء'}</button></> : null}
         </div>
         {openE === e.key && <Table ar={ar} head={[x.acct, x.debit, x.credit]}
           rows={e.lines.map((l) => [nameOf(l.account) + ' (' + l.account + ')', l.debit ? money(l.debit) : '—', l.credit ? money(l.credit) : '—'])}
@@ -436,7 +455,22 @@ export function Accounting({ t, go }) {
   // ---------- expenses ----------
   const expView = () => <section>
     <div className="toolbar"><button className="btn gold" onClick={() => setEditE({ date: today(), account: ACC.OTHER, vatPct: 14, method: 'cash', amount: '' })}>+ {x.addExp}</button></div>
-    {editE && <form className="form" onSubmit={async (e) => { e.preventDefault(); if (!(Number(editE.amount) > 0)) return; const v = { ...editE, amount: R2(editE.amount), vatPct: Number(editE.vatPct) || 0 }; delete v.id; if (editE.id) await S.update('expenses', editE.id, v); else await S.add('expenses', v); setEditE(null); }}>
+    {editE && <form className="form" onSubmit={async (e) => {
+      e.preventDefault();
+      if (!(Number(editE.amount) > 0)) return;
+      const v = { ...editE, amount: R2(editE.amount), vatPct: Number(editE.vatPct) || 0 };
+      if (!editE.id) {
+        const act = v.activity || 'T';
+        const year = yearOf(v.date);
+        const n = await S.allocCounter(counterKey('expense', act, year));
+        v.number = formatCode('expense', act, year, n);
+        v.activity = act;
+      }
+      delete v.id;
+      if (editE.id) await S.update('expenses', editE.id, v); else await S.add('expenses', v);
+      setEditE(null);
+    }}>
+      <label>{x.activity}<select value={editE.activity || 'T'} onChange={(e) => setEditE({ ...editE, activity: e.target.value })}>{ACTS.map((k) => <option key={k} value={k}>{ACT[k].ar}</option>)}</select></label>
       <label>{x.date}<input type="date" value={editE.date} onChange={(e) => setEditE({ ...editE, date: e.target.value })} required /></label>
       <label>{x.expAcct}<select value={editE.account} onChange={(e) => setEditE({ ...editE, account: e.target.value })}>{EXPENSE_ACCOUNTS.map((c) => <option key={c} value={c}>{c} · {nameOf(c)}</option>)}</select></label>
       <label>{x.notes}<input value={editE.desc || ''} onChange={(e) => setEditE({ ...editE, desc: e.target.value })} /></label>
@@ -448,8 +482,8 @@ export function Accounting({ t, go }) {
     </form>}
     {exps.rows.length === 0 && !editE && <p className="empty">{x.noExp}</p>}
     <div className="list">{[...exps.rows].sort((a, b) => String(b.date || '').localeCompare(String(a.date || ''))).map((r) => <div className="item" key={r.id}>
-      <div className="cells"><span>{r.date}</span><span>{nameOf(r.account)}</span><span>{r.desc || '—'}</span><span><b>{money(r.amount)}</b> · {x.vatPct.replace(' %', '')} {r.vatPct || 0}%</span><span>{x.methods[r.method] || ''}</span></div>
-      <div className="acts"><button onClick={() => setEditE(r)}>{x.edit}</button><button onClick={async () => { if (window.confirm(x.confirmDel)) await S.remove('expenses', r.id); }}>{x.del}</button></div>
+      <div className="cells"><span><b>{r.number || '—'}</b>{r.status === 'cancelled' ? <span className="chip2 c-unp"> ملغي</span> : null}</span><span>{r.date}</span><span>{nameOf(r.account)}</span><span>{r.desc || '—'}</span><span><b>{money(r.amount)}</b> · {x.vatPct.replace(' %', '')} {r.vatPct || 0}%</span><span>{x.methods[r.method] || ''}</span></div>
+      <div className="acts"><button onClick={() => setEditE(r)}>{x.edit}</button><button onClick={async () => { const on = r.status !== 'cancelled'; if (!window.confirm(on ? 'إلغاء هذا المصروف؟ يبقى رمزه محفوظًا ولا يُحتسب في الحسابات.' : 'إرجاع المصروف ساريًا؟')) return; await S.update('expenses', r.id, { status: on ? 'cancelled' : '' }); }}>{r.status === 'cancelled' ? 'إرجاع' : 'إلغاء'}</button></div>
     </div>)}</div>
     <p className="hint">{x.expNote}</p>
   </section>;
@@ -468,4 +502,4 @@ export function Accounting({ t, go }) {
     {view === 'exp' && expView()}
     {view === 'set' && setViewSettings()}
   </section>;
-       }
+    }
