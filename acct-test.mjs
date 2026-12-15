@@ -1,5 +1,5 @@
 // Scenario tests for accounting.js — run with: node acct-test.mjs
-import { buildJournal, trialBalance, incomeStatement, balanceSheet, vatReport, ledger, ACC, R2, checkManual, chart, COA } from './accounting.js';
+import { buildJournal, trialBalance, incomeStatement, balanceSheet, vatReport, ledger, ACC, R2, checkManual, chart, COA, DEFAULT_MAP, sanitizeMap, renameInMap } from './accounting.js';
 import { writeFileSync } from 'node:fs';
 
 const ok = (a, b) => Math.abs(R2(a) - R2(b)) < 0.005;
@@ -119,6 +119,54 @@ run('بداية الدفاتر ١ نوفمبر: فاتورة أكتوبر مست
     inv({ id: 's2', number: 'INV-0001', date: '2026-11-02', items: [{ name: 'شحنة نوفمبر', qty: 5, price: 1000 }] })],
   payments: [pay({ id: 'sp1', date: '2026-10-20', amount: 5000, alloc: [{ docId: 's1', number: 'INV-0000', amount: 5000 }] })],
 }, { ar: 5700, cash: 0, revenue: 5000, profit: 5000, vatOut: 700 });
+
+// 15 ربط الحسابات يشير إلى حساب غير موجود: يرجع إلى الافتراضي ولا يختفي أي رصيد
+{
+  const custom = [{ code: '4110', ar: 'إيرادات إضافية', en: 'Extra revenue', type: 'revenue' }];
+  const bad = { ...DEFAULT_MAP, sales: '9999' };
+  const safe = sanitizeMap(bad, chart(custom).map((a) => a.code));
+  const records = { docs: [inv({ id: 'g1', number: 'INV-0001', items: [{ name: 'كبريتات نحاس', qty: 10, price: 1000 }] })] };
+  const entries = buildJournal({ ...records, map: safe.map });
+  const tb = trialBalance(entries, {}, custom);
+  const is = incomeStatement(entries, {}, custom, safe.map);
+  const bs = balanceSheet(entries, { to: '2026-12-31' }, custom, safe.map);
+  const checks = [];
+  const chk = (label, got, want) => { const good = ok(got, want); checks.push({ label, got: R2(got), want: R2(want), good }); };
+  chk('عدد البنود المرتدة إلى الافتراضي', safe.missing.length, 1);
+  chk('حساب المبيعات الافتراضي مستخدم', safe.map.sales === DEFAULT_MAP.sales ? 1 : 0, 1);
+  chk('إجمالي الأصول لم ينقص', bs.totalAssets, 11400);
+  chk('صافي الإيرادات لم ينقص', is.revenue, 10000);
+  chk('الميزانية متوازنة', bs.balanced ? 1 : 0, 1);
+  const good = checks.every((c) => c.good);
+  if (good) pass++; else fail++;
+  results.push({ name: 'ربط إلى حساب غير موجود: يرجع للافتراضي ولا يختفي رصيد', entries, checks, good, tb, is, bs, vat: vatReport(entries, {}, safe.map), bal: () => 0 });
+}
+
+// 16 تغيير رمز حساب مخصص: الربط يتبعه ولا يختفي الرصيد
+{
+  const c1 = [{ code: '4110', ar: 'إيرادات إضافية', en: 'Extra revenue', type: 'revenue' }];
+  const c2 = [{ code: '4115', ar: 'إيرادات إضافية', en: 'Extra revenue', type: 'revenue' }];
+  const before = { ...DEFAULT_MAP, sales: '4110' };
+  const records = { docs: [inv({ id: 'g2', number: 'INV-0001', items: [{ name: 'كبريتات نحاس', qty: 10, price: 1000 }] })] };
+  const e1 = buildJournal({ ...records, map: before });
+  const bs1 = balanceSheet(e1, { to: '2026-12-31' }, c1, before);
+  const after = renameInMap(before, '4110', '4115');
+  const e2 = buildJournal({ ...records, map: after });
+  const bs2 = balanceSheet(e2, { to: '2026-12-31' }, c2, after);
+  const safe2 = sanitizeMap(after, chart(c2).map((a) => a.code));
+  const tb = trialBalance(e2, {}, c2);
+  const is = incomeStatement(e2, {}, c2, after);
+  const checks = [];
+  const chk = (label, got, want) => { const good = ok(got, want); checks.push({ label, got: R2(got), want: R2(want), good }); };
+  chk('الربط تبع الرمز الجديد', after.sales === '4115' ? 1 : 0, 1);
+  chk('عدد المراجع المفقودة بعد التغيير', safe2.missing.length, 0);
+  chk('إجمالي الأصول قبل تغيير الرمز', bs1.totalAssets, 11400);
+  chk('إجمالي الأصول بعد تغيير الرمز', bs2.totalAssets, 11400);
+  chk('صافي الإيرادات بعد تغيير الرمز', is.revenue, 10000);
+  const good = checks.every((c) => c.good);
+  if (good) pass++; else fail++;
+  results.push({ name: 'تغيير رمز حساب مخصص: الربط يتبعه ولا يختفي رصيد', entries: e2, checks, good, tb, is, bs: bs2, vat: vatReport(e2, {}, after), bal: () => 0 });
+}
 
 // ---------- print ----------
 const fmtLines = (e) => e.lines.map((l) => `${l.debit ? 'مدين ' + l.account + ' ' + f(l.debit) : 'دائن ' + l.account + ' ' + f(l.credit)}`).join(' / ');
