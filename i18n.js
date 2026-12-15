@@ -31,7 +31,7 @@ export const T = {
       customer: 'العميل', type: 'النوع', quote: 'عرض سعر', invoice: 'فاتورة', date: 'التاريخ', number: 'الرقم',
       lines: 'البنود', material: 'الخامة / المنتج', unitQ: 'وحدة الكمية', price: 'سعر الوحدة', addLine: 'إضافة بند', vat: 'ضريبة القيمة المضافة %', subtotal: 'الإجمالي قبل الضريبة', total: 'الإجمالي', toInvoice: 'تحويل لفاتورة',
       amount: 'المبلغ', method: 'طريقة الدفع', cash: 'نقدي', transfer: 'تحويل', cheque: 'شيك', status: 'الحالة', desc: 'الوصف',
-      st: { new: 'جديد', processing: 'تحت التجهيز', shipped: 'تم الشحن', delivered: 'تم التسليم', notreceived: 'لم يتم الاستلام' },
+      st: { new: 'جديد', processing: 'قيد التجهيز', shipped: 'تم الشحن', delivered: 'تم التسليم', notreceived: 'لم يتم الاستلام' },
       invoiced: 'إجمالي الفواتير', paid: 'إجمالي المدفوع', due: 'المتبقي', counts: 'عدد العملاء', openOrders: 'طلبات مفتوحة', lowStock: 'أصناف منخفضة',
       vatNote: 'نسبة الضريبة غير مؤكدة مع المحاسب، راجعها قبل الاستخدام.', egp: 'ج.م',
     },
