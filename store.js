@@ -24,6 +24,7 @@ const demo = {
   async set(c, id, data) { localStorage.setItem(K(c + '_' + id), JSON.stringify(data)); },
   // Document numbers: one stored counter per document type, activity and year.
   async alloc(key) { const rows = readLocal('counters'); const row = rows.find((r) => r.id === key); const n = (Number(row && row.n) || 0) + 1; writeLocal('counters', row ? rows.map((r) => (r.id === key ? { ...r, n } : r)) : [...rows, { id: key, n }]); return n; },
+  async ensure(key, n) { const rows = readLocal('counters'); const row = rows.find((r) => r.id === key); const v = Math.max(Number(row && row.n) || 0, Number(n) || 0); writeLocal('counters', row ? rows.map((r) => (r.id === key ? { ...r, n: v } : r)) : [...rows, { id: key, n: v }]); return v; },
 };
 
 // ---------- Firebase backend (loaded only when configured) ----------
@@ -81,6 +82,17 @@ const cloud = {
       const n = (Number(snap.exists() ? (snap.data() || {}).n : 0) || 0) + 1;
       tx.set(ref, { n }, { merge: true });
       return n;
+    });
+  },
+  async ensure(key, n) {
+    const { F, db } = await loadFb();
+    return F.runTransaction(db, async (tx) => {
+      const ref = F.doc(db, 'counters', key);
+      const snap = await tx.get(ref);
+      const cur = Number(snap.exists() ? (snap.data() || {}).n : 0) || 0;
+      const v = Math.max(cur, Number(n) || 0);
+      tx.set(ref, { n: v }, { merge: true });
+      return v;
     });
   },
 };
@@ -216,6 +228,7 @@ export const add = async (c, r) => { const x = await be.add(c, r); notify(); if 
 // count of documents, so a cancelled document keeps its number and the sequence has
 // no holes.
 export const allocCounter = async (key) => be.alloc(String(key));
+export const ensureCounter = async (key, n) => be.ensure(String(key), n);
 export const update = async (c, id, p) => { await be.update(c, id, p); notify(); if (!SILENT.includes(c)) logAct('update', c + (p && p.status ? ' → ' + p.status : '')); };
 export const remove = async (c, id) => { await be.remove(c, id); notify(); if (!SILENT.includes(c)) logAct('delete', c); };
 // Records a quote request. Never throws: it resolves true when the row is stored and
