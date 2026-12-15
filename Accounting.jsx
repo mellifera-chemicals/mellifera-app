@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import * as S from './store';
-import { buildJournal, trialBalance, incomeStatement, balanceSheet, vatReport, ledger, chart, ACC, EXPENSE_ACCOUNTS, R2, checkManual, DEFAULT_START, VAT_CATS, MAP_LABELS, mapOf, sanitizeMap, renameInMap } from './accounting';
+import { buildJournal, trialBalance, incomeStatement, balanceSheet, vatReport, ledger, chart, ACC, EXPENSE_ACCOUNTS, R2, checkManual, DEFAULT_START, VAT_CATS, MAP_LABELS, mapOf, sanitizeMap, renameInMap, sanitizeHistory, renameInHistory } from './accounting';
 
 const money = (v) => (Number(v) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const today = () => new Date().toISOString().slice(0, 10);
@@ -36,6 +36,7 @@ const L = {
     acctBadCode: 'رمز الحساب يجب أن يتكون من ثلاثة إلى ستة أرقام.',
     acctTaken: 'هذا الرمز مستخدم بالفعل لحساب آخر. اختر رمزًا غيره.',
     acctKept: 'تم حفظ الحساب.', mapMissingCode: 'رمز غير موجود في دليل الحسابات',
+    mapFrozenNote: 'يُحفظ الربط السابق مع وقت تغييره، فلا تُعاد تصنيف قيود الفترات السابقة. التغيير يسري على القيود التي تُنشأ بعد حفظه فقط.',
     acctRenamed: (from, to, n) => `تم تغيير رمز الحساب من ${from} إلى ${to}، وتحديث ${n} مرجعًا يشير إليه (ربط الحسابات والقيود والمصروفات) حتى لا يختفي أي رصيد.`,
     mapBroken: (names) => `تنبيه: يشير ربط الحسابات إلى حساب غير موجود في دليل الحسابات (${names}). استُخدم الحساب الافتراضي لهذه البنود حتى لا يختفي أي رصيد من الميزانية العمومية. يرجى مراجعة «إعدادات المحاسبة» واختيار الحساب الصحيح.`,
     typeTitle: 'أنواع القيود', typeNote: 'القيود التلقائية: فاتورة، إشعار دائن، تحصيل، مصروف. أي نوع آخر (رد نقدي أو تسوية) يُسجَّل كقيد يدوي من شاشة القيود اليومية.', noExp: 'لا توجد مصروفات مسجلة.', noEntries: 'لا توجد قيود في هذه الفترة.', noRows: 'لا توجد حركة.',
@@ -73,6 +74,7 @@ const L = {
     acctBadCode: 'The account code must be 3 to 6 digits.',
     acctTaken: 'This code is already used by another account. Choose a different one.',
     acctKept: 'Account saved.', mapMissingCode: 'code not in the chart of accounts',
+    mapFrozenNote: 'The previous mapping is kept with the moment it changed, so entries of earlier periods are never reclassified. A change applies only to entries created after it is saved.',
     acctRenamed: (from, to, n) => `Account code changed from ${from} to ${to}; ${n} reference(s) were updated with it (account mapping, journal entries, expenses) so no balance disappears.`,
     mapBroken: (names) => `Notice: the account mapping points at an account that is not in the chart of accounts (${names}). The default account is used for these items so no balance disappears from the balance sheet. Please review Accounting settings and choose the right account.`,
     typeTitle: 'Entry types', typeNote: 'Automatic entries: invoice, credit note, receipt, expense. Any other type (a cash refund or an adjustment) is recorded as a manual entry from the journal screen.', noExp: 'No expenses recorded.', noEntries: 'No entries in this period.', noRows: 'No movement.',
@@ -182,15 +184,23 @@ export function Accounting({ t, go }) {
   const coa = useMemo(() => chart(accts.rows), [accts.rows]);
   // A mapping that points at an account the chart no longer has falls back to the
   // default for that item, and the screen says so, instead of losing the balance.
-  const mapSafe = useMemo(() => sanitizeMap(setRow.accMap, coa.map((a) => a.code)), [setRow.accMap, coa]);
+  // The captured mappings are sanitised the same way, since an old capture can point
+  // at a code that has since gone.
+  const codes = useMemo(() => coa.map((a) => a.code), [coa]);
+  const mapSafe = useMemo(() => {
+    const cur = sanitizeMap(setRow.accMap, codes);
+    const hist = sanitizeHistory(setRow.accMapHistory, codes);
+    return { map: cur.map, history: hist.history, missing: [...new Set([...cur.missing, ...hist.missing])] };
+  }, [setRow.accMap, setRow.accMapHistory, codes]);
   const accMap = mapSafe.map;
+  const mapHistory = mapSafe.history;
   const mapMissing = mapSafe.missing;
   const draftMissing = useMemo(() => sanitizeMap(mapDraft, coa.map((a) => a.code)).missing, [mapDraft, coa]);
-  const entries = useMemo(() => buildJournal({ docs: docs.rows, payments: pays.rows, expenses: exps.rows, journal: jrn.rows, accStart, map: accMap }), [docs.rows, pays.rows, exps.rows, jrn.rows, accStart, accMap]);
+  const entries = useMemo(() => buildJournal({ docs: docs.rows, payments: pays.rows, expenses: exps.rows, journal: jrn.rows, accStart, map: accMap, mapHistory }), [docs.rows, pays.rows, exps.rows, jrn.rows, accStart, accMap, mapHistory]);
   const tb = useMemo(() => trialBalance(entries, { from, to }, accts.rows), [entries, from, to, accts.rows]);
-  const is = useMemo(() => incomeStatement(entries, { from, to }, accts.rows, accMap), [entries, from, to, accts.rows, accMap]);
-  const bs = useMemo(() => balanceSheet(entries, { to }, accts.rows, accMap), [entries, to, accts.rows, accMap]);
-  const vat = useMemo(() => vatReport(entries, { from, to }, accMap), [entries, from, to, accMap]);
+  const is = useMemo(() => incomeStatement(entries, { from, to }, accts.rows, accMap, mapHistory), [entries, from, to, accts.rows, accMap, mapHistory]);
+  const bs = useMemo(() => balanceSheet(entries, { to }, accts.rows, accMap, mapHistory), [entries, to, accts.rows, accMap, mapHistory]);
+  const vat = useMemo(() => vatReport(entries, { from, to }, accMap, mapHistory), [entries, from, to, accMap, mapHistory]);
   const nameOf = (code) => (coa.find((a) => a.code === code) || {})[ar ? 'ar' : 'en'] || code;
   const custName = (id) => (custs.rows.find((c) => c.id === id) || {}).name || '';
   const bal = (code) => { const r = tb.rows.find((a) => a.code === code); return r ? r.bal : 0; };
@@ -203,7 +213,9 @@ export function Accounting({ t, go }) {
     let n = 0;
     const s = sets.rows[0];
     if (s && s.accMap && Object.keys(s.accMap).some((k) => String(s.accMap[k]) === from)) {
-      await S.update('settings', s.id, { accMap: renameInMap(s.accMap, from, to) });
+      const patch = { accMap: renameInMap(s.accMap, from, to) };
+      if (Array.isArray(s.accMapHistory)) patch.accMapHistory = renameInHistory(s.accMapHistory, from, to);
+      await S.update('settings', s.id, patch);
       setMapDraft((d) => (d ? renameInMap(d, from, to) : d));
       n += 1;
     }
@@ -394,16 +406,28 @@ export function Accounting({ t, go }) {
     <div className="chips"><Chip onClick={() => setVatDraft([...(vatDraft || []), { ar: '', en: '', pct: 14 }])}>{x.addCat}</Chip></div>
     <h3>{x.mapTitle}</h3>
     <p className="hint">{x.mapNote}</p>
+    <p className="hint">{x.mapFrozenNote}</p>
     {draftMissing.length > 0 && <p className="err">{x.mapBroken(draftMissing.map((k) => { const l = MAP_LABELS.find((m) => m[0] === k); return l ? (ar ? l[1] : l[2]) : k; }).join(ar ? '، ' : ', '))}</p>}
     <Table ar={ar} head={[x.acct, x.acct]}
       rows={MAP_LABELS.map(([k, a, e]) => [ar ? a : e, <select value={(mapDraft || {})[k] || ''} onChange={(ev) => setMapDraft({ ...(mapDraft || {}), [k]: ev.target.value })}>{(mapDraft || {})[k] && !coa.some((acc) => acc.code === mapDraft[k]) ? <option value={mapDraft[k]}>{mapDraft[k]} — {x.mapMissingCode}</option> : null}{coa.map((acc) => <option key={acc.code} value={acc.code}>{acc.code} · {acc[ar ? 'ar' : 'en']}</option>)}</select>])} />
     <h3>{x.typeTitle}</h3>
     <p className="hint">{x.typeNote}</p>
     <div className="btns"><button type="button" className="btn gold" onClick={async () => {
+      const next = mapOf(mapDraft);
+      const cur = mapOf(setRow.accMap);
+      const changed = Object.keys(next).some((k) => String(next[k]) !== String(cur[k]));
       const v = {
         vatCats: (vatDraft || []).filter((c) => String(c.ar || '').trim()).map((c) => ({ ar: String(c.ar).trim().slice(0, 60), en: String(c.en || c.ar).trim().slice(0, 60), pct: Number(c.pct) || 0 })),
-        accMap: mapDraft || {},
+        accMap: next,
       };
+      // A changed mapping is captured with the moment it took effect. Entries created
+      // before that moment keep the accounts they were posted with.
+      if (changed) {
+        const hist = Array.isArray(setRow.accMapHistory) ? setRow.accMapHistory.slice() : [];
+        if (!hist.length) hist.push({ at: Number(setRow.createdAt) || Date.now(), map: cur });
+        hist.push({ at: Date.now(), map: next });
+        v.accMapHistory = hist;
+      }
       if (sets.rows[0]) await S.update('settings', sets.rows[0].id, v); else await S.add('settings', v);
       setSetMsg(x.saved);
     }}>{x.save}</button>{setMsg && <span className="hint">{setMsg}</span>}</div>
@@ -444,4 +468,4 @@ export function Accounting({ t, go }) {
     {view === 'exp' && expView()}
     {view === 'set' && setViewSettings()}
   </section>;
-    }
+       }
