@@ -226,6 +226,7 @@ export function buildJournal({ docs = [], payments = [], expenses = [], journal 
   }
 
   for (const p of payments) {
+    if (p.status === 'cancelled') continue;
     if (!after(p.date)) continue;
     const amount = R2(p.amount);
     if (amount <= 0) continue;
@@ -239,6 +240,7 @@ export function buildJournal({ docs = [], payments = [], expenses = [], journal 
   }
 
   for (const e of expenses) {
+    if (e.status === 'cancelled') continue;
     if (!after(e.date)) continue;
     const net = R2(e.amount);
     if (net <= 0) continue;
@@ -252,7 +254,7 @@ export function buildJournal({ docs = [], payments = [], expenses = [], journal 
         e.method === 'payable' ? { account: E.ap, debit: 0, credit: total } : { account: payAcct(e.method, E), debit: 0, credit: total }] }));
   }
 
-  const manual = [...journal].sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')) || N(a.createdAt) - N(b.createdAt));
+  const manual = [...journal].filter((m) => m.status !== 'cancelled').sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')) || N(a.createdAt) - N(b.createdAt));
   manual.forEach((m, i) => {
     const lines = (Array.isArray(m.lines) ? m.lines : []).map((l) => ({ account: String(l.account || ''), debit: R2(l.debit), credit: R2(l.credit) }));
     out.push(entry({ key: 'manual:' + m.id, source: 'manual', sourceId: m.id, no: m.no || 'JV-' + String(i + 1).padStart(4, '0'), date: m.date || '',
