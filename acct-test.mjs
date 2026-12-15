@@ -1,6 +1,7 @@
 // Scenario tests for accounting.js — run with: node acct-test.mjs
 import { buildJournal, trialBalance, incomeStatement, balanceSheet, vatReport, ledger, ACC, R2, checkManual, chart, COA, DEFAULT_MAP, sanitizeMap, renameInMap } from './accounting.js';
 import { writeFileSync } from 'node:fs';
+import { archive, restore, isArchived, activeOnly, archivedOnly, customerDocs, customerPayments } from './customers.js';
 
 const ok = (a, b) => Math.abs(R2(a) - R2(b)) < 0.005;
 const f = (v) => R2(v).toFixed(2);
@@ -166,6 +167,72 @@ run('بداية الدفاتر ١ نوفمبر: فاتورة أكتوبر مست
   const good = checks.every((c) => c.good);
   if (good) pass++; else fail++;
   results.push({ name: 'تغيير رمز حساب مخصص: الربط يتبعه ولا يختفي رصيد', entries: e2, checks, good, tb, is, bs: bs2, vat: vatReport(e2, {}, after), bal: () => 0 });
+}
+
+// 17 تجميد الربط: تغيير الربط لا يعيد تصنيف القيود السابقة
+{
+  const custom = [{ code: '4110', ar: 'إيرادات إضافية', en: 'Extra revenue', type: 'revenue' }];
+  const mapA = { ...DEFAULT_MAP };                       // 4101
+  const mapB = { ...DEFAULT_MAP, sales: '4110' };        // بعد التغيير
+  const mapC = { ...DEFAULT_MAP, sales: '4102' };        // تغيير لاحق
+  const mk = (id, createdAt) => inv({ id, number: 'INV-' + id, createdAt, items: [{ name: 'كبريتات نحاس', qty: 10, price: 1000 }] });
+  const records = { docs: [mk('a', 1000), mk('b', 3000)] };
+  const history = [{ at: 0, map: mapA }, { at: 2000, map: mapB }];
+  const e = buildJournal({ ...records, map: mapB, mapHistory: history });
+  const lineOf = (key, credit) => { const en = e.find((x) => x.key === key); const l = en.lines.find((x) => x.account === credit); return l ? l.credit : 0; };
+  const is = incomeStatement(e, {}, custom, mapB, history);
+  const tb = trialBalance(e, {}, custom);
+  const bs = balanceSheet(e, { to: '2026-12-31' }, custom, mapB, history);
+  // the same two invoices posted before any change, for the totals comparison
+  const plain = buildJournal({ ...records, map: mapA });
+  const isPlain = incomeStatement(plain, {}, custom, mapA);
+  // a later change must not move the two entries either
+  const e3 = buildJournal({ ...records, map: mapC, mapHistory: [...history, { at: 5000, map: mapC }] });
+  const line3 = (key, credit) => { const en = e3.find((x) => x.key === key); const l = en.lines.find((x) => x.account === credit); return l ? l.credit : 0; };
+  const checks = [];
+  const chk = (label, got, want) => { const good = ok(got, want); checks.push({ label, got: R2(got), want: R2(want), good }); };
+  chk('الفاتورة القديمة على الحساب القديم 4101', lineOf('invoice:a', '4101'), 10000);
+  chk('الفاتورة الجديدة على الحساب الجديد 4110', lineOf('invoice:b', '4110'), 10000);
+  chk('لا إيراد على الحساب الجديد للفاتورة القديمة', lineOf('invoice:a', '4110'), 0);
+  chk('إجمالي الإيرادات ثابت بعد تغيير الربط', is.sales, isPlain.sales);
+  chk('صافي الربح ثابت بعد تغيير الربط', is.net, isPlain.net);
+  chk('ميزان المراجعة متوازن', tb.balanced ? 1 : 0, 1);
+  chk('الميزانية متوازنة', bs.balanced ? 1 : 0, 1);
+  chk('تغيير لاحق لا يحرك الفاتورة القديمة', line3('invoice:a', '4101'), 10000);
+  chk('تغيير لاحق لا يحرك الفاتورة الوسطى', line3('invoice:b', '4110'), 10000);
+  const good = checks.every((c) => c.good);
+  if (good) pass++; else fail++;
+  results.push({ name: 'تجميد الربط: القيود السابقة تحتفظ بحساباتها', entries: e, checks, good, tb, is, bs, vat: vatReport(e, {}, mapB, history), bal: () => 0 });
+}
+
+// 18 أرشفة العميل: لا حذف، وكل مستنداته تبقى
+{
+  const c1 = { id: 'c1', name: 'شركة النيل', no: 'C-0001' };
+  const docs = [inv({ id: 'k1', number: 'INV-0001', customerId: 'c1', createdAt: 1000, items: [{ name: 'كبريتات نحاس', qty: 10, price: 1000 }] }),
+    inv({ id: 'k2', number: 'INV-0002', customerId: 'c1', createdAt: 1500, vat: 5, items: [{ name: 'سماد', qty: 10, price: 1000 }] })];
+  const pays = [pay({ id: 'kp1', customerId: 'c1', createdAt: 2000, amount: 4000, alloc: [{ docId: 'k1', number: 'INV-0001', amount: 4000 }] })];
+  const before = buildJournal({ docs, payments: pays });
+  const archived = archive(c1, 5000);
+  const after = buildJournal({ docs, payments: pays });
+  const isA = incomeStatement(after);
+  const isB = incomeStatement(before);
+  const checks = [];
+  const chk = (label, got, want) => { const good = ok(got, want); checks.push({ label, got: R2(got), want: R2(want), good }); };
+  chk('العميل مؤرشف', isArchived(archived) ? 1 : 0, 1);
+  chk('وقت الأرشفة محفوظ', archived.archivedAt, 5000);
+  chk('لا يظهر في النشطين', activeOnly([archived]).length, 0);
+  chk('يظهر في المؤرشفين', archivedOnly([archived]).length, 1);
+  chk('مستندات العميل Archived محفوظة', customerDocs(docs, 'c1').length, 2);
+  chk('مدفوعات العميل Archived محفوظة', customerPayments(pays, 'c1').length, 1);
+  chk('قيود العميل Archived كما هي', after.length, before.length);
+  chk('إيرادات العميل Archived كما هي', isA.sales, isB.sales);
+  chk('رصيد العميل Archived كما هو', after.find((x) => x.key === 'invoice:k1').debit, 11400);
+  const back = restore(archived);
+  chk('إعادة التنشيط تعيده نشطا', isArchived(back) ? 1 : 0, 0);
+  chk('إعادة التنشيط تحفظ المستندات', customerDocs(docs, 'c1').length, 2);
+  const good = checks.every((c) => c.good);
+  if (good) pass++; else fail++;
+  results.push({ name: 'أرشفة العميل: لا حذف وكل المستندات محفوظة', entries: after, checks, good, tb: trialBalance(after), is: isA, bs: balanceSheet(after, { to: '2026-12-31' }), vat: vatReport(after), bal: () => 0 });
 }
 
 // ---------- print ----------
