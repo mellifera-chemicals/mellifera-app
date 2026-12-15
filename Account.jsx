@@ -7,12 +7,12 @@ import { messageKey } from './auth-guard';
 
 const L = {
   ar: { login: 'تسجيل الدخول', signup: 'إنشاء حساب', name: 'الاسم', email: 'البريد الإلكتروني', pass: 'كلمة المرور', google: 'الدخول بحساب جوجل', fb: 'الدخول بحساب فيسبوك', or: 'أو', forgot: 'نسيت كلمة المرور؟', sent: 'إن كان هذا البريد مسجلا لدينا، فقد أرسلنا إليه رابط تغيير كلمة المرور. راجع بريدك.', signupSent: 'تم استلام طلبك. إن كان هذا البريد جديدا، فقد أنشأنا الحساب وأرسلنا رابط تفعيل إليه. سجّل الدخول بكلمة المرور التي اخترتها.', verSent: 'أرسلنا رابط تفعيل على بريدك. فعّل الحساب لتتمكن من الاطلاع على طلباتك.',
-    bad: 'البريد أو كلمة المرور غير صحيحة', weak: 'يجب ألا تقل كلمة المرور عن ٦ أحرف', err: 'حدث خطأ، يرجى المحاولة مرة أخرى', slow: 'محاولات كثيرة في وقت قصير. حاول مرة أخرى بعد', sec: 'ثانية.', have: 'لدي حساب', newacc: 'حساب جديد', back: 'الرئيسية',
+    bad: 'البريد أو كلمة المرور غير صحيحة', remember: 'فاكرنى على المتصفح', weak: 'يجب ألا تقل كلمة المرور عن ٦ أحرف', err: 'حدث خطأ، يرجى المحاولة مرة أخرى', slow: 'محاولات كثيرة في وقت قصير. حاول مرة أخرى بعد', sec: 'ثانية.', have: 'لدي حساب', newacc: 'حساب جديد', back: 'الرئيسية',
     edit: 'تعديل بياناتي', editHint: 'يراجع فريق مليفيرا أي تعديل قبل تطبيقه.', fname: 'الاسم', fphone: 'رقم الهاتف', faddr: 'العنوان', sendEdit: 'إرسال التعديل للمراجعة', editSent: 'تم إرسال التعديل للمراجعة.', myReq: 'طلبات التعديل', pending: 'قيد المراجعة', approved: 'تمت الموافقة', rejected: 'مرفوض',
     reg: 'أكمل بياناتك', regHint: 'اكتب بياناتك لتسجيلها لدينا. تراجعها الإدارة، وبعد ذلك تظهر طلباتك وعروضك هنا.', fint: 'المنتجات التي تهمك', fnotes: 'ملاحظات', regSent: 'تم إرسال بياناتك للمراجعة، شكرا لك.', sendReg: 'إرسال بياناتي',
     my: 'حسابي', hello: 'أهلا', out: 'خروج', orders: 'طلباتي', docs: 'عروض الأسعار والفواتير', none: 'لا توجد بيانات حتى الآن.', notver: 'لم يتم تفعيل بريدك بعد. افتح الرابط الذي وصلك على بريدك الإلكتروني، ثم اضغط تحديث.', resend: 'إعادة إرسال رابط التفعيل', refresh: 'تحديث', date: 'التاريخ', total: 'الإجمالي', egp: 'جنيه', quote: 'عرض سعر', invoice: 'فاتورة', shipment: 'شحنة', order: 'طلب', wait: 'إذا لم تظهر طلباتك، تأكد أن بريدك هو نفس البريد المسجل لدينا، أو تواصل معنا.', admin: 'الإدارة' },
   en: { login: 'Sign in', signup: 'Create account', name: 'Name', email: 'Email', pass: 'Password', google: 'Continue with Google', fb: 'Continue with Facebook', or: 'or', forgot: 'Forgot password?', sent: 'If this email has an account here, we sent it a password reset link. Check your inbox.', signupSent: 'Request received. If this email is new here, your account was created and a verification link was sent to it. Sign in with the password you chose.', verSent: 'We sent a verification link to your email. Verify it to see your orders.',
-    bad: 'Wrong email or password', weak: 'Password must be at least 6 characters', err: 'Something went wrong, please try again', slow: 'Too many attempts. Try again in', sec: 'seconds.', have: 'I have an account', newacc: 'New account', back: 'Home',
+    bad: 'Wrong email or password', remember: 'Remember me on this browser', weak: 'Password must be at least 6 characters', err: 'Something went wrong, please try again', slow: 'Too many attempts. Try again in', sec: 'seconds.', have: 'I have an account', newacc: 'New account', back: 'Home',
     edit: 'Edit my details', editHint: 'Any change is reviewed by the Mellifera team before it is applied.', fname: 'Name', fphone: 'Phone', faddr: 'Address', sendEdit: 'Send change for review', editSent: 'Your change was sent for review.', myReq: 'My change requests', pending: 'Pending review', approved: 'Approved', rejected: 'Rejected',
     reg: 'Complete your file', regHint: 'Enter your details to register them with us. Our team reviews them, then your orders and quotes show here.', fint: 'Products you are interested in', fnotes: 'Notes', regSent: 'Your details were sent for review, thank you.', sendReg: 'Send my details',
     my: 'My account', hello: 'Hello', out: 'Sign out', orders: 'My orders', docs: 'Quotes and invoices', none: 'Nothing here yet.', notver: 'Your email is not verified yet. Open the link we emailed you, then press Refresh.', resend: 'Resend verification link', refresh: 'Refresh', date: 'Date', total: 'Total', egp: 'EGP', quote: 'Quotation', invoice: 'Invoice', shipment: 'Shipment', order: 'Order', wait: 'If your orders are missing, make sure this email is the one we have on file, or contact us.', admin: 'Admin' },
@@ -33,12 +33,14 @@ export function Auth({ lang, t, theme, toggleLang, toggleTheme }) {
   const [mode, setMode] = useState('in');
   const [v, setV] = useState({ name: '', email: '', pass: '', hp: '' });
   const [err, setErr] = useState(''); const [info, setInfo] = useState(''); const [busy, setBusy] = useState(false);
+  // Off by default: the session ends when the browser closes. Ticking it keeps the session on this browser.
+  const [remember, setRemember] = useState(false);
   const done = () => { window.location.hash = S.account.isOwner() ? '#/admin' : '#/account'; };
   const code = (e) => String((e && e.code) || '');
   const secs = (e) => Math.max(1, Math.round(Number(e && e.retryAfter) || 0));
   const msg = (e) => { const k = messageKey(code(e)); return k === 'slow' ? `${l.slow} ${secs(e)} ${l.sec}` : k === 'weak' ? l.weak : k === 'bad' ? l.bad : k === 'silent' ? '' : l.err; };
   const run = async (f) => { setErr(''); setInfo(''); setBusy(true); try { await f(); done(); } catch (e) { setErr(msg(e)); } setBusy(false); };
-  const submit = (e) => { e.preventDefault(); if (v.hp) return; if (mode === 'up') return signUp(); run(() => S.account.signIn(v.email.trim(), v.pass)); };
+  const submit = (e) => { e.preventDefault(); if (v.hp) return; if (mode === 'up') return signUp(); run(() => S.account.signIn(v.email.trim(), v.pass, remember)); };
   // A fresh sign-up and an email that is already registered give the same answer:
   // the same note, the same switch to the sign-in form, no signed-in session.
   const signUp = async () => { setErr(''); setInfo(''); setBusy(true); try { await S.account.signUp(v.email.trim(), v.pass, v.name.trim()); setV({ ...v, pass: '' }); setMode('in'); setInfo(l.signupSent); } catch (e) { setErr(msg(e)); } setBusy(false); };
@@ -49,13 +51,14 @@ export function Auth({ lang, t, theme, toggleLang, toggleTheme }) {
     <form onSubmit={submit} className="panel">
       <Logo lang={lang} theme={theme} h={56} />
       <h2>{mode === 'in' ? l.login : l.signup}</h2>
-      <button type="button" className="btn" disabled={busy} onClick={() => run(S.account.google)}>{l.google}</button>
-      {facebookLogin && <button type="button" className="btn" disabled={busy} onClick={() => run(S.account.facebook)}>{l.fb}</button>}
+      <button type="button" className="btn" disabled={busy} onClick={() => run(() => S.account.google(remember))}>{l.google}</button>
+      {facebookLogin && <button type="button" className="btn" disabled={busy} onClick={() => run(() => S.account.facebook(remember))}>{l.fb}</button>}
       <p className="hint" style={{ textAlign: 'center', margin: 0 }}>{l.or}</p>
       <input className="hp" tabIndex="-1" autoComplete="off" aria-hidden="true" value={v.hp} onChange={(e) => setV({ ...v, hp: e.target.value })} />
       {mode === 'up' && <label>{l.name}<input value={v.name} maxLength="100" onChange={(e) => setV({ ...v, name: e.target.value })} /></label>}
       <label>{l.email}<input type="email" required maxLength="200" aria-invalid={err ? true : undefined} dir="ltr" autoComplete="username" value={v.email} onChange={(e) => setV({ ...v, email: e.target.value })} /></label>
       <label>{l.pass}<input type="password" required maxLength="200" aria-invalid={err ? true : undefined} dir="ltr" autoComplete={mode === 'in' ? 'current-password' : 'new-password'} value={v.pass} onChange={(e) => setV({ ...v, pass: e.target.value })} /></label>
+      {mode === 'in' && <label className="check"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /><span>{l.remember}</span></label>}
       {err && <p className="err" ref={(el) => el && el.focus()} tabIndex="-1" role="alert">{err}</p>}{info && <p className="hint" role="status">{info}</p>}
       <button className="btn gold" type="submit" disabled={busy}>{mode === 'in' ? l.login : l.signup}</button>
       {mode === 'in' && <button type="button" className="back" disabled={busy} style={{ background: 'none', border: 0, cursor: 'pointer' }} onClick={forgot}>{l.forgot}</button>}
