@@ -82,6 +82,26 @@ const norm = (e) => String(e || '').trim().toLowerCase();
 export const normEmail = norm;
 const SILENT = ['activity', 'users'];
 const WHO = () => (fb && fb.auth.currentUser ? fb.auth.currentUser : null);
+
+// ---------- sign-in persistence ----------
+// Default: the session lives in this tab only, so closing the browser signs the user out.
+// "فاكرنى" (remember me) switches to the browser-local session, which survives closing it.
+const REMEMBER = 'mel_remember';
+const remembered = () => { try { return localStorage.getItem(REMEMBER) === '1'; } catch { return false; } };
+async function usePersistence(remember) {
+  const { A, auth } = await loadFb();
+  await A.setPersistence(auth, remember ? A.browserLocalPersistence : A.browserSessionPersistence);
+  try { if (remember) localStorage.setItem(REMEMBER, '1'); else localStorage.removeItem(REMEMBER); } catch { /* storage blocked: session persistence still applies */ }
+}
+// Sessions saved before this change were browser-local with no flag. Sign them out once,
+// so the new default (sign in again after closing the browser) actually takes effect.
+async function dropLegacySession() {
+  if (!fb || !fb.auth.currentUser || remembered()) return;
+  let inLocal = false, inSession = false;
+  try { inLocal = Object.keys(localStorage).some((k) => k.indexOf('firebase:authUser') === 0); } catch { /* ignore */ }
+  try { inSession = Object.keys(sessionStorage).some((k) => k.indexOf('firebase:authUser') === 0); } catch { /* ignore */ }
+  if (inLocal && !inSession) { try { await fb.A.signOut(fb.auth); } catch { /* ignore */ } notify(); }
+}
 export async function logAct(type, info) {
   if (DEMO) return;
   try {
@@ -129,12 +149,13 @@ const demoAccount = {
 };
 
 const cloudAccount = {
-  async whenReady() { return ready(); },
+  async whenReady() { await ready(); await dropLegacySession(); },
   user() { const u = WHO(); return u ? { uid: u.uid, email: norm(u.email), name: u.displayName || '', verified: !!u.emailVerified, provider: provName(u) } : null; },
   isOwner() { const u = WHO(); return !!u && norm(u.email) === norm(ownerEmail); },
-  async signIn(email, pass) {
+  async signIn(email, pass, remember) {
     const e = norm(email);
     guard([['signin:' + e, LIMITS.signin]]);
+    await usePersistence(!!remember);
     const { A, auth } = await loadFb(); const c = await A.signInWithEmailAndPassword(auth, e, pass); await afterSignIn(c.user, false); notify(); return c.user;
   },
   // Returns { existing } and never says which case it was: an email that is
@@ -153,8 +174,8 @@ const cloudAccount = {
     try { await A.signOut(auth); } catch { /* ignore */ }
     notify(); return { existing: false };
   },
-  async google() { const { A, auth } = await loadFb(); const c = await A.signInWithPopup(auth, new A.GoogleAuthProvider()); await afterSignIn(c.user, !!(c.user.metadata && c.user.metadata.creationTime === c.user.metadata.lastSignInTime)); notify(); return c.user; },
-  async facebook() { const { A, auth } = await loadFb(); const c = await A.signInWithPopup(auth, new A.FacebookAuthProvider()); await afterSignIn(c.user, !!(c.user.metadata && c.user.metadata.creationTime === c.user.metadata.lastSignInTime)); notify(); return c.user; },
+  async google(remember) { await usePersistence(!!remember); const { A, auth } = await loadFb(); const c = await A.signInWithPopup(auth, new A.GoogleAuthProvider()); await afterSignIn(c.user, !!(c.user.metadata && c.user.metadata.creationTime === c.user.metadata.lastSignInTime)); notify(); return c.user; },
+  async facebook(remember) { await usePersistence(!!remember); const { A, auth } = await loadFb(); const c = await A.signInWithPopup(auth, new A.FacebookAuthProvider()); await afterSignIn(c.user, !!(c.user.metadata && c.user.metadata.creationTime === c.user.metadata.lastSignInTime)); notify(); return c.user; },
   // Swallows "no account with this email" so the form cannot be used to check
   // which emails are registered.
   async reset(email) {
@@ -167,7 +188,7 @@ const cloudAccount = {
   async resendVerify() { const { A, auth } = await loadFb(); if (auth.currentUser) await A.sendEmailVerification(auth.currentUser); },
   async refreshToken() { const { auth } = await loadFb(); if (auth.currentUser) await auth.currentUser.getIdToken(true); },
   async refresh() { const { auth } = await loadFb(); if (auth.currentUser) { await auth.currentUser.reload(); await auth.currentUser.getIdToken(true); } notify(); },
-  async out() { await logAct('logout', ''); const { A, auth } = await loadFb(); await A.signOut(auth); notify(); },
+  async out() { await logAct('logout', ''); const { A, auth } = await loadFb(); try { localStorage.removeItem(REMEMBER); } catch { /* ignore */ } await A.signOut(auth); notify(); },
 };
 export const account = DEMO ? demoAccount : cloudAccount;
 export const listWhere = (c, f, v) => (be.listWhere ? be.listWhere(c, f, v) : Promise.resolve([]));
