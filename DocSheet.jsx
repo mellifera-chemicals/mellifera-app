@@ -9,13 +9,13 @@ const money = (v) => num(v).toLocaleString('en-US', { minimumFractionDigits: 2, 
 const L = {
   ar: { quote: 'عرض سعر', invoice: 'فاتورة', credit: 'إشعار دائن', no: (ty) => (ty === 'invoice' ? 'رقم الفاتورة' : ty === 'credit' ? 'رقم الإشعار' : 'رقم العرض'), date: 'التاريخ', due: 'الاستحقاق', to: 'السادة', addr: 'العنوان', tel: 'الهاتف',
     cols: ['م', 'البيان', 'الوحدة', 'الكمية', 'سعر الوحدة', 'الإجمالي'], sub: 'الإجمالي قبل الضريبة', vat: (p) => `ضريبة القيمة المضافة ${p}٪`, grand: 'الإجمالي النهائي (ج.م)',
-    note: 'السعر غير شامل التوصيل، وتُحسب تكلفة التوصيل بشكل إضافي.', foot1: 'مليفيرا للكيماويات والمقاولات والتصدير', foot2: '١٢ شارع ليلى الأروادي، القليوبية، مصر  |  هاتف: 01122058481' },
+    ref: 'المرجع', note: 'السعر غير شامل التوصيل، وتُحسب تكلفة التوصيل بشكل إضافي.', foot1: 'مليفيرا للكيماويات والمقاولات والتصدير', foot2: '١٢ شارع ليلى الأروادي، القليوبية، مصر  |  هاتف: 01122058481' },
   en: { quote: 'QUOTATION', invoice: 'INVOICE', credit: 'CREDIT NOTE', no: (ty) => (ty === 'invoice' ? 'Invoice No.' : ty === 'credit' ? 'Credit Note No.' : 'Quotation No.'), date: 'Date', due: 'Due', to: 'To', addr: 'Address', tel: 'Tel',
     cols: ['#', 'Description', 'Unit', 'Qty', 'Unit price', 'Total'], sub: 'Subtotal', vat: (p) => `VAT ${p}%`, grand: 'Grand total (EGP)',
-    note: 'Prices exclude delivery. Delivery cost is calculated separately.', foot1: 'Mellifera for Chemicals, Contracting and Export', foot2: '12 Laila Al-Arawady, Qalyubia, Egypt  |  Tel: 01122058481' },
+    ref: 'Reference', note: 'Prices exclude delivery. Delivery cost is calculated separately.', foot1: 'Mellifera for Chemicals, Contracting and Export', foot2: '12 Laila Al-Arawady, Qalyubia, Egypt  |  Tel: 01122058481' },
 };
 
-export const DocSheet = React.forwardRef(function DocSheet({ en, d, customer, unitLbl, t }, ref) {
+export const DocSheet = React.forwardRef(function DocSheet({ en, d, customer, unitLbl, t, refNo }, ref) {
   const [reg, setReg] = useState({});
   useEffect(() => { let ok = true; S.list('settings').then((r) => { if (ok && r[0]) setReg(r[0]); }).catch(() => {}); return () => { ok = false; }; }, []);
   const x = en ? L.en : L.ar;
@@ -37,6 +37,7 @@ export const DocSheet = React.forwardRef(function DocSheet({ en, d, customer, un
         <div><span>{x.addr}</span><b>{c.address || ''}</b></div>
         <div>{d.type === 'invoice' && d.due ? <><span>{x.due}</span><b>{d.due}</b></> : null}</div>
         <div><span>{x.tel}</span><b>{c.phone || ''}</b></div>
+        {refNo ? <div><span>{x.ref}</span><b>{refNo}</b></div> : null}
       </div>
       <table className="a4-tbl"><thead><tr>{x.cols.map((h, i) => <th key={i}>{h}</th>)}</tr></thead>
         <tbody>{rows.map((i, k) => <tr key={k}><td>{k + 1}</td><td className="nm">{i.name}</td><td>{unitLbl(t, i.unit)}</td><td>{i.qty}</td><td>{money(i.price)}</td><td>{money(num(i.qty) * num(i.price))}</td></tr>)}</tbody></table>
