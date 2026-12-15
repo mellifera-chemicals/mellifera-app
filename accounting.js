@@ -133,6 +133,51 @@ export function renameInMap(custom, from, to) {
   return m;
 }
 
+// ---------- mapping history ----------
+// The mapping is captured with the moment it took effect, so an entry keeps the
+// account it was posted with even after the mapping moves on. An entry's posting
+// time is the moment its record was created in the panel; a record that predates
+// every capture keeps the earliest mapping, which is what it was posted with.
+export function mapAt(history, current, when) {
+  const list = (Array.isArray(history) ? history : [])
+    .filter((h) => h && h.map && typeof h.map === 'object')
+    .map((h) => ({ at: Number(h.at) || 0, map: mapOf(h.map) }))
+    .sort((a, b) => a.at - b.at);
+  if (!list.length) return mapOf(current);
+  const t = Number(when) || 0;
+  let pick = list[0].map;
+  for (const h of list) if (h.at <= t) pick = h.map;
+  return pick;
+}
+
+// Every account a role has ever been mapped to. The statements count all of them, so
+// figures posted under an older mapping stay in the same line of the report and the
+// totals do not move when the mapping changes.
+export function codesFor(role, history, current) {
+  const out = new Set();
+  const m = mapOf(current);
+  if (m[role]) out.add(String(m[role]));
+  for (const h of Array.isArray(history) ? history : []) if (h && h.map && h.map[role]) out.add(String(h.map[role]));
+  return [...out];
+}
+
+export function renameInHistory(history, from, to) {
+  return (Array.isArray(history) ? history : []).map((h) => (h && h.map ? { ...h, map: renameInMap(h.map, from, to) } : h));
+}
+
+// A captured mapping can point at an account that no longer exists just like the
+// current one can, so every capture is sanitised the same way.
+export function sanitizeHistory(history, codes) {
+  const missing = [];
+  const out = (Array.isArray(history) ? history : []).map((h) => {
+    if (!h || !h.map) return h;
+    const r = sanitizeMap(h.map, codes);
+    for (const k of r.missing) if (!missing.includes(k)) missing.push(k);
+    return { ...h, map: r.map };
+  });
+  return { history: out, missing };
+}
+
 // ---------- helpers ----------
 const docTotals = (d) => {
   const sub = R2((d.items || []).reduce((s, i) => s + N(i.qty) * N(i.price), 0));
@@ -154,8 +199,12 @@ const entry = (e) => {
 };
 
 // ---------- the journal, derived from the records ----------
-export function buildJournal({ docs = [], payments = [], expenses = [], journal = [], accStart = '', map = null } = {}) {
+export function buildJournal({ docs = [], payments = [], expenses = [], journal = [], accStart = '', map = null, mapHistory = [] } = {}) {
   const M = mapOf(map);
+  const hasHistory = Array.isArray(mapHistory) && mapHistory.length > 0;
+  // The account set each record was posted with: the mapping in force when it was
+  // created, never the mapping as it stands today.
+  const posted = (rec) => (hasHistory ? mapAt(mapHistory, map, rec && rec.createdAt) : M);
   const out = [];
   const live = docs.filter(isLiveInvoice);
   const liveIds = new Set(live.map((d) => d.id));
@@ -168,9 +217,10 @@ export function buildJournal({ docs = [], payments = [], expenses = [], journal 
     if (!after(d.date)) continue;
     const t = docTotals(d);
     if (t.total <= 0) continue;
+    const D = posted(d);
     const lines = ty === 'invoice'
-      ? [{ account: M.ar, debit: t.total, credit: 0 }, { account: M.sales, debit: 0, credit: t.sub }, { account: M.outVat, debit: 0, credit: t.vat }]
-      : [{ account: M.returns, debit: t.sub, credit: 0 }, { account: M.outVat, debit: t.vat, credit: 0 }, { account: M.ar, debit: 0, credit: t.total }];
+      ? [{ account: D.ar, debit: t.total, credit: 0 }, { account: D.sales, debit: 0, credit: t.sub }, { account: D.outVat, debit: 0, credit: t.vat }]
+      : [{ account: D.returns, debit: t.sub, credit: 0 }, { account: D.outVat, debit: t.vat, credit: 0 }, { account: D.ar, debit: 0, credit: t.total }];
     out.push(entry({ key: ty + ':' + d.id, source: ty, sourceId: d.id, no: d.number || '', date: d.date || '', customerId: d.customerId,
       ar: ty === 'invoice' ? 'فاتورة مبيعات' : 'إشعار دائن (مرتجع)', en: ty === 'invoice' ? 'Sales invoice' : 'Credit note', lines }));
   }
@@ -182,9 +232,10 @@ export function buildJournal({ docs = [], payments = [], expenses = [], journal 
     const alloc = R2((p.alloc || []).filter((a) => liveIds.has(a.docId)).reduce((s, a) => s + N(a.amount), 0));
     const applied = Math.min(amount, alloc);
     const advance = R2(amount - applied);
+    const P = posted(p);
     out.push(entry({ key: 'payment:' + p.id, source: 'payment', sourceId: p.id, no: '', date: p.date || '', customerId: p.customerId,
       ar: 'تحصيل من عميل', en: 'Customer receipt',
-      lines: [{ account: payAcct(p.method, M), debit: amount, credit: 0 }, { account: M.ar, debit: 0, credit: applied }, { account: M.advances, debit: 0, credit: advance }] }));
+      lines: [{ account: payAcct(p.method, P), debit: amount, credit: 0 }, { account: P.ar, debit: 0, credit: applied }, { account: P.advances, debit: 0, credit: advance }] }));
   }
 
   for (const e of expenses) {
@@ -194,10 +245,11 @@ export function buildJournal({ docs = [], payments = [], expenses = [], journal 
     const vat = R2((net * N(e.vatPct)) / 100);
     const total = R2(net + vat);
     const acc = EXPENSE_ACCOUNTS.includes(e.account) ? e.account : ACC.OTHER;
+    const E = posted(e);
     out.push(entry({ key: 'expense:' + e.id, source: 'expense', sourceId: e.id, no: '', date: e.date || '',
       ar: 'مصروف' + (e.desc ? ': ' + String(e.desc).slice(0, 60) : ''), en: 'Expense' + (e.desc ? ': ' + String(e.desc).slice(0, 60) : ''),
-      lines: [{ account: acc, debit: net, credit: 0 }, { account: M.inputVat, debit: vat, credit: 0 },
-        e.method === 'payable' ? { account: M.ap, debit: 0, credit: total } : { account: payAcct(e.method, M), debit: 0, credit: total }] }));
+      lines: [{ account: acc, debit: net, credit: 0 }, { account: E.inputVat, debit: vat, credit: 0 },
+        e.method === 'payable' ? { account: E.ap, debit: 0, credit: total } : { account: payAcct(e.method, E), debit: 0, credit: total }] }));
   }
 
   const manual = [...journal].sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')) || N(a.createdAt) - N(b.createdAt));
@@ -265,13 +317,13 @@ export function ledger(entries, code, opts = {}) {
   return { rows, opening, closing: run, debit: R2(rows.reduce((s, r) => s + r.debit, 0)), credit: R2(rows.reduce((s, r) => s + r.credit, 0)) };
 }
 
-export function incomeStatement(entries, opts = {}, custom = [], map = null) {
-  const M = mapOf(map);
+export function incomeStatement(entries, opts = {}, custom = [], map = null, history = []) {
   const m = balances(entries, opts);
   const accts = chart(custom);
   const of = (code) => { const r = m.get(code); return r ? r.bal : 0; };
-  const sales = R2(-of(M.sales));              // credit balance → positive revenue
-  const returns = R2(of(M.returns));           // debit balance → positive number to deduct
+  const sum = (role) => R2(codesFor(role, history, map).reduce((s, c) => s + of(c), 0));
+  const sales = R2(-sum('sales'));             // credit balance → positive revenue
+  const returns = R2(sum('returns'));          // debit balance → positive number to deduct
   const revenue = R2(sales - returns);
   const cogs = R2(of(ACC.COGS));
   const gross = R2(revenue - cogs);
@@ -282,7 +334,7 @@ export function incomeStatement(entries, opts = {}, custom = [], map = null) {
   return { sales, returns, revenue, cogs, gross, others, otherTotal, net };
 }
 
-export function balanceSheet(entries, { to = '' } = {}, custom = [], map = null) {
+export function balanceSheet(entries, { to = '' } = {}, custom = [], map = null, history = []) {
   const m = balances(entries, to ? { to } : {});
   const accts = chart(custom);
   const of = (code) => { const r = m.get(code); return r ? r.bal : 0; };
@@ -292,7 +344,7 @@ export function balanceSheet(entries, { to = '' } = {}, custom = [], map = null)
   // instead of being quietly reclassified.
   const liabs = accts.filter((a) => a.type === 'liability').map((a) => ({ code: a.code, ar: a.ar, en: a.en, amount: R2(-of(a.code)) })).filter((r) => r.amount !== 0);
   const equityAcc = accts.filter((a) => a.type === 'equity').map((a) => ({ code: a.code, ar: a.ar, en: a.en, amount: R2(-of(a.code)) })).filter((r) => r.amount !== 0);
-  const pl = incomeStatement(entries, to ? { to } : {}, custom, map);
+  const pl = incomeStatement(entries, to ? { to } : {}, custom, map, history);
   const totalAssets = R2(assets.reduce((s, r) => s + r.amount, 0));
   const totalLiabs = R2(liabs.reduce((s, r) => s + r.amount, 0));
   const capital = R2(equityAcc.reduce((s, r) => s + r.amount, 0));
@@ -302,8 +354,9 @@ export function balanceSheet(entries, { to = '' } = {}, custom = [], map = null)
 }
 
 // ---------- VAT ----------
-export function vatReport(entries, opts = {}, accMap = null) {
-  const M = mapOf(accMap);
+export function vatReport(entries, opts = {}, accMap = null, history = []) {
+  const outCodes = new Set(codesFor('outVat', history, accMap));
+  const inCodes = new Set(codesFor('inputVat', history, accMap));
   const inRange = (e) => (!opts.from || String(e.date) >= opts.from) && (!opts.to || String(e.date) <= opts.to);
   const rows = [];
   const month = (d) => String(d || '').slice(0, 7);
@@ -313,8 +366,8 @@ export function vatReport(entries, opts = {}, accMap = null) {
     const k = month(e.date) || '—';
     const r = map.get(k) || { month: k, output: 0, input: 0 };
     for (const l of e.lines) {
-      if (l.account === M.outVat) r.output += R2(l.credit) - R2(l.debit);
-      if (l.account === M.inputVat) r.input += R2(l.debit) - R2(l.credit);
+      if (outCodes.has(l.account)) r.output += R2(l.credit) - R2(l.debit);
+      if (inCodes.has(l.account)) r.input += R2(l.debit) - R2(l.credit);
     }
     map.set(k, r);
   }
