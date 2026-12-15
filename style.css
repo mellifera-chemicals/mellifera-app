@@ -27,6 +27,7 @@ a{color:inherit}button,input,select{font:inherit;color:inherit}
 .foot{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:20px;border-top:1px solid var(--line);color:var(--mut);font-size:.9rem}
 .login{min-height:100vh;display:grid;place-items:center;padding:20px;position:relative}.login .top{position:absolute;top:14px;inset-inline-end:14px}
 .panel{width:min(380px,100%);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:26px;display:grid;gap:12px;justify-items:stretch}
+.login .check{display:flex;align-items:center;gap:8px;font-size:.95rem;color:var(--mut);cursor:pointer;justify-self:start}.login .check input{width:auto;margin:0;accent-color:var(--gold);flex:none}.login .check span{user-select:none}
 .panel .logo{justify-self:center}.panel h2{text-align:center;margin:0}
 label{display:grid;gap:4px;font-size:.9rem;color:var(--mut)}
 input,select{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--fg);min-width:0}
@@ -146,7 +147,7 @@ html{scroll-behavior:smooth;scroll-padding-top:70px}
 .st .a4-tot b.cr{color:#17692d}
 
 /* Soft photo backgrounds behind sections. Swap the image names here. */
-body{overflow-x:clip}
+body{overflow-x:hidden}
 #about,#products,#contact{position:relative;z-index:0}
 #about::before{content:'';position:absolute;top:0;bottom:0;left:50%;width:100vw;margin-left:-50vw;z-index:-1;background:linear-gradient(rgba(255,255,255,.93),rgba(255,255,255,.90)),url(./hero_bg.jpg) center/cover}
 [data-theme=dark] #about::before{content:'';position:absolute;top:0;bottom:0;left:50%;width:100vw;margin-left:-50vw;z-index:-1;background:linear-gradient(rgba(11,31,45,.93),rgba(11,31,45,.90)),url(./hero_bg.jpg) center/cover}
