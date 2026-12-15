@@ -2,6 +2,7 @@
 import { buildJournal, trialBalance, incomeStatement, balanceSheet, vatReport, ledger, ACC, R2, checkManual, chart, COA, DEFAULT_MAP, sanitizeMap, renameInMap } from './accounting.js';
 import { writeFileSync } from 'node:fs';
 import { archive, restore, isArchived, activeOnly, archivedOnly, customerDocs, customerPayments } from './customers.js';
+import { takeNumber, counterKey, actsOfItems, actOfName, chainOf, custCode, isCancelled } from './numbering.js';
 
 const ok = (a, b) => Math.abs(R2(a) - R2(b)) < 0.005;
 const f = (v) => R2(v).toFixed(2);
@@ -233,6 +234,73 @@ run('بداية الدفاتر ١ نوفمبر: فاتورة أكتوبر مست
   const good = checks.every((c) => c.good);
   if (good) pass++; else fail++;
   results.push({ name: 'أرشفة العميل: لا حذف وكل المستندات محفوظة', entries: after, checks, good, tb: trialBalance(after), is: isA, bs: balanceSheet(after, { to: '2026-12-31' }), vat: vatReport(after), bal: () => 0 });
+}
+
+// 19 الترقيم: لا تكرار ولا إعادة استخدام بعد الإلغاء
+{
+  let counters = {};
+  const codes = [];
+  for (let i = 0; i < 3; i++) { const r = takeNumber(counters, 'invoice', 'C', '2026'); counters = r.counters; codes.push(r.code); }
+  const cancelled = { number: codes[1], status: 'cancelled' };
+  const next = takeNumber(counters, 'invoice', 'C', '2026');
+  const checks = [];
+  const chk = (label, got, want) => { const good = ok(got, want); checks.push({ label, got: R2(got), want: R2(want), good }); };
+  chk('الرقم الأول', 1, codes[0] === 'INV-C-2026-0001' ? 1 : 0);
+  chk('الرقم الثالث', 1, codes[2] === 'INV-C-2026-0003' ? 1 : 0);
+  chk('الرقم بعد الإلغاء ليس مكررًا', 1, next.code === 'INV-C-2026-0004' ? 1 : 0);
+  chk('المستند الملغي محتفظ برقمه', 1, isCancelled(cancelled) && cancelled.number === 'INV-C-2026-0002' ? 1 : 0);
+  chk('لا تكرار في الأرقام', 1, new Set([...codes, next.code]).size === 4 ? 1 : 0);
+  const good = checks.every((c) => c.good);
+  if (good) pass++; else fail++;
+  results.push({ name: 'الترقيم: لا تكرار ولا إعادة استخدام بعد الإلغاء', entries: [], checks, good, tb: trialBalance([]), is: incomeStatement([]), bs: balanceSheet([]), vat: vatReport([]), bal: () => 0 });
+}
+
+// 20 العدّاد مستقل لكل سنة ولكل نشاط
+{
+  let c = {};
+  const a1 = takeNumber(c, 'invoice', 'C', '2026'); c = a1.counters;
+  const a2 = takeNumber(c, 'invoice', 'C', '2026'); c = a2.counters;
+  const f1 = takeNumber(c, 'invoice', 'F', '2026'); c = f1.counters;
+  const y27 = takeNumber(c, 'invoice', 'C', '2027'); c = y27.counters;
+  const back26 = takeNumber(c, 'invoice', 'C', '2026'); c = back26.counters;
+  const checks = [];
+  const chk = (label, got, want) => { const good = ok(got, want); checks.push({ label, got: R2(got), want: R2(want), good }); };
+  chk('سنة ٢٠٢٦ تبدأ من ١', 1, a1.code === 'INV-C-2026-0001' ? 1 : 0);
+  chk('نشاط أسمدة له سلسلته', 1, f1.code === 'INV-F-2026-0001' ? 1 : 0);
+  chk('سنة ٢٠٢٧ تبدأ من ١', 1, y27.code === 'INV-C-2027-0001' ? 1 : 0);
+  chk('العودة إلى ٢٠٢٦ تكمل من ٣', 1, back26.code === 'INV-C-2026-0003' ? 1 : 0);
+  chk('مفتاح العدّاد يحمل النوع والنشاط والسنة', 1, counterKey('invoice', 'C', '2026') === 'INV-C-2026' ? 1 : 0);
+  const good = checks.every((c2) => c2.good);
+  if (good) pass++; else fail++;
+  results.push({ name: 'العدّاد مستقل لكل سنة ولكل نشاط', entries: [], checks, good, tb: trialBalance([]), is: incomeStatement([]), bs: balanceSheet([]), vat: vatReport([]), bal: () => 0 });
+}
+
+// 21 سلسلة المراجع: عرض سعر ← فاتورة ← إشعار دائن ودفعة
+{
+  const quote = { id: 'q1', type: 'quote', number: 'QT-C-2026-0001', customerId: 'c1', date: '2026-11-01', items: [{ name: 'حمض الكبريتيك', qty: 1, price: 100 }] };
+  const invoice = { id: 'i1', type: 'invoice', number: 'INV-C-2026-0001', quoteId: 'q1', customerId: 'c1', date: '2026-11-02', vat: 14, items: [{ name: 'حمض الكبريتيك', qty: 1, price: 100 }] };
+  const credit = { id: 'cn1', type: 'credit', number: 'CN-C-2026-0001', docId: 'i1', customerId: 'c1', date: '2026-11-05', vat: 14, items: [{ name: 'حمض الكبريتيك', qty: 1, price: 20 }] };
+  const pay = { id: 'p1', number: 'RCP-C-2026-0001', docId: 'i1', customerId: 'c1', date: '2026-11-06', amount: 50, method: 'cash', alloc: [{ docId: 'i1', amount: 50 }] };
+  const docs = [quote, invoice, credit];
+  const fromQuote = chainOf('q1', docs, [pay]);
+  const fromInvoice = chainOf('i1', docs, [pay]);
+  const checks = [];
+  const chk = (label, got, want) => { const good = ok(got, want); checks.push({ label, got: R2(got), want: R2(want), good }); };
+  chk('عرض السعر يعرف فاتورته', 1, fromQuote.invoices.length === 1 && fromQuote.invoices[0].number === 'INV-C-2026-0001' ? 1 : 0);
+  chk('الفاتورة تعرف إشعارها الدائن', 1, fromInvoice.credits.length === 1 && fromInvoice.credits[0].number === 'CN-C-2026-0001' ? 1 : 0);
+  chk('الفاتورة تعرف دفعاتها', 1, fromInvoice.payments.length === 1 && fromInvoice.payments[0].number === 'RCP-C-2026-0001' ? 1 : 0);
+  chk('الفاتورة تحمل مرجع عرض السعر', 1, invoice.quoteId === 'q1' ? 1 : 0);
+  chk('الإشعار يحمل مرجع الفاتورة', 1, credit.docId === 'i1' ? 1 : 0);
+  chk('نشاط البنود يحدد السلسلة', 1, actsOfItems(invoice.items)[0] === 'C' ? 1 : 0);
+  chk('سماد ← نشاط أسمدة', 1, actOfName('سماد يوريا') === 'F' ? 1 : 0);
+  chk('رقم العميل الجديد', 1, custCode(7) === 'CL-0007' ? 1 : 0);
+  const cancelledInv = { ...invoice, status: 'cancelled' };
+  const after = chainOf('q1', [quote, cancelledInv, credit], [pay]);
+  chk('الفاتورة الملغاة تبقى في السلسلة', 1, after.invoices.length === 1 && after.invoices[0].number === 'INV-C-2026-0001' ? 1 : 0);
+  const good = checks.every((c2) => c2.good);
+  if (good) pass++; else fail++;
+  const entries = buildJournal({ docs: [quote, invoice, credit], payments: [pay] });
+  results.push({ name: 'سلسلة المراجع: عرض سعر ← فاتورة ← إشعار ودفعة', entries, checks, good, tb: trialBalance(entries), is: incomeStatement(entries), bs: balanceSheet(entries, { to: '2026-12-31' }), vat: vatReport(entries), bal: () => 0 });
 }
 
 // ---------- print ----------
