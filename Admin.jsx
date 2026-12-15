@@ -9,6 +9,7 @@ import { DocSheet, makePdfFile, useFit } from './DocSheet';
 import { StatementSheet } from './Statement';
 import { Accounting } from './Accounting';
 import { VAT_CATS } from './accounting';
+import { isArchived, activeOnly, archivedOnly } from './customers';
 
 const waNum = (p) => { const d = String(p || '').replace(/\D/g, ''); if (!d) return ''; if (d.startsWith('20')) return d; if (d.startsWith('0')) return '2' + d; return d; };
 const waLink = (p, text) => `https://wa.me/${waNum(p)}?text=${encodeURIComponent(text)}`;
@@ -372,7 +373,7 @@ function PayForm({ t, init, cust, docs, pays, onSave, onCancel }) {
     onSave({ ...v, amount: num(v.amount), alloc });
   };
   return <form className="form" onSubmit={submit}>
-    <label>{t.a.customer}<select value={v.customerId || ''} onChange={(e) => { setV({ ...v, customerId: e.target.value }); setAl({}); }} required><option value="" />{cust.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+    <label>{t.a.customer}<select value={v.customerId || ''} onChange={(e) => { setV({ ...v, customerId: e.target.value }); setAl({}); }} required><option value="" />{cust.filter((c) => !isArchived(c) || c.id === v.customerId).map((c) => <option key={c.id} value={c.id}>{c.name}{isArchived(c) ? ' — مؤرشف' : ''}</option>)}</select></label>
     <label>{t.a.amount}<input type="number" step="any" value={v.amount ?? ''} onChange={(e) => set('amount', e.target.value)} required /></label>
     <label>{t.a.date}<input type="date" value={v.date || ''} onChange={(e) => set('date', e.target.value)} required /></label>
     <label>{t.a.method}<select value={v.method || ''} onChange={(e) => set('method', e.target.value)}>{[['cash', t.a.cash], ['transfer', t.a.transfer], ['cheque', t.a.cheque]].map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
@@ -569,7 +570,7 @@ function DocForm({ t, init, cust, onSave, onCancel }) {
   const tot = docTotals(d);
   return <form className="form" onSubmit={(e) => { e.preventDefault(); onSave(d); }}>
     <label>{t.a.type}<select value={d.type} onChange={(e) => setD({ ...d, type: e.target.value })}><option value="quote">{t.a.quote}</option><option value="invoice">{t.a.invoice}</option><option value="credit">{t.a.qty === 'Quantity' ? 'Credit note' : 'إشعار دائن'}</option></select></label>
-    <label>{t.a.customer}<select value={d.customerId || ''} onChange={(e) => set('customerId', e.target.value)} required><option value="" />{cust.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+    <label>{t.a.customer}<select value={d.customerId || ''} onChange={(e) => set('customerId', e.target.value)} required><option value="" />{cust.filter((c) => !isArchived(c) || c.id === d.customerId).map((c) => <option key={c.id} value={c.id}>{c.name}{isArchived(c) ? ' — مؤرشف' : ''}</option>)}</select></label>
     <label>{t.a.date}<input type="date" value={d.date} onChange={(e) => set('date', e.target.value)} required /></label>
     {d.type === 'invoice' && <label>{t.a.qty === 'Quantity' ? 'Due date' : 'تاريخ الاستحقاق'}<input type="date" required={!d.id} value={d.due || ''} onChange={(e) => set('due', e.target.value)} /></label>}
     {d.type === 'invoice' && <div className="chips noprint">{[[0, 'فوري', 'Immediate'], [7, 'أسبوع', '1 week'], [15, '15 يوم', '15 days'], [30, '30 يوم', '30 days']].map(([n, a, e]) => { const v = new Date(Date.parse(d.date + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10); return <button key={n} type="button" className={'chip' + (d.due === v ? ' on' : '')} onClick={() => set('due', v)}>{t.a.qty === 'Quantity' ? e : a}</button>; })}</div>}
@@ -733,7 +734,7 @@ function Review({ t, app, customer, onDone, onClose, pendingCount }) {
   </div>;
 }
 
-function CustProfile({ t, c, onBack, onEdit, onDel }) {
+function CustProfile({ t, c, onBack, onEdit, onArchive, onRestore }) {
   const ar = t.a.qty !== 'Quantity';
   const [stmt, setStmt] = useState(false);
   const docs = useRows('docs').filter((d) => d.customerId === c.id); const pays = useRows('payments'); const orders = useRows('orders').filter((o) => o.customerId === c.id);
@@ -750,7 +751,8 @@ function CustProfile({ t, c, onBack, onEdit, onDel }) {
   const stl = (s) => ({ pending: ar ? 'قيد المراجعة' : 'Pending', approved: ar ? 'تمت الموافقة' : 'Approved', rejected: ar ? 'مرفوض' : 'Rejected' }[s] || s || '');
   if (stmt) return <StatementView t={t} c={c} invs={invs} pays={mine} onBack={() => setStmt(false)} />;
   return <section>
-    <div className="toolbar"><button className="btn" onClick={onBack}>{ar ? '→ كل العملاء' : '← All customers'}</button><button className="btn gold" onClick={() => setStmt(true)}>{ar ? 'كشف حساب' : 'Account statement'}</button><button className="btn" onClick={onEdit}>{t.a.edit}</button><button className="btn" onClick={onDel}>{t.a.del}</button></div>
+    <div className="toolbar"><button className="btn" onClick={onBack}>{ar ? '→ كل العملاء' : '← All customers'}</button><button className="btn gold" onClick={() => setStmt(true)}>{ar ? 'كشف حساب' : 'Account statement'}</button><button className="btn" onClick={onEdit}>{t.a.edit}</button>{isArchived(c) ? <button className="btn" onClick={onRestore}>{ar ? 'إعادة تنشيط' : 'Reactivate'}</button> : <button className="btn" onClick={onArchive}>{ar ? 'أرشفة' : 'Archive'}</button>}</div>
+    {isArchived(c) && <p className="hint">{ar ? 'هذا العميل مؤرشف. ملفه ومستنداته ومدفوعاته محفوظة بالكامل، ويمكن إعادة تنشيطه في أي وقت.' : 'This customer is archived. The file, its documents and its payments are all kept, and it can be reactivated at any time.'}</p>}
     <div className="form">
       <h3 style={{ margin: 0 }}>{c.name} <span className="hint">{c.no}</span></h3>
       <div className="cells"><span>{t.a.phone}: {c.phone || '-'}</span><span>{t.a.email2}: {c.email || '-'}</span><span>{t.a.address}: {c.address || '-'}</span></div>
@@ -788,6 +790,7 @@ function Customers({ t }) {
   const rows = useRows('customers'); const apps = useRows('applications'); const cdocs = useRows('docs'); const cpays = useRows('payments');
   const [sum, setSum] = useState(false);
   const [edit, setEdit] = useState(null); const [added, setAdded] = useState(null); const [rev, setRev] = useState(null); const [prof, setProf] = useState(null); const [q, setQ] = useState('');
+  const [tab, setTab] = useState('active');
   // Give every existing customer a form token once, so their links carry it.
   useEffect(() => { rows.filter((r) => !r.formToken).slice(0, 4).forEach((r) => { S.update('customers', r.id, { formToken: newToken() }).catch(() => {}); }); }, [rows]);
   const pend = (id) => apps.filter((x) => x.customerId === id && x.status === 'pending').sort((p, q) => String(p.createdAt || '').localeCompare(String(q.createdAt || '')));
@@ -798,7 +801,10 @@ function Customers({ t }) {
     else { const r = await S.add('customers', { ...v, no: nextNo(), formToken: newToken() }); setAdded(r); }
     setEdit(null);
   };
-  const del = async (id) => { if (window.confirm(t.a.confirmDel)) await S.remove('customers', id); };
+  // A customer is never deleted: the record is archived, and every document keeps
+  // pointing at it.
+  const doArchive = async (id) => { if (window.confirm(arc ? 'أرشفة هذا العميل؟ يبقى ملفه وكل مستنداته ومدفوعاته محفوظة، ويمكن إعادة تنشيطه في أي وقت.' : 'Archive this customer? The file, its documents and its payments are all kept, and it can be reactivated at any time.')) await S.update('customers', id, { archived: true, archivedAt: Date.now() }); };
+  const doRestore = async (id) => { await S.update('customers', id, { archived: false, archivedAt: null }); };
   const Send = ({ c }) => <>
     {c.phone ? <a className="lnk" target="_blank" rel="noreferrer" href={waLink(c.phone, t.a.welcomeText(c.name, c.no || ''))}>{t.a.welcome}</a> : null}
     {c.phone ? <a className="lnk" target="_blank" rel="noreferrer" href={waLink(c.phone, TT.ar.a.formText(c.name, formUrl(c.id, c.formToken, 'ar')))}>رابط النموذج (عربي)</a> : null}{c.phone ? <a className="lnk" target="_blank" rel="noreferrer" href={waLink(c.phone, t.a.formText(c.name, formUrl(c.id, c.formToken)))}>{t.a.formLink}</a> : null}
@@ -807,19 +813,20 @@ function Customers({ t }) {
   const arc = t.a.qty !== 'Quantity';
   const pc = prof && rows.find((r) => r.id === prof);
   if (sum) return <BalanceSummary t={t} custs={rows} docs={cdocs} pays={cpays} onBack={() => setSum(false)} />;
-  if (pc && !edit) return <CustProfile t={t} c={pc} onBack={() => setProf(null)} onEdit={() => setEdit(pc)} onDel={async () => { await del(pc.id); setProf(null); }} />;
+  if (pc && !edit) return <CustProfile t={t} c={pc} onBack={() => setProf(null)} onEdit={() => setEdit(pc)} onArchive={async () => { await doArchive(pc.id); }} onRestore={async () => { await doRestore(pc.id); }} />;
+  const list = tab === 'active' ? activeOnly(rows) : tab === 'archived' ? archivedOnly(rows) : rows;
   return <section>
-    <div className="toolbar"><button className="btn gold" onClick={() => setEdit({})}>+ {t.a.add}</button><Srch q={q} set={setQ} ar={t.a.qty !== 'Quantity'} /><button className="btn" onClick={() => setSum(true)}>{arc ? 'ملخص الأرصدة' : 'Balances'}</button><button className="btn" onClick={() => csvDown('customers', ['No', 'Name', 'Phone', 'Email', 'Address', 'Balance'], rows.map((r) => [r.no, r.name, r.phone, r.email, r.address, custBal(r.id, cdocs, cpays).toFixed(2)]))}>{arc ? 'تصدير Excel' : 'Export CSV'}</button></div>
+    <div className="toolbar"><button className="btn gold" onClick={() => setEdit({})}>+ {t.a.add}</button><Srch q={q} set={setQ} ar={t.a.qty !== 'Quantity'} /><span className="chips noprint">{[['active', arc ? 'النشطون' : 'Active'], ['archived', arc ? 'المؤرشفون' : 'Archived'], ['all', arc ? 'الكل' : 'All']].map(([k, lab]) => <button key={k} type="button" className={'chip' + (tab === k ? ' on' : '')} onClick={() => setTab(k)}>{lab}</button>)}</span><button className="btn" onClick={() => setSum(true)}>{arc ? 'ملخص الأرصدة' : 'Balances'}</button><button className="btn" onClick={() => csvDown('customers', ['No', 'Name', 'Phone', 'Email', 'Address', 'Balance'], rows.map((r) => [r.no, r.name, r.phone, r.email, r.address, custBal(r.id, cdocs, cpays).toFixed(2)]))}>{arc ? 'تصدير Excel' : 'Export CSV'}</button></div>
     {edit && <Form t={t} fields={fields} init={edit} onSave={save} onCancel={() => setEdit(null)} />}
     {added && <div className="form"><p><b>{t.a.newCust}</b> {added.name} ({added.no})</p>
       {added.phone ? <div className="btns"><Send c={added} /></div> : <p className="hint">{t.a.noPhone}</p>}
       <button className="btn" onClick={() => setAdded(null)}>×</button></div>}
     {rev && pend(rev)[0] && <Review key={pend(rev)[0].id} t={t} app={pend(rev)[0]} customer={rows.find((c) => c.id === rev)} pendingCount={pend(rev).length} onDone={() => {}} onClose={() => setRev(null)} />}
     {rows.length === 0 && !edit && <Empty k="customers" ar={t.a.qty !== 'Quantity'} />}
-    <div className="list">{rows.filter((r) => hit(r, q)).map((r) => <div className="item" key={r.id}>
-      <div className="cells"><span><b>{r.no}</b></span><span><button className="lnk" onClick={() => setProf(r.id)}>{r.name}</button></span><span>{r.phone}</span><span>{r.email}</span>{(() => { const b = custBal(r.id, cdocs, cpays); return b < -0.005 ? <b className="cr">{arc ? 'رصيد العميل ' : 'Customer credit '}{money(-b)}</b> : <span>{arc ? 'المتبقي عليه ' : 'Remaining '}<b>{money(b)}</b></span>; })()}
+    <div className="list">{list.filter((r) => hit(r, q)).map((r) => <div className="item" key={r.id}>
+      <div className="cells"><span><b>{r.no}</b></span><span><button className="lnk" onClick={() => setProf(r.id)}>{r.name}</button>{isArchived(r) && <span className="chip2 c-unp"> {arc ? 'مؤرشف' : 'Archived'}</span>}</span><span>{r.phone}</span><span>{r.email}</span>{(() => { const b = custBal(r.id, cdocs, cpays); return b < -0.005 ? <b className="cr">{arc ? 'رصيد العميل ' : 'Customer credit '}{money(-b)}</b> : <span>{arc ? 'المتبقي عليه ' : 'Remaining '}<b>{money(b)}</b></span>; })()}
         {pend(r.id).length > 0 && <button className="pendbtn" onClick={() => setRev(r.id)}>{t.a.pending} ({pend(r.id).length})</button>}</div>
-      <div className="acts"><button onClick={() => setProf(r.id)}>{t.a.qty === 'Quantity' ? 'Profile' : 'ملف العميل'}</button><More><Send c={r} /><button onClick={() => setEdit(r)}>{t.a.edit}</button><button onClick={() => del(r.id)}>{t.a.del}</button></More></div>
+      <div className="acts"><button onClick={() => setProf(r.id)}>{t.a.qty === 'Quantity' ? 'Profile' : 'ملف العميل'}</button><More><Send c={r} /><button onClick={() => setEdit(r)}>{t.a.edit}</button>{isArchived(r) ? <button onClick={() => doRestore(r.id)}>{arc ? 'إعادة تنشيط' : 'Reactivate'}</button> : <button onClick={() => doArchive(r.id)}>{arc ? 'أرشفة' : 'Archive'}</button>}</More></div>
     </div>)}</div>
   </section>;
 }
