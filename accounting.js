@@ -108,6 +108,31 @@ export function mapOf(custom) {
   return m;
 }
 
+// The mapping may only point at accounts that exist in the chart. If a code it
+// points at is missing, that item falls back to its default, so a balance can never
+// drop out of the statements unnoticed, and the caller is told which items fell back.
+export function sanitizeMap(custom, codes) {
+  const m = mapOf(custom);
+  const valid = new Set((Array.isArray(codes) ? codes : []).map((c) => String(c)));
+  const out = { ...m };
+  const missing = [];
+  for (const k of Object.keys(DEFAULT_MAP)) {
+    if (!valid.has(String(out[k]))) {
+      out[k] = DEFAULT_MAP[k];
+      if (!missing.includes(k)) missing.push(k);
+    }
+  }
+  return { map: out, missing };
+}
+
+// Renaming an account's code: every reference that pointed at the old code follows
+// it, so the balance stays visible under the new code instead of being orphaned.
+export function renameInMap(custom, from, to) {
+  const m = { ...(custom && typeof custom === 'object' ? custom : {}) };
+  for (const k of Object.keys(DEFAULT_MAP)) if (String(m[k] || '') === String(from)) m[k] = String(to);
+  return m;
+}
+
 // ---------- helpers ----------
 const docTotals = (d) => {
   const sub = R2((d.items || []).reduce((s, i) => s + N(i.qty) * N(i.price), 0));
