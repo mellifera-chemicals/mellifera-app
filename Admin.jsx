@@ -10,6 +10,7 @@ import { StatementSheet } from './Statement';
 import { Accounting } from './Accounting';
 import { VAT_CATS } from './accounting';
 import { isArchived, activeOnly, archivedOnly } from './customers';
+import { ACT, ACTS, actsOfItems, yearOf, counterKey, formatCode, custCode, chainOf, isCancelled } from './numbering';
 
 const waNum = (p) => { const d = String(p || '').replace(/\D/g, ''); if (!d) return ''; if (d.startsWith('20')) return d; if (d.startsWith('0')) return '2' + d; return d; };
 const waLink = (p, text) => `https://wa.me/${waNum(p)}?text=${encodeURIComponent(text)}`;
@@ -163,6 +164,38 @@ async function syncEmails() {
     for (const [name, rows] of [['orders', o], ['docs', d]]) for (const r of rows) { const e = em(r.customerId); if ((r.customerEmail || '') !== e) await S.update(name, r.id, { customerEmail: e }); }
   } catch { /* ignore */ }
 }
+// One-time: every document that predates the numbering scheme gets a permanent code
+// in the order it was created, so nothing is left uncoded. It only touches records
+// that still have no code, so an interrupted run resumes on the next visit.
+function CodeMigration() {
+  const docs = useRows('docs'); const pays = useRows('payments'); const exps = useRows('expenses'); const jrn = useRows('journal');
+  const [msg, setMsg] = useState('');
+  useEffect(() => {
+    if (!docs.ready || !pays.ready || !exps.ready || !jrn.ready) return;
+    let stop = false;
+    (async () => {
+      let count = 0;
+      const groups = [['docs', docs.rows], ['payments', pays.rows], ['expenses', exps.rows], ['journal', jrn.rows]];
+      for (const [coll, rows] of groups) {
+        const missing = rows.filter((r) => r && !r.number).sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0) || String(a.date || '').localeCompare(String(b.date || '')));
+        for (const r of missing) {
+          if (stop) return;
+          const type = coll === 'docs' ? (r.type || 'quote') : coll === 'payments' ? 'payment' : coll === 'expenses' ? 'expense' : 'manual';
+          const act = r.activity || (coll === 'docs' ? (actsOfItems(r.items)[0] || 'T') : 'T');
+          const year = yearOf(r.date);
+          const n = await S.allocCounter(counterKey(type, act, year));
+          await S.update(coll, r.id, { number: formatCode(type, act, year, n), activity: act });
+          count += 1;
+        }
+      }
+      if (!stop && count) setMsg(count);
+    })();
+    return () => { stop = true; };
+  }, [docs.ready, pays.ready, exps.ready, jrn.ready]);
+  if (!msg) return null;
+  return <p className="hint">{'تم منح رمز دائم لـ' + msg + ' مستندًا لم يكن له رمز، بالترتيب الزمني لإنشائه.'}</p>;
+}
+
 function Panel({ t, lang, theme, toggleLang, toggleTheme, user, onOut }) {
   const [tab, setTab] = useState('dash');
   const [open, setOpen] = useState(() => { const v = localStorage.getItem('mel_side'); return v === null ? window.innerWidth > 800 : v === '1'; });
@@ -180,6 +213,7 @@ function Panel({ t, lang, theme, toggleLang, toggleTheme, user, onOut }) {
       </div>
     </header>
     <div className={'shell ' + (open ? 'so' : 'sc')}>
+    <CodeMigration />
     {open && <div className="sback" onClick={() => flip(false)} />}
     <nav className="side">{TABS.map((k) => <button key={k} title={TL(t, k)} className={tab === k ? 'on' : ''} onClick={() => pick(k)}><i><Ico n={k} /></i><span className="lb">{TL(t, k)}</span>{k === 'apps' && <Pend />}{k === 'quotes' && <PendQ />}{k === 'messages' && <PendMsg />}{k === 'changes' && <PendCh />}</button>)}</nav>
     <main className="content">
@@ -397,8 +431,25 @@ function Payments({ t }) {
   const [edit, setEdit] = useState(null); const [q, setQ] = useState('');
   const nm = (id) => (cust.find((c) => c.id === id) || {}).name || '';
   const mlab = (m) => ({ cash: t.a.cash, transfer: t.a.transfer, cheque: t.a.cheque }[m] || '');
-  const save = async (v) => { const row = { ...v }; const id = row.id; delete row.id; if (id) await S.update('payments', id, row); else await S.add('payments', row); setEdit(null); };
-  const del = async (id) => { if (window.confirm(t.a.confirmDel)) await S.remove('payments', id); };
+  // A receipt takes the next number of its own series, and remembers the invoice it
+  // belongs to. It is never deleted: cancelling keeps the number and the record.
+  const save = async (v) => {
+    const row = { ...v }; const id = row.id;
+    if (!id) {
+      const first = (row.alloc || [])[0];
+      const src = first ? docs.find((d) => d.id === first.docId) : null;
+      const act = row.activity || (src && src.activity) || 'T';
+      const year = yearOf(row.date);
+      const n = await S.allocCounter(counterKey('payment', act, year));
+      row.number = formatCode('payment', act, year, n);
+      row.activity = act;
+      if (!row.docId && first) row.docId = first.docId;
+    }
+    delete row.id;
+    if (id) await S.update('payments', id, row); else await S.add('payments', row);
+    setEdit(null);
+  };
+  const cancelPay = async (r) => { const on = r.status !== 'cancelled'; if (!window.confirm(on ? 'إلغاء هذه الدفعة؟ يبقى رقمها محفوظًا ولا تُحتسب في الحسابات.' : 'إرجاع الدفعة سارية؟')) return; await S.update('payments', r.id, { status: on ? 'cancelled' : '' }); };
   const sorted = pays.filter((r) => hit({ ...r, _n: nm(r.customerId) }, q)).sort((p, q) => String(q.date || '').localeCompare(String(p.date || '')) || (q.createdAt || 0) - (p.createdAt || 0));
   const bal = cust.map((c) => { const invs = docs.filter((d) => d.type === 'invoice' && d.customerId === c.id && d.status !== 'cancelled'); const tot = invs.reduce((s, d) => s + docTotals(d).total, 0) - docs.filter((d) => d.type === 'credit' && d.customerId === c.id).reduce((s, d) => s + docTotals(d).total, 0); const paid = pays.filter((p) => p.customerId === c.id).reduce((s, p) => s + num(p.amount), 0); return { c, invs, tot, paid }; }).filter((x) => x.invs.length || x.paid);
   return <section>
@@ -412,11 +463,11 @@ function Payments({ t }) {
     <h3>{ar ? 'سجل الدفعات' : 'Payments'}</h3>
     {pays.length === 0 && !edit && <Empty k="payments" ar={t.a.qty !== 'Quantity'} />}
     <div className="list">{sorted.map((r) => <div className="item" key={r.id}>
-      <div className="cells"><span>{nm(r.customerId)}</span><span><b>{money(r.amount)} {t.a.egp}</b></span><span>{r.date}</span><span>{mlab(r.method)}</span>
+      <div className="cells"><span><b>{r.number || '—'}</b>{r.status === 'cancelled' ? <span className="chip2 c-unp"> ملغي</span> : null}</span><span>{nm(r.customerId)}</span><span><b>{money(r.amount)} {t.a.egp}</b></span><span>{r.date}</span><span>{mlab(r.method)}</span>
         {(r.alloc || []).length > 0 ? <span>{(r.alloc || []).map((a) => `${a.number || ''}: ${money(a.amount)}`).join(' · ')}</span> : <span className="hint">{ar ? 'غير مربوطة بفاتورة' : 'not linked to an invoice'}</span>}
         {r.notes && <span>{r.notes}</span>}
         {r.file && <button className="lnk" onClick={() => openFile(r.file)}>📎 {ar ? 'الإيصال' : 'Receipt'}</button>}</div>
-      <More><button onClick={() => setEdit(r)}>{t.a.edit}</button><button onClick={() => del(r.id)}>{t.a.del}</button></More>
+      <More><button onClick={() => setEdit(r)}>{t.a.edit}</button><button onClick={() => cancelPay(r)}>{r.status === 'cancelled' ? 'إرجاع' : 'إلغاء'}</button></More>
     </div>)}</div>
   </section>;
 }
@@ -513,20 +564,29 @@ function Docs({ t }) {
   const [view, setView] = useState(null); const [fl, setFl] = useState('all');
   const sets = useRows('settings'); const [reg, setReg] = useState(null); const [regMsg, setRegMsg] = useState('');
   const nm = (id) => (cust.find((c) => c.id === id) || {}).name || '';
-  const nextNo = (type) => (type === 'invoice' ? 'INV-' : type === 'credit' ? 'CN-' : 'Q-') + String(docs.filter((d) => d.type === type).length + 1).padStart(4, '0');
   const blank = () => ({ type: 'quote', date: today(), vat: 14, items: [{ name: '', qty: 1, unit: 'kg', price: 0 }] });
+  // A new document takes the next number of its own series: type, activity and year.
+  // The number comes from a stored counter, so a cancelled document keeps its number
+  // and the next one still takes the next number.
   const save = async (d) => {
-    const row = { ...d, number: d.number || nextNo(d.type), customerEmail: S.normEmail((cust.find((c) => c.id === d.customerId) || {}).email) };
+    const row = { ...d, customerEmail: S.normEmail((cust.find((c) => c.id === d.customerId) || {}).email) };
+    if (!d.id) {
+      const act = d.activity || actsOfItems(d.items)[0] || 'T';
+      const year = yearOf(d.date);
+      const n = await S.allocCounter(counterKey(d.type, act, year));
+      row.activity = act;
+      row.number = formatCode(d.type, act, year, n);
+    }
     delete row.id; delete row.createdAt;
     if (d.id) await S.update('docs', d.id, row); else await S.add('docs', row);
     setEdit(null);
   };
   const toInvoice = (d) => {
-    setEdit({ ...d, id: undefined, createdAt: undefined, type: 'invoice', number: nextNo('invoice'), date: today(), due: '', status: '' });
+    setEdit({ ...d, id: undefined, createdAt: undefined, type: 'invoice', number: '', quoteId: d.id, activity: d.activity || actsOfItems(d.items)[0] || 'T', date: today(), due: '', status: '' });
   };
-  const del = async (id) => { if (window.confirm(t.a.confirmDel)) await S.remove('docs', id); };
   const arD = t.a.qty !== 'Quantity';
-  const cancelDoc = async (d) => { const on = d.status !== 'cancelled'; if (!window.confirm(arD ? (on ? 'إلغاء هذه الفاتورة؟ لن تُحتسب في الحسابات، وتبقى الدفعات المرتبطة بها كدفعات مقدمة.' : 'إرجاع الفاتورة سارية؟ ستُحتسب مرة أخرى.') : (on ? 'Cancel this invoice? It will not count in the books, and any payment on it stays as an advance.' : 'Restore this invoice? It will count again.'))) return; await S.update('docs', d.id, { status: on ? 'cancelled' : '' }); };
+  // Nothing is deleted: a cancelled document keeps its code and is marked «ملغي».
+  const cancelDoc = async (d) => { const on = d.status !== 'cancelled'; if (!window.confirm(arD ? (on ? 'إلغاء هذا المستند؟ يبقى رمزه محفوظًا ويظهر بحالة «ملغي»، ولا يُحتسب في الحسابات، وتبقى الدفعات المرتبطة به كدفعات مقدمة.' : 'إرجاع المستند ساريًا؟ سيُحتسب مرة أخرى.') : (on ? 'Cancel this document? It keeps its code, is marked cancelled, and does not count in the books; any payment on it stays as an advance.' : 'Restore this document? It will count again.'))) return; await S.update('docs', d.id, { status: on ? 'cancelled' : '' }); };
   const stOf = (d) => { if (d.type !== 'invoice') return 'quote'; const rm = docTotals(d).total - paidOn(pays, d.id); if (rm <= 0.005) return 'paid'; if (d.due && dayDiff(d.due) < 0) return 'late'; return paidOn(pays, d.id) > 0.005 ? 'part' : 'unpaid'; };
   const FL = [['all', arD ? 'الكل' : 'All'], ['unpaid', arD ? 'غير مدفوعة' : 'Unpaid'], ['part', arD ? 'مدفوعة جزئياً' : 'Part paid'], ['late', arD ? 'متأخرة' : 'Late'], ['paid', arD ? 'مدفوعة' : 'Paid']];
   const flOk = (d) => fl === 'all' || stOf(d) === fl;
@@ -545,14 +605,14 @@ function Docs({ t }) {
     {edit && <DocForm t={t} init={edit} cust={cust} onSave={save} onCancel={() => setEdit(null)} />}
     {docs.length === 0 && !edit && <Empty k="docs" ar={t.a.qty !== 'Quantity'} />}
     <div className="list">{shownDocs.map((d) => { const ar = t.a.qty !== 'Quantity'; const pd = paidOn(pays, d.id); const rm = docTotals(d).total - pd; const lt = d.due && rm > 0.005 && dayDiff(d.due) < 0; const chip = d.status === 'cancelled' ? ['unp', ar ? 'ملغاة' : 'Cancelled'] : d.type === 'credit' ? ['cr', ar ? 'إشعار دائن' : 'Credit note'] : d.type !== 'invoice' ? ['q', ar ? 'عرض سعر' : 'Quote'] : rm <= 0.005 ? ['paid', ar ? 'مدفوعة' : 'Paid'] : lt ? ['late', ar ? 'متأخرة' : 'Late'] : pd > 0 ? ['part', ar ? 'مدفوعة جزئياً' : 'Partly paid'] : ['unp', ar ? 'غير مدفوعة' : 'Unpaid']; return <div className="item" key={d.id}>
-      <div className="cells"><span><b>{d.number}</b> · {docTypeLabel(d.type, ar)}</span><span>{nm(d.customerId)}</span><span>{d.date}</span><span className={'chip2 c-' + chip[0]}>{chip[1]}</span>{d.type === 'invoice' && <span>{ar ? 'الاستحقاق ' : 'Due '}{d.due || '—'}</span>}<span>{money(docTotals(d).total)} {t.a.egp}</span>{d.type === 'invoice' && (d.status === 'cancelled' ? <span className="hint">{ar ? 'ملغاة: غير محتسبة في الحسابات' : 'Cancelled: not counted in the books'}</span> : <span className="hint">{t.a.qty === 'Quantity' ? 'Paid ' : 'مدفوع '}{money(paidOn(pays, d.id))} · {t.a.qty === 'Quantity' ? 'Remaining ' : 'متبقي '}{money(docTotals(d).total - paidOn(pays, d.id))}</span>)}</div>
+      <div className="cells"><span><b>{d.number || '—'}</b> · {docTypeLabel(d.type, ar)}</span><span>{nm(d.customerId)}</span><span>{d.date}</span><span className={'chip2 c-' + chip[0]}>{chip[1]}</span>{d.type === 'invoice' && <span>{ar ? 'الاستحقاق ' : 'Due '}{d.due || '—'}</span>}<span>{money(docTotals(d).total)} {t.a.egp}</span>{d.type === 'invoice' && (d.status === 'cancelled' ? <span className="hint">{ar ? 'ملغاة: غير محتسبة في الحسابات' : 'Cancelled: not counted in the books'}</span> : <span className="hint">{t.a.qty === 'Quantity' ? 'Paid ' : 'مدفوع '}{money(paidOn(pays, d.id))} · {t.a.qty === 'Quantity' ? 'Remaining ' : 'متبقي '}{money(docTotals(d).total - paidOn(pays, d.id))}</span>)}</div>
       <More>
         <button onClick={() => setView(d)}>{t.a.print}</button>
         <SendBtns t={t} d={d} c={cust.find((c) => c.id === d.customerId)} />
         {lt && (cust.find((c) => c.id === d.customerId) || {}).phone ? <a className="lnk" target="_blank" rel="noreferrer" href={waLink(cust.find((c) => c.id === d.customerId).phone, ar ? `السلام عليكم ${nm(d.customerId)}، تذكير بخصوص الفاتورة ${d.number} بقيمة ${money(docTotals(d).total)} ج.م. المتبقي ${money(rm)} ج.م وكان موعد السداد ${d.due}. في حال تم السداد، يرجى إرسال الإيصال. شكرا، مليفيرا.` : `Hello ${nm(d.customerId)}, a friendly reminder about invoice ${d.number} (${money(docTotals(d).total)} EGP). Remaining ${money(rm)} EGP, due ${d.due}. If already paid, please send the receipt. Thank you, Mellifera.`)}>{ar ? 'تذكير بالسداد' : 'Payment reminder'}</a> : null}
         {d.type === 'quote' && <button onClick={() => toInvoice(d)}>{t.a.toInvoice}</button>}
-        {d.type === 'invoice' && <button onClick={() => cancelDoc(d)}>{d.status === 'cancelled' ? (ar ? 'إرجاع الفاتورة' : 'Restore') : (ar ? 'إلغاء الفاتورة' : 'Cancel')}</button>}
-        <button onClick={() => setEdit(d)}>{t.a.edit}</button><button onClick={() => del(d.id)}>{t.a.del}</button>
+        <button onClick={() => cancelDoc(d)}>{d.status === 'cancelled' ? (ar ? 'إرجاع المستند' : 'Restore') : (ar ? 'إلغاء المستند' : 'Cancel')}</button>
+        <button onClick={() => setEdit(d)}>{t.a.edit}</button>
       </More>
     </div>; })}</div>
   </section>;
@@ -560,17 +620,30 @@ function Docs({ t }) {
 
 function DocForm({ t, init, cust, onSave, onCancel }) {
   const [d, setD] = useState(init);
+  const [err, setErr] = useState('');
   // Tax categories come from the accounting settings, so a rate can be changed there
   // without touching the code. The rate field below stays editable for one-off cases.
   const sets = useRows('settings');
+  const custDocs = useRows('docs');
   const ar = t.a.qty !== 'Quantity';
   const cats = (sets[0] && Array.isArray(sets[0].vatCats) && sets[0].vatCats.length) ? sets[0].vatCats : VAT_CATS;
   const set = (k, x) => setD({ ...d, [k]: x });
   const setItem = (i, k, x) => set('items', d.items.map((it, j) => (j === i ? { ...it, [k]: x } : it)));
   const tot = docTotals(d);
-  return <form className="form" onSubmit={(e) => { e.preventDefault(); onSave(d); }}>
+  // The activity decides the code series. It is suggested from the lines, and a
+  // document that mixes activities is never given one silently: the owner chooses.
+  const lineActs = actsOfItems(d.items);
+  const act = d.activity || (lineActs.length === 1 ? lineActs[0] : '');
+  const mixed = lineActs.length > 1 && !d.activity;
+  const submit = (e) => { e.preventDefault(); if (!act) { setErr('البنود تشير إلى أكثر من نشاط. اختر النشاط قبل الحفظ.'); return; } setErr(''); onSave({ ...d, activity: act }); };
+  return <form className="form" onSubmit={submit}>
+    <label>النشاط<select value={act} onChange={(e) => setD({ ...d, activity: e.target.value })}><option value="" />{ACTS.map((k) => <option key={k} value={k}>{ACT[k].ar} ({k})</option>)}</select></label>
+    {d.number ? <p className="hint">رمز المستند: <b>{d.number}</b></p> : null}
+    {mixed && <p className="err">البنود تشير إلى أكثر من نشاط ({lineActs.map((k) => ACT[k].ar).join('، ')}). اختر النشاط قبل الحفظ.</p>}
+    {err && <p className="err">{err}</p>}
     <label>{t.a.type}<select value={d.type} onChange={(e) => setD({ ...d, type: e.target.value })}><option value="quote">{t.a.quote}</option><option value="invoice">{t.a.invoice}</option><option value="credit">{t.a.qty === 'Quantity' ? 'Credit note' : 'إشعار دائن'}</option></select></label>
     <label>{t.a.customer}<select value={d.customerId || ''} onChange={(e) => set('customerId', e.target.value)} required><option value="" />{cust.filter((c) => !isArchived(c) || c.id === d.customerId).map((c) => <option key={c.id} value={c.id}>{c.name}{isArchived(c) ? ' — مؤرشف' : ''}</option>)}</select></label>
+    {d.type === 'credit' && <label>الفاتورة المرجعية<select value={d.docId || ''} onChange={(e) => set('docId', e.target.value)}><option value="" />{custDocs.filter((x) => x.type === 'invoice' && (!d.customerId || x.customerId === d.customerId)).map((x) => <option key={x.id} value={x.id}>{x.number} · {x.date}</option>)}</select></label>}
     <label>{t.a.date}<input type="date" value={d.date} onChange={(e) => set('date', e.target.value)} required /></label>
     {d.type === 'invoice' && <label>{t.a.qty === 'Quantity' ? 'Due date' : 'تاريخ الاستحقاق'}<input type="date" required={!d.id} value={d.due || ''} onChange={(e) => set('due', e.target.value)} /></label>}
     {d.type === 'invoice' && <div className="chips noprint">{[[0, 'فوري', 'Immediate'], [7, 'أسبوع', '1 week'], [15, '15 يوم', '15 days'], [30, '30 يوم', '30 days']].map(([n, a, e]) => { const v = new Date(Date.parse(d.date + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10); return <button key={n} type="button" className={'chip' + (d.due === v ? ' on' : '')} onClick={() => set('due', v)}>{t.a.qty === 'Quantity' ? e : a}</button>; })}</div>}
@@ -603,6 +676,12 @@ function DocView({ t: t0, d, customer, onBack }) {
   const fit = useFit();
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
+  const allDocs = useRows('docs'); const allPays = useRows('payments');
+  // The document this one came from (a quote) or belongs to (an invoice), and
+  // everything created from this one (payments and credit notes).
+  const refDoc = d.quoteId ? allDocs.find((x) => x.id === d.quoteId) : d.docId ? allDocs.find((x) => x.id === d.docId) : null;
+  const refNo = refDoc ? refDoc.number : '';
+  const chain = chainOf(d.id, allDocs, allPays);
   const tot = money(docTotals(d).total);
   const fname = `Mellifera-${d.type === 'invoice' ? 'Invoice' : d.type === 'credit' ? 'CreditNote' : 'Quotation'}-${d.number}.pdf`;
   const text = customer ? t.a.docText(customer.name, d, tot, t.a.egp) : '';
@@ -621,6 +700,12 @@ function DocView({ t: t0, d, customer, onBack }) {
     setBusy(false);
   };
   return <section className="docview">
+    {(refNo || chain.payments.length || chain.credits.length || chain.invoices.length) ? <div className="form noprint" style={{ marginBottom: 12 }}>
+      {refNo ? <p className="hint">مرجع: <b>{refNo}</b> · {d.type === 'credit' ? 'الفاتورة المرجعية' : d.type === 'invoice' ? 'عرض السعر المرجعي' : ''}</p> : null}
+      {chain.invoices.length ? <p className="hint">فواتير صادرة عن هذا المستند: {chain.invoices.map((x) => x.number).join(' · ')}</p> : null}
+      {chain.credits.length ? <p className="hint">إشعارات دائنة على هذا المستند: {chain.credits.map((x) => x.number + ' (' + x.date + ')').join(' · ')}</p> : null}
+      {chain.payments.length ? <p className="hint">مدفوعات مرتبطة: {chain.payments.map((x) => (x.number || '—') + ' (' + x.date + ') ' + money(x.amount)).join(' · ')}</p> : null}
+    </div> : null}
     <div className="toolbar noprint"><button className="btn" onClick={onBack}>←</button>
       <span className="seg"><button type="button" className={'chip' + (dl === 'ar' ? ' on' : '')} onClick={() => setDl('ar')}>عربي</button><button type="button" className={'chip' + (dl === 'en' ? ' on' : '')} onClick={() => setDl('en')}>English</button></span>
       <button className="btn gold" disabled={busy} onClick={share}>{busy ? '…' : t.a.sharePdf}</button>
@@ -628,9 +713,9 @@ function DocView({ t: t0, d, customer, onBack }) {
       <SendBtns t={t} d={d} c={customer} /></div>
     {msg && <p className="hint noprint">{msg}</p>}
     <div className="a4box" style={{ height: 1123 * fit, width: 794 * fit }}>
-      <div className="a4fit" style={{ transform: `scale(${fit})` }}><DocSheet en={en} d={d} customer={customer} unitLbl={unitLbl} t={t} /></div>
+      <div className="a4fit" style={{ transform: `scale(${fit})` }}><DocSheet en={en} d={d} customer={customer} unitLbl={unitLbl} t={t} refNo={refNo} /></div>
     </div>
-    <div className="a4cap" aria-hidden="true"><DocSheet ref={capRef} en={en} d={d} customer={customer} unitLbl={unitLbl} t={t} /></div>
+    <div className="a4cap" aria-hidden="true"><DocSheet ref={capRef} en={en} d={d} customer={customer} unitLbl={unitLbl} t={t} refNo={refNo} /></div>
   </section>;
 }
 
@@ -795,10 +880,10 @@ function Customers({ t }) {
   useEffect(() => { rows.filter((r) => !r.formToken).slice(0, 4).forEach((r) => { S.update('customers', r.id, { formToken: newToken() }).catch(() => {}); }); }, [rows]);
   const pend = (id) => apps.filter((x) => x.customerId === id && x.status === 'pending').sort((p, q) => String(p.createdAt || '').localeCompare(String(q.createdAt || '')));
   const fields = [['name', t.a.name, 'text', true], ['phone', t.a.phone], ['email', t.a.email2, 'email'], ['address', t.a.address], ['notes', t.a.notes]];
-  const nextNo = () => 'C-' + String(rows.reduce((m, r) => Math.max(m, parseInt(String(r.no || '').replace(/\D/g, ''), 10) || 0), 0) + 1).padStart(4, '0');
+  const nextNo = async () => custCode(await S.allocCounter('CL'));
   const save = async (v) => {
     if (edit.id) { await S.update('customers', edit.id, v); setAdded(null); }
-    else { const r = await S.add('customers', { ...v, no: nextNo(), formToken: newToken() }); setAdded(r); }
+    else { const r = await S.add('customers', { ...v, no: await nextNo(), formToken: newToken() }); setAdded(r); }
     setEdit(null);
   };
   // A customer is never deleted: the record is archived, and every document keeps
