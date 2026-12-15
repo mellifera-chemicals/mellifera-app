@@ -168,10 +168,10 @@ async function syncEmails() {
 // in the order it was created, so nothing is left uncoded. It only touches records
 // that still have no code, so an interrupted run resumes on the next visit.
 function CodeMigration() {
-  const docs = useRows('docs'); const pays = useRows('payments'); const exps = useRows('expenses'); const jrn = useRows('journal');
+  const docs = useRowsState('docs'); const pays = useRowsState('payments'); const exps = useRowsState('expenses'); const jrn = useRowsState('journal'); const cust = useRowsState('customers');
   const [msg, setMsg] = useState('');
   useEffect(() => {
-    if (!docs.ready || !pays.ready || !exps.ready || !jrn.ready) return;
+    if (!docs.ready || !pays.ready || !exps.ready || !jrn.ready || !cust.ready) return;
     let stop = false;
     (async () => {
       let count = 0;
@@ -188,12 +188,28 @@ function CodeMigration() {
           count += 1;
         }
       }
+      // Customer codes move to the agreed CL- series. A document points at the
+      // customer's id, never at its code, so correcting the code breaks no link.
+      const taken = new Set(cust.rows.map((c) => String(c.no || '')));
+      for (const c of cust.rows) {
+        if (stop) return;
+        const cur = String(c.no || '');
+        if (/^CL-\d{4}$/.test(cur)) continue;
+        const digits = (cur.match(/(\d+)/) || [])[1];
+        let code = digits ? 'CL-' + String(digits).padStart(4, '0') : '';
+        if (!code || taken.has(code)) code = custCode(await S.allocCounter('CL'));
+        taken.add(code);
+        await S.update('customers', c.id, { no: code });
+        count += 1;
+      }
+      const maxCl = Math.max(0, ...[...taken].map((t2) => Number(String(t2).replace(/\D/g, '')) || 0));
+      if (maxCl) await S.ensureCounter('CL', maxCl);
       if (!stop && count) setMsg(count);
     })();
     return () => { stop = true; };
-  }, [docs.ready, pays.ready, exps.ready, jrn.ready]);
+  }, [docs.ready, pays.ready, exps.ready, jrn.ready, cust.ready]);
   if (!msg) return null;
-  return <p className="hint">{'تم منح رمز دائم لـ' + msg + ' مستندًا لم يكن له رمز، بالترتيب الزمني لإنشائه.'}</p>;
+  return <p className="hint">{'تم منح رمز دائم لـ' + msg + ' سجلًا لم يكن له رمز، بالترتيب الزمني لإنشائه.'}</p>;
 }
 
 function Panel({ t, lang, theme, toggleLang, toggleTheme, user, onOut }) {
@@ -943,4 +959,4 @@ function Apps({ t }) {
       </div>
     </div>)}</div>
   </section>;
-    }
+      }
