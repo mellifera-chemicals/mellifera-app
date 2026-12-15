@@ -147,7 +147,7 @@ html{scroll-behavior:smooth;scroll-padding-top:70px}
 .st .a4-tot b.cr{color:#17692d}
 
 /* Soft photo backgrounds behind sections. Swap the image names here. */
-body{overflow-x:hidden}
+body{overflow-x:clip}
 #about,#products,#contact{position:relative;z-index:0}
 #about::before{content:'';position:absolute;top:0;bottom:0;left:50%;width:100vw;margin-left:-50vw;z-index:-1;background:linear-gradient(rgba(255,255,255,.93),rgba(255,255,255,.90)),url(./hero_bg.jpg) center/cover}
 [data-theme=dark] #about::before{content:'';position:absolute;top:0;bottom:0;left:50%;width:100vw;margin-left:-50vw;z-index:-1;background:linear-gradient(rgba(11,31,45,.93),rgba(11,31,45,.90)),url(./hero_bg.jpg) center/cover}
