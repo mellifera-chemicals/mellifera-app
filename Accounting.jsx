@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import * as S from './store';
-import { buildJournal, trialBalance, incomeStatement, balanceSheet, vatReport, ledger, chart, ACC, EXPENSE_ACCOUNTS, R2, checkManual, DEFAULT_START, VAT_CATS, MAP_LABELS, mapOf } from './accounting';
+import { buildJournal, trialBalance, incomeStatement, balanceSheet, vatReport, ledger, chart, ACC, EXPENSE_ACCOUNTS, R2, checkManual, DEFAULT_START, VAT_CATS, MAP_LABELS, mapOf, sanitizeMap, renameInMap } from './accounting';
 
 const money = (v) => (Number(v) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const today = () => new Date().toISOString().slice(0, 10);
@@ -30,12 +30,17 @@ const L = {
     expNote: 'سجّل المصروفات هنا لتظهر في القيود وقائمة الدخل وضريبة المدخلات.',
     addExp: 'مصروف جديد', amount: 'المبلغ قبل الضريبة', vatPct: 'نسبة الضريبة %', method: 'الدفع', methods: { cash: 'نقدية', transfer: 'تحويل بنكي', cheque: 'شيك', payable: 'على الحساب (مستحق)' },
     expAcct: 'بند المصروف', notes: 'البيان',
-    vatCatsTitle: 'نسب الضريبة لكل فئة', vatCatsNote: 'غيّر النسبة هنا فتظهر فورًا كأزرار في شاشة الفاتورة. النسبة على كل فاتورة تفضل قابلة للتعديل يدويًا.',
-    mapTitle: 'ربط الحسابات', mapNote: 'الحساب الذي يستخدمه كل ترحيل تلقائي. غيّره لو محاسبك بيستخدم أسماء أو أكواد تانية.',
+    vatCatsTitle: 'نسب الضريبة لكل فئة', vatCatsNote: 'غيّر النسبة هنا فتظهر فورًا كأزرار في شاشة الفاتورة. تبقى النسبة المسجلة على كل فاتورة قابلة للتعديل يدويًا.',
+    mapTitle: 'ربط الحسابات', mapNote: 'الحساب الذي يستخدمه كل ترحيل تلقائي. غيّره إذا كان محاسبك يستخدم أسماء أو أكوادًا أخرى.',
     addCat: '+ فئة', pct: 'النسبة %', saved: 'تم الحفظ.',
-    typeTitle: 'أنواع القيود', typeNote: 'القيود التلقائية: فاتورة، إشعار دائن، تحصيل، مصروف. أي نوع تاني (رد نقدي أو تسوية) يُسجَّل كقيد يدوي من شاشة القيود اليومية.', noExp: 'لا توجد مصروفات مسجلة.', noEntries: 'لا توجد قيود في هذه الفترة.', noRows: 'لا توجد حركة.',
+    acctBadCode: 'رمز الحساب يجب أن يتكون من ثلاثة إلى ستة أرقام.',
+    acctTaken: 'هذا الرمز مستخدم بالفعل لحساب آخر. اختر رمزًا غيره.',
+    acctKept: 'تم حفظ الحساب.', mapMissingCode: 'رمز غير موجود في دليل الحسابات',
+    acctRenamed: (from, to, n) => `تم تغيير رمز الحساب من ${from} إلى ${to}، وتحديث ${n} مرجعًا يشير إليه (ربط الحسابات والقيود والمصروفات) حتى لا يختفي أي رصيد.`,
+    mapBroken: (names) => `تنبيه: يشير ربط الحسابات إلى حساب غير موجود في دليل الحسابات (${names}). استُخدم الحساب الافتراضي لهذه البنود حتى لا يختفي أي رصيد من الميزانية العمومية. يرجى مراجعة «إعدادات المحاسبة» واختيار الحساب الصحيح.`,
+    typeTitle: 'أنواع القيود', typeNote: 'القيود التلقائية: فاتورة، إشعار دائن، تحصيل، مصروف. أي نوع آخر (رد نقدي أو تسوية) يُسجَّل كقيد يدوي من شاشة القيود اليومية.', noExp: 'لا توجد مصروفات مسجلة.', noEntries: 'لا توجد قيود في هذه الفترة.', noRows: 'لا توجد حركة.',
     addAcct: 'حساب جديد', acctName: 'اسم الحساب', acctNameEn: 'الاسم بالإنجليزية', acctType: 'نوع الحساب', custom: 'مخصص',
-    ok: 'سليم', startDate: 'بداية دفاتر المحاسبة', startNote: 'الافتراضي ١ نوفمبر ٢٠٢٦، بداية عمل الشركة: أي فاتورة أو دفعة أو مصروف قبل التاريخ ده لا يُرحَّل، والأرصدة الافتتاحية تُسجَّل بقيد يدوي. امسح التاريخ لو أردت ترحيل كل شيء.',
+    ok: 'سليم', startDate: 'بداية دفاتر المحاسبة', startNote: 'الافتراضي ١ نوفمبر ٢٠٢٦، بداية عمل الشركة: أي فاتورة أو دفعة أو مصروف قبل هذا التاريخ لا يُرحَّل، وتُسجَّل الأرصدة الافتتاحية بقيد يدوي. امسح التاريخ إذا أردت ترحيل كل شيء.',
     linesTitle: 'بنود القيد', expand: 'عرض البنود', collapse: 'إخفاء البنود',
     fail: 'تعذر تحميل بيانات المحاسبة. أعد المحاولة.', retry: 'إعادة المحاولة',
     goDocs: 'إلى الفواتير', goPay: 'إلى المدفوعات', vatExcluded: 'الضريبة غير مشمولة في الإيرادات: تُسجل كالتزام على العملاء.', eqOk: 'الأصول تساوي الالتزامات وحقوق الملكية',
@@ -65,6 +70,11 @@ const L = {
     vatCatsTitle: 'VAT rate per category', vatCatsNote: 'Change a rate here and it appears at once as buttons on the invoice screen. The rate on each invoice stays editable by hand.',
     mapTitle: 'Account mapping', mapNote: 'Which account each automatic posting uses. Change it if your accountant uses different names or codes.',
     addCat: '+ Category', pct: 'Rate %', saved: 'Saved.',
+    acctBadCode: 'The account code must be 3 to 6 digits.',
+    acctTaken: 'This code is already used by another account. Choose a different one.',
+    acctKept: 'Account saved.', mapMissingCode: 'code not in the chart of accounts',
+    acctRenamed: (from, to, n) => `Account code changed from ${from} to ${to}; ${n} reference(s) were updated with it (account mapping, journal entries, expenses) so no balance disappears.`,
+    mapBroken: (names) => `Notice: the account mapping points at an account that is not in the chart of accounts (${names}). The default account is used for these items so no balance disappears from the balance sheet. Please review Accounting settings and choose the right account.`,
     typeTitle: 'Entry types', typeNote: 'Automatic entries: invoice, credit note, receipt, expense. Any other type (a cash refund or an adjustment) is recorded as a manual entry from the journal screen.', noExp: 'No expenses recorded.', noEntries: 'No entries in this period.', noRows: 'No movement.',
     addAcct: 'New account', acctName: 'Account name', acctNameEn: 'Name in English', acctType: 'Account type', custom: 'Custom',
     ok: 'Sound', startDate: 'Books start date', startNote: 'Defaults to 1 November 2026, when the company started working: anything dated earlier is left out of the books, and opening balances go in as a manual entry. Clear the date to post everything.',
@@ -161,6 +171,7 @@ export function Accounting({ t, go }) {
   const [vatDraft, setVatDraft] = useState(null);
   const [mapDraft, setMapDraft] = useState(null);
   const [setMsg, setSetMsg] = useState('');
+  const [acctMsg, setAcctMsg] = useState('');
 
   const ready = docs.ready && pays.ready && exps.ready && jrn.ready && accts.ready;
   const failed = docs.failed || pays.failed || exps.failed || jrn.failed || accts.failed;
@@ -169,7 +180,12 @@ export function Accounting({ t, go }) {
   const setRow = sets.rows[0] || {};
   const accStart = Object.prototype.hasOwnProperty.call(setRow, 'accStart') ? String(setRow.accStart || '') : DEFAULT_START;
   const coa = useMemo(() => chart(accts.rows), [accts.rows]);
-  const accMap = setRow.accMap || null;
+  // A mapping that points at an account the chart no longer has falls back to the
+  // default for that item, and the screen says so, instead of losing the balance.
+  const mapSafe = useMemo(() => sanitizeMap(setRow.accMap, coa.map((a) => a.code)), [setRow.accMap, coa]);
+  const accMap = mapSafe.map;
+  const mapMissing = mapSafe.missing;
+  const draftMissing = useMemo(() => sanitizeMap(mapDraft, coa.map((a) => a.code)).missing, [mapDraft, coa]);
   const entries = useMemo(() => buildJournal({ docs: docs.rows, payments: pays.rows, expenses: exps.rows, journal: jrn.rows, accStart, map: accMap }), [docs.rows, pays.rows, exps.rows, jrn.rows, accStart, accMap]);
   const tb = useMemo(() => trialBalance(entries, { from, to }, accts.rows), [entries, from, to, accts.rows]);
   const is = useMemo(() => incomeStatement(entries, { from, to }, accts.rows, accMap), [entries, from, to, accts.rows, accMap]);
@@ -178,6 +194,42 @@ export function Accounting({ t, go }) {
   const nameOf = (code) => (coa.find((a) => a.code === code) || {})[ar ? 'ar' : 'en'] || code;
   const custName = (id) => (custs.rows.find((c) => c.id === id) || {}).name || '';
   const bal = (code) => { const r = tb.rows.find((a) => a.code === code); return r ? r.bal : 0; };
+
+  // Changing an account's code must carry every reference with it: the account
+  // mapping in the settings, and any expense or manual entry that names the old code.
+  // Otherwise those balances would sit on a code the chart no longer has, and drop out
+  // of the statements.
+  const repoint = async (from, to) => {
+    let n = 0;
+    const s = sets.rows[0];
+    if (s && s.accMap && Object.keys(s.accMap).some((k) => String(s.accMap[k]) === from)) {
+      await S.update('settings', s.id, { accMap: renameInMap(s.accMap, from, to) });
+      setMapDraft((d) => (d ? renameInMap(d, from, to) : d));
+      n += 1;
+    }
+    for (const r of exps.rows) if (String(r.account) === from) { await S.update('expenses', r.id, { account: to }); n += 1; }
+    for (const j of jrn.rows) {
+      const lines = Array.isArray(j.lines) ? j.lines : [];
+      if (lines.some((l) => String(l.account) === from)) {
+        await S.update('journal', j.id, { lines: lines.map((l) => (String(l.account) === from ? { ...l, account: to } : l)) });
+        n += 1;
+      }
+    }
+    return n;
+  };
+
+  const saveAcct = async () => {
+    const code = String(editA.code || '').trim();
+    if (!/^[0-9]{3,6}$/.test(code)) { setAcctMsg(x.acctBadCode); return; }
+    const oldCode = editA.id ? String((accts.rows.find((a) => a.id === editA.id) || {}).code || '') : '';
+    if (coa.some((a) => a.code === code && a.code !== oldCode)) { setAcctMsg(x.acctTaken); return; }
+    const v = { ...editA, code };
+    delete v.id;
+    if (editA.id) await S.update('accounts', editA.id, v); else await S.add('accounts', v);
+    setEditA(null);
+    if (oldCode && oldCode !== code) setAcctMsg(x.acctRenamed(oldCode, code, await repoint(oldCode, code)));
+    else setAcctMsg(x.acctKept);
+  };
 
   useEffect(() => {
     if (!sets.ready) return;
@@ -256,15 +308,16 @@ export function Accounting({ t, go }) {
   // ---------- chart of accounts ----------
   const coaView = () => <section>
     <div className="toolbar"><button className="btn gold" onClick={() => setEditA({ type: 'expense', code: '' })}>+ {x.addAcct}</button></div>
-    {editA && <form className="form" onSubmit={async (e) => { e.preventDefault(); if (!/^[0-9]{3,6}$/.test(String(editA.code))) return; const v = { ...editA }; delete v.id; if (editA.id) await S.update('accounts', editA.id, v); else await S.add('accounts', v); setEditA(null); }}>
+    {acctMsg && <p className="hint">{acctMsg}</p>}
+    {editA && <form className="form" onSubmit={async (e) => { e.preventDefault(); await saveAcct(); }}>
       <label>{x.code}<input value={editA.code} onChange={(e) => setEditA({ ...editA, code: e.target.value.replace(/\D/g, '').slice(0, 6) })} required /></label>
       <label>{x.acctName}<input value={editA.ar || ''} onChange={(e) => setEditA({ ...editA, ar: e.target.value })} required /></label>
       <label>{x.acctNameEn}<input value={editA.en || ''} onChange={(e) => setEditA({ ...editA, en: e.target.value })} /></label>
       <label>{x.acctType}<select value={editA.type} onChange={(e) => setEditA({ ...editA, type: e.target.value })}>{Object.keys(x.types).map((k) => <option key={k} value={k}>{x.types[k]}</option>)}</select></label>
       <div className="btns"><button className="btn gold" type="submit">{x.save}</button><button type="button" className="btn" onClick={() => setEditA(null)}>{x.cancel}</button></div>
     </form>}
-    <Table ar={ar} head={[x.code, x.acct, x.type, x.debit, x.credit, x.bal]}
-      rows={coa.map((a) => { const r = tb.rows.find((y) => y.code === a.code) || { debit: 0, credit: 0, bal: 0 }; return [a.code, a[ar ? 'ar' : 'en'] + (a.custom ? ' · ' + x.custom : ''), x.types[a.type], money(r.debit), money(r.credit), <span className={r.bal < 0 ? 'neg' : ''}>{money(r.bal)}</span>]; })} />
+    <Table ar={ar} head={[x.code, x.acct, x.type, x.debit, x.credit, x.bal, '']}
+      rows={coa.map((a) => { const r = tb.rows.find((y) => y.code === a.code) || { debit: 0, credit: 0, bal: 0 }; return [a.code, a[ar ? 'ar' : 'en'] + (a.custom ? ' · ' + x.custom : ''), x.types[a.type], money(r.debit), money(r.credit), <span className={r.bal < 0 ? 'neg' : ''}>{money(r.bal)}</span>, a.custom ? <button type="button" className="lnk" onClick={() => { const raw = accts.rows.find((r) => String(r.code) === a.code) || {}; setEditA({ id: raw.id, code: a.code, ar: a.ar, en: a.en, type: a.type }); }}>{x.edit}</button> : null]; })} />
   </section>;
 
   // ---------- ledger ----------
@@ -341,8 +394,9 @@ export function Accounting({ t, go }) {
     <div className="chips"><Chip onClick={() => setVatDraft([...(vatDraft || []), { ar: '', en: '', pct: 14 }])}>{x.addCat}</Chip></div>
     <h3>{x.mapTitle}</h3>
     <p className="hint">{x.mapNote}</p>
+    {draftMissing.length > 0 && <p className="err">{x.mapBroken(draftMissing.map((k) => { const l = MAP_LABELS.find((m) => m[0] === k); return l ? (ar ? l[1] : l[2]) : k; }).join(ar ? '، ' : ', '))}</p>}
     <Table ar={ar} head={[x.acct, x.acct]}
-      rows={MAP_LABELS.map(([k, a, e]) => [ar ? a : e, <select value={(mapDraft || {})[k] || ''} onChange={(ev) => setMapDraft({ ...(mapDraft || {}), [k]: ev.target.value })}>{coa.map((acc) => <option key={acc.code} value={acc.code}>{acc.code} · {acc[ar ? 'ar' : 'en']}</option>)}</select>])} />
+      rows={MAP_LABELS.map(([k, a, e]) => [ar ? a : e, <select value={(mapDraft || {})[k] || ''} onChange={(ev) => setMapDraft({ ...(mapDraft || {}), [k]: ev.target.value })}>{(mapDraft || {})[k] && !coa.some((acc) => acc.code === mapDraft[k]) ? <option value={mapDraft[k]}>{mapDraft[k]} — {x.mapMissingCode}</option> : null}{coa.map((acc) => <option key={acc.code} value={acc.code}>{acc.code} · {acc[ar ? 'ar' : 'en']}</option>)}</select>])} />
     <h3>{x.typeTitle}</h3>
     <p className="hint">{x.typeNote}</p>
     <div className="btns"><button type="button" className="btn gold" onClick={async () => {
@@ -378,6 +432,7 @@ export function Accounting({ t, go }) {
 
   return <section className="acct">
     {nav}
+    {mapMissing.length > 0 && view !== 'set' && <p className="err">{x.mapBroken(mapMissing.map((k) => { const l = MAP_LABELS.find((m) => m[0] === k); return l ? (ar ? l[1] : l[2]) : k; }).join(ar ? '، ' : ', '))}</p>}
     {view === 'over' && over()}
     {view === 'journal' && journal()}
     {view === 'coa' && coaView()}
@@ -389,4 +444,4 @@ export function Accounting({ t, go }) {
     {view === 'exp' && expView()}
     {view === 'set' && setViewSettings()}
   </section>;
-       }
+    }
